@@ -131,7 +131,7 @@
   },
   "sdkVersions": {
     "ios": {
-      "firebase": "13.1.1",
+      "firebase": "13.2.0",
       "firebaseSpmUrl": "https://github.com/firebase/firebase-ios-sdk.git",
       "spmDeps": {
         "appCheck": "12.0.0",
