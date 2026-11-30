@@ -740,7 +740,7 @@ class ReactNativeFirebaseFirestorePipelineExecutor {
 
     if (stage.params != null) {
       Object paramsValue =
-          ReactNativeFirebaseFirestorePipelineParser.reviveSerializedTimestamps(
+          ReactNativeFirebaseFirestorePipelineParser.reviveSerializedTaggedValues(
               stage.params, "stage.options.params");
       if (paramsValue instanceof List) {
         Object[] args = ((List<?>) paramsValue).toArray();
@@ -893,12 +893,13 @@ class ReactNativeFirebaseFirestorePipelineExecutor {
         continue;
       }
       if (rawValue instanceof Map
-          && ReactNativeFirebaseFirestorePipelineParser.serializedTimestamp(
+          && ReactNativeFirebaseFirestorePipelineParser.serializedTaggedValue(
                   (Map<?, ?>) rawValue, "stage.options.options." + key)
               != null) {
-        // The Android SDK has no Timestamp Stage.withOption overload.
+        // The Android SDK has no Timestamp, Blob or VectorValue Stage.withOption overload.
         throw new PipelineValidationException(
-            "pipelineExecute() does not support timestamp raw stage option values on Android: "
+            "pipelineExecute() does not support timestamp, bytes or vector raw stage option values"
+                + " on Android: "
                 + key
                 + ".");
       }

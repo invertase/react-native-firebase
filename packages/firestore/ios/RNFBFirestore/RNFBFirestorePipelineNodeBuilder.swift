@@ -430,7 +430,7 @@ final class RNFBFirestorePipelineNodeBuilder {
     guard let rawValue = value else {
       return []
     }
-    let value = try RNFBFirestorePipelineParser.reviveSerializedTimestamps(rawValue, fieldName: fieldName)
+    let value = try RNFBFirestorePipelineParser.reviveSerializedTaggedValues(rawValue, fieldName: fieldName)
 
     if let values = value as? [Any] {
       return try values.enumerated().map { index, nested in
@@ -453,7 +453,7 @@ final class RNFBFirestorePipelineNodeBuilder {
     var output: [String: __ExprBridge] = [:]
     for (key, value) in options {
       let optionFieldName = "\(fieldName).\(key)"
-      let revived = try RNFBFirestorePipelineParser.reviveSerializedTimestamps(value, fieldName: optionFieldName)
+      let revived = try RNFBFirestorePipelineParser.reviveSerializedTaggedValues(value, fieldName: optionFieldName)
       output[key] = try coerceExpression(revived, fieldName: optionFieldName)
     }
     return output
@@ -877,6 +877,8 @@ final class RNFBFirestorePipelineNodeBuilder {
       return dateValue
     case let timestampValue as Timestamp:
       return timestampValue
+    case let dataValue as Data:
+      return dataValue
     case let geoPointValue as GeoPoint:
       return geoPointValue
     case let referenceValue as DocumentReference:
@@ -910,6 +912,8 @@ final class RNFBFirestorePipelineNodeBuilder {
       return Constant(dateValue)
     case let timestampValue as Timestamp:
       return Constant(timestampValue)
+    case let dataValue as Data:
+      return Constant(dataValue)
     case let geoPointValue as GeoPoint:
       return Constant(geoPointValue)
     case let referenceValue as DocumentReference:
@@ -2392,7 +2396,7 @@ final class RNFBFirestorePipelineNodeBuilder {
   }
 
   private func isImmediateExpressionConstant(_ value: Any) -> Bool {
-    value is NSNull || value is NSNumber || value is Date || value is Timestamp ||
+    value is NSNull || value is NSNumber || value is Date || value is Timestamp || value is Data ||
       value is GeoPoint || value is DocumentReference || value is VectorValue
   }
 
