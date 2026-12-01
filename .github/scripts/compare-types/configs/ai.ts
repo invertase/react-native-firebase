@@ -136,6 +136,11 @@ const config: PackageConfig = {
         'firebase-js-sdk per-speaker voice entry for multi-speaker TTS. RN Firebase AI has no ' +
         'multi-speaker TTS path, so this type is omitted.',
     },
+    {
+      name: 'SpeechMetadata',
+      reason:
+        'firebase-js-sdk 13.4 type attached to TextPart for TTS speech output metadata. RN Firebase AI does not model speech output metadata.',
+    },
   ],
   extraInRN: [
     {
@@ -155,6 +160,16 @@ const config: PackageConfig = {
     },
   ],
   differentShape: [
+    {
+      name: 'AIErrorCode',
+      reason:
+        'firebase-js-sdk 13.4 added `ALREADY_INITIALIZED`, thrown by `getAI()` when called twice for the same app and backend with different options. RN Firebase `getAI` does not throw this error, so the code is not exposed.',
+    },
+    {
+      name: 'TextPart',
+      reason:
+        'firebase-js-sdk 13.4 added optional `speechMetadata` (SpeechMetadata) for TTS output. RN Firebase AI does not model speech output metadata.',
+    },
     {
       name: 'getAI',
       reason:

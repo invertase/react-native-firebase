@@ -21,9 +21,80 @@ import type { PackageConfig } from '../src/types';
 
 const config: PackageConfig = {
   nameMapping: {},
-  missingInRN: [],
+  missingInRN: [
+    {
+      name: 'rank',
+      reason:
+        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+    },
+    {
+      name: 'AddWindowFieldsStageOptions',
+      reason:
+        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+    },
+    {
+      name: 'AliasedWindowFunction',
+      reason:
+        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+    },
+    {
+      name: 'DocumentWindowFrame',
+      reason:
+        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+    },
+    {
+      name: 'RangeWindowFrame',
+      reason:
+        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+    },
+    {
+      name: 'WindowFunction',
+      reason:
+        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+    },
+    {
+      name: 'WindowSpec',
+      reason:
+        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+    },
+    {
+      name: 'DeleteStageOptions',
+      reason:
+        'firebase-js-sdk 13.4 pipeline write stage (insert/update/upsert/delete). Not implemented in RN Firebase Firestore pipelines.',
+    },
+    {
+      name: 'InsertStageOptions',
+      reason:
+        'firebase-js-sdk 13.4 pipeline write stage (insert/update/upsert/delete). Not implemented in RN Firebase Firestore pipelines.',
+    },
+    {
+      name: 'UpdateStageOptions',
+      reason:
+        'firebase-js-sdk 13.4 pipeline write stage (insert/update/upsert/delete). Not implemented in RN Firebase Firestore pipelines.',
+    },
+    {
+      name: 'UpsertStageOptions',
+      reason:
+        'firebase-js-sdk 13.4 pipeline write stage (insert/update/upsert/delete). Not implemented in RN Firebase Firestore pipelines.',
+    },
+    {
+      name: 'LiteralsStageOptions',
+      reason:
+        'firebase-js-sdk 13.4 options type for the literals pipeline stage. Not implemented in RN Firebase Firestore pipelines.',
+    },
+  ],
   extraInRN: [],
   differentShape: [
+    {
+      name: 'ExpressionType',
+      reason:
+        'firebase-js-sdk 13.4 adds the `WindowFunction` expression type for window functions, which RN Firebase does not implement.',
+    },
+    {
+      name: 'PipelineExecuteOptions',
+      reason:
+        'firebase-js-sdk 13.4 adds optional `atomic` for pipeline write stages. RN Firebase does not implement pipeline write stages.',
+    },
     {
       name: 'CollectionStageOptions',
       reason:
