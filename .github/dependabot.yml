@@ -16,6 +16,38 @@ updates:
       semver-patch-days: 7
     labels:
       - 'dependencies'
+    # Intentional pins for the e2e / example apps. Reasons and when they may move:
+    # okf-bundle/testing/test-app-dependency-pins.md. Revisit at the next mobile RN bump.
+    ignore:
+      # RN line and codegen move together as a coordinated change.
+      - dependency-name: 'react-native'
+      - dependency-name: '@react-native/*'
+      - dependency-name: 'react-native-macos'
+      # CLI band follows the RN template (20.x mobile, 15.x macOS).
+      - dependency-name: '@react-native-community/cli*'
+        update-types: ['version-update:semver-major']
+      # react: mobile tracks the RN peer, tests-macos stays on 19.0.0 for react-native-macos 0.78.
+      - dependency-name: 'react'
+        update-types: ['version-update:semver-major']
+      # Expo SDK line (test-expo). Patch bumps inside the ~ ranges are fine.
+      - dependency-name: 'expo'
+      - dependency-name: 'expo-*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'babel-preset-expo'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # expo-router 58 peer set.
+      - dependency-name: 'react-native-worklets'
+      - dependency-name: 'react-native-reanimated'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'react-native-gesture-handler'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'react-native-safe-area-context'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'react-native-screens'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # async-storage 3.x mobile / 2.x macOS dual pin.
+      - dependency-name: '@react-native-async-storage/async-storage'
+        update-types: ['version-update:semver-major']
     groups:
       npm-minor-patch:
         update-types:
@@ -64,6 +96,11 @@ updates:
       semver-patch-days: 7
     labels:
       - 'dependencies'
+    # json 3.x dropped `quirks_mode`, which CocoaPods still passes (Gemfile comment).
+    # Revisit when CocoaPods supports json 3.
+    ignore:
+      - dependency-name: 'json'
+        update-types: ['version-update:semver-major']
     groups:
       bundler-minor-patch:
         update-types:

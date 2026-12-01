@@ -24676,7 +24676,7 @@ __metadata:
     patch-package: "npm:^8.0.1"
     postinstall-postinstall: "npm:2.1.0"
     prop-types: "npm:^15.8.1"
-    react: "npm:19.3.1"
+    react: "npm:19.0.0"
     react-native: "npm:0.78.3"
     react-native-macos: "npm:0.78.6"
     rimraf: "npm:^6.1.3"
@@ -25140,6 +25140,13 @@ __metadata:
   version: 0.14.2
   resolution: "react-refresh@npm:0.14.2"
   checksum: 10/512abf97271ab8623486061be04b608c39d932e3709f9af1720b41573415fa4993d0009fa5138b6705b60a98f4102f744d4e26c952b14f41a0e455521c6be4cc
+  languageName: node
+  linkType: hard
+
+"react@npm:19.0.0":
+  version: 19.0.0
+  resolution: "react@npm:19.0.0"
+  checksum: 10/2490969c503f644703c88990d20e4011fa6119ddeca451e9de48f6d7ab058d670d2852a5fcd3aa3cd90a923ab2815d532637bd4a814add402ae5c0d4f129ee71
   languageName: node
   linkType: hard
 
