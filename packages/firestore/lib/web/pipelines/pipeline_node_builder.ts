@@ -106,6 +106,13 @@ function isFiniteNumberArray(value: unknown): value is number[] {
   );
 }
 
+// Same rules as iOS Data(base64Encoded:): the Node build of Bytes.fromBase64String accepts any string.
+const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+
+function isPaddedBase64(value: unknown): value is string {
+  return typeof value === 'string' && BASE64_PATTERN.test(value);
+}
+
 function assertSerializedTaggedValues(value: unknown, fieldName: string): void {
   const stack: Array<[unknown, string]> = [[value, fieldName]];
   while (stack.length > 0) {
@@ -129,7 +136,7 @@ function assertSerializedTaggedValues(value: unknown, fieldName: string): void {
       continue;
     }
     if (current.__kind === 'bytes') {
-      if (typeof current.base64 !== 'string') {
+      if (!isPaddedBase64(current.base64)) {
         throw new Error(`pipelineExecute() expected ${path} to be bytes with a base64 string.`);
       }
       continue;

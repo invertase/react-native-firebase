@@ -460,6 +460,10 @@ final class RNFBFirestorePipelineNodeBuilder {
   }
 
   func coerceVector(_ value: Any?, fieldName: String) throws -> [Double] {
+    if let vectorValue = value as? VectorValue {
+      return vectorValue.__array.map(\.doubleValue)
+    }
+
     if let map = value as? [String: Any] {
       return try coerceVector(map["values"], fieldName: fieldName)
     }

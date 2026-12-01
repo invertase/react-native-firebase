@@ -923,7 +923,6 @@ final class ReactNativeFirebaseFirestorePipelineParser {
       try {
         return Blob.fromBytes(Base64.decode((String) base64, Base64.DEFAULT));
       } catch (IllegalArgumentException ignored) {
-        // Reported below with the field name.
       }
     }
     throw new ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException(

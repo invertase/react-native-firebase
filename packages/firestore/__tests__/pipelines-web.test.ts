@@ -793,6 +793,7 @@ describe('Firestore web pipeline bridge', function () {
     for (const [bad, message] of [
       [{ __kind: 'bytes', base64: 42 }, 'to be bytes with a base64 string.'],
       [{ __kind: 'bytes' }, 'to be bytes with a base64 string.'],
+      [{ __kind: 'bytes', base64: 'not base64!' }, 'to be bytes with a base64 string.'],
       [{ __kind: 'vector', values: [1, '2'] }, 'to be a vector of finite numbers.'],
       [{ __kind: 'vector', values: [1, Number.NaN] }, 'to be a vector of finite numbers.'],
       [{ __kind: 'vector' }, 'to be a vector of finite numbers.'],

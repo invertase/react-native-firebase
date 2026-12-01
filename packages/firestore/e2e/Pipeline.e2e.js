@@ -2972,6 +2972,59 @@ describe('FirestorePipeline', function () {
         should(data.euclidDist).be.approximately(Math.sqrt(2), 0.0001);
       });
 
+      it('accepts VectorValue arguments in distance functions and findNearest', async function () {
+        const { execute, field, cosineDistance, dotProduct, euclideanDistance } =
+          firestorePipelinesModular;
+        const { getFirestore, collection, doc, setDoc, vector } = firestoreModular;
+        const db = getFirestore(DATABASE_ID);
+        const coll = collection(
+          db,
+          `${COLLECTION}/${Utils.randString(12, '#aA')}/vector-value-args`,
+        );
+
+        await Promise.all([
+          setDoc(doc(coll, 'near'), { name: 'near', embedding: vector([1.0, 0.0]) }),
+          setDoc(doc(coll, 'far'), { name: 'far', embedding: vector([0.0, 1.0]) }),
+        ]);
+
+        const distances = await execute(
+          db
+            .pipeline()
+            .documents([`${coll.path}/near`])
+            .select(
+              cosineDistance(field('embedding'), vector([0.0, 1.0])).as('cosDist'),
+              dotProduct(field('embedding'), vector([0.0, 1.0])).as('dotDist'),
+              euclideanDistance(field('embedding'), vector([0.0, 1.0])).as('euclidDist'),
+              field('embedding')
+                .cosineDistance(vector([1.0, 0.0]))
+                .as('fluentCosDist'),
+            ),
+        );
+
+        distances.results.should.have.length(1);
+        const data = distances.results[0].data();
+        should(data.cosDist).be.approximately(1, 0.0001);
+        should(data.dotDist).be.approximately(0, 0.0001);
+        should(data.euclidDist).be.approximately(Math.sqrt(2), 0.0001);
+        should(data.fluentCosDist).be.approximately(0, 0.0001);
+
+        const nearest = await execute(
+          db
+            .pipeline()
+            .collection(coll)
+            .findNearest({
+              field: 'embedding',
+              vectorValue: vector([1.0, 0.0]),
+              distanceMeasure: 'euclidean',
+              limit: 1,
+            })
+            .select('name'),
+        );
+
+        nearest.results.should.have.length(1);
+        nearest.results[0].data().name.should.equal('near');
+      });
+
       it('executes findNearest vector search stage', async function () {
         const { execute } = firestorePipelinesModular;
         const { getFirestore, collection, doc, setDoc, vector } = firestoreModular;
