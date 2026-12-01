@@ -11,7 +11,8 @@
  *     RNFBDebug?: boolean,   // true = verbose RNFB native/event logging; disables test retries
  *     modules?: string[],    // filter platformSupportedModules to this list (both Platform blocks)
  *     e2eHelperSecret?: string, // shared secret for the live fetchAppCheckTokenV2 helper; only the
- *                               // macOS ("other") App Check tests use it, and they skip without it
+ *                               // macOS ("other") App Check tests use it, and they skip without it.
+ *                               // Local fetch+merge: okf-bundle/testing/agent-command-policy.md#app-check-e2e-helper-secret
  *   }
  *
  * Example — app package only, debug on:
