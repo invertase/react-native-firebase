@@ -33,6 +33,15 @@
 // extensions — treat as not-registered / not-background.
 + (BOOL)isRegisteredForRemoteNotifications;
 + (void)unregisterForRemoteNotificationsOnMain;
+
+// APNs registration state recorded from the AppDelegate callbacks, readable from any queue
+// without UIKit (-isRegisteredForRemoteNotifications is a synchronous XPC call on the main queue).
+// Set by didRegisterForRemoteNotificationsWithDeviceToken, cleared by
+// unregisterForRemoteNotificationsOnMain. Each change emits
+// `messaging_remote_notifications_registration_changed` with `isRegistered`, so JS stays in sync
+// when the callback lands after the module constants were read.
++ (BOOL)isRegisteredForRemoteNotificationsCached;
++ (void)didRegisterForRemoteNotifications;
 + (BOOL)isApplicationInBackground;
 
 + (BOOL)isAutoInitEnabled;

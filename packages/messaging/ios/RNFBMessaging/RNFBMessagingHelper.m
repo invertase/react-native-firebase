@@ -25,6 +25,7 @@
 @import FirebaseMessaging;
 #endif
 
+#import <RNFBApp/RNFBRCTEventEmitter.h>
 #import <RNFBApp/RNFBSharedUtils.h>
 #import <React/RCTConvert.h>
 #import <React/RCTUtils.h>
@@ -33,7 +34,33 @@
 #import "RNFBMessagingHelper.h"
 #import "RNFBMessagingSerializer.h"
 
+static BOOL sRegisteredForRemoteNotifications = NO;
+
 @implementation RNFBMessagingHelper
+
++ (BOOL)isRegisteredForRemoteNotificationsCached {
+  @synchronized(self) {
+    return sRegisteredForRemoteNotifications;
+  }
+}
+
++ (void)setRegisteredForRemoteNotificationsCached:(BOOL)registered {
+  BOOL changed = NO;
+  @synchronized(self) {
+    changed = sRegisteredForRemoteNotifications != registered;
+    sRegisteredForRemoteNotifications = registered;
+  }
+  // One event stream carries both transitions, so JS applies them in native order.
+  if (changed) {
+    [[RNFBRCTEventEmitter shared]
+        sendEventWithName:@"messaging_remote_notifications_registration_changed"
+                     body:@{@"isRegistered" : @(registered)}];
+  }
+}
+
++ (void)didRegisterForRemoteNotifications {
+  [self setRegisteredForRemoteNotificationsCached:YES];
+}
 
 + (BOOL)isRegisteredForRemoteNotifications {
   __block BOOL registered = NO;
@@ -50,6 +77,9 @@
     if (application != nil) {
       [application unregisterForRemoteNotifications];
     }
+    // Cleared on the main queue, where didRegisterForRemoteNotificationsWithDeviceToken also runs,
+    // so a registration callback cannot land between the UIKit call and the clear.
+    [self setRegisteredForRemoteNotificationsCached:NO];
   });
 }
 
@@ -81,26 +111,18 @@
 + (void)getTokenWithSenderId:(NSString *)senderId
                      resolve:(RCTPromiseResolveBlock)resolve
                       reject:(RCTPromiseRejectBlock)reject {
-  if (![self isRegisteredForRemoteNotifications]) {
+  // Gate on the APNs token, as Firebase does, instead of -isRegisteredForRemoteNotifications:
+  // that read blocks the main queue on a synchronous XPC call.
+  NSData *apnsToken = [FIRMessaging messaging].APNSToken;
+  if (apnsToken == nil) {
     [RNFBSharedUtils
         rejectPromiseWithUserInfo:reject
                          userInfo:(NSMutableDictionary *)@{
                            @"code" : @"unregistered",
-                           @"message" : @"You must be registered for remote "
-                                        @"messages before calling "
-                                        @"getToken, see "
-                                        @"registerDeviceForRemoteMessages(getMessaging()).",
+                           @"message" : @"No APNs token is available. Register for remote "
+                                        @"messages or call setAPNSToken before calling getToken.",
                          }];
     return;
-  }
-
-  NSData *apnsToken = [FIRMessaging messaging].APNSToken;
-  if (apnsToken == nil) {
-    DLog(@"RNFBMessaging getToken - no APNS token is available. Firebase "
-         @"requires an APNS token to "
-         @"vend an FCM token in firebase-ios-sdk 10.4.0 and higher. See "
-         @"documentation on "
-         @"setAPNSToken and getAPNSToken.")
   }
 
   [[FIRMessaging messaging]

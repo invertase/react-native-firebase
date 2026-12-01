@@ -67,13 +67,11 @@ RCT_EXPORT_MODULE(NativeRNFBTurboMessaging)
 - (NSDictionary *)messagingConstantsDictionary {
   NSMutableDictionary *constants = [NSMutableDictionary new];
   constants[@"isAutoInitEnabled"] = @([RCTConvert BOOL:@([RNFBMessagingHelper isAutoInitEnabled])]);
-#if TARGET_IPHONE_SIMULATOR
-  constants[@"isRegisteredForRemoteNotifications"] = @NO;
-#else
-  // Under TurboModules getConstants runs on the JS thread; UIApplication is main-thread only.
+  // Do not read -[UIApplication isRegisteredForRemoteNotifications] here: it is a synchronous XPC
+  // call to the push service that must run on the main queue, so a slow push service blocks the
+  // main thread while the module loads. Use the state recorded from the AppDelegate callback.
   constants[@"isRegisteredForRemoteNotifications"] =
-      @([RCTConvert BOOL:@([RNFBMessagingHelper isRegisteredForRemoteNotifications])]);
-#endif
+      @([RNFBMessagingHelper isRegisteredForRemoteNotificationsCached]);
   constants[@"isDeliveryMetricsExportToBigQueryEnabled"] =
       @([RCTConvert BOOL:@(_isDeliveryMetricsExportToBigQueryEnabled)]);
   constants[@"isInstallationIdEnabled"] =
@@ -308,6 +306,8 @@ RCT_EXPORT_MODULE(NativeRNFBTurboMessaging)
                                            reject:&pendingReject] &&
         pendingResolve != nil) {
       [[UIApplication sharedApplication] registerForRemoteNotifications];
+      // Record the registration natively so it stays ordered with unregister events.
+      [RNFBMessagingHelper didRegisterForRemoteNotifications];
       pendingResolve(@([RCTConvert BOOL:@(YES)]));
     }
     return;
@@ -326,6 +326,8 @@ RCT_EXPORT_MODULE(NativeRNFBTurboMessaging)
 #endif
     if ([UIApplication sharedApplication].isRegisteredForRemoteNotifications == YES) {
       DLog(@"RNFBMessaging registerForRemoteNotifications - already registered.");
+      // Record the registration natively so it stays ordered with unregister events.
+      [RNFBMessagingHelper didRegisterForRemoteNotifications];
       RCTPromiseResolveBlock pendingResolve = nil;
       RCTPromiseRejectBlock pendingReject = nil;
       if ([[RNFBMessagingAppDelegate sharedInstance]
