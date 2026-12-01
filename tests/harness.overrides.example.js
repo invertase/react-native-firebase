@@ -10,6 +10,8 @@
  *   {
  *     RNFBDebug?: boolean,   // true = verbose RNFB native/event logging; disables test retries
  *     modules?: string[],    // filter platformSupportedModules to this list (both Platform blocks)
+ *     e2eHelperSecret?: string, // shared secret for the live fetchAppCheckTokenV2 helper; only the
+ *                               // macOS ("other") App Check tests use it, and they skip without it
  *   }
  *
  * Example — app package only, debug on:

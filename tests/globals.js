@@ -217,10 +217,29 @@ global.FirebaseHelpers = {
     // console.error('received: ' + JSON.stringify(result));
     return result;
   },
+  // fetchAppCheckTokenV2 mints real App Check tokens, so it needs the shared helper secret.
+  // CI writes it into tests/harness.overrides.js; locally add `e2eHelperSecret` to your own
+  // (gitignored) overrides file. Without it, the custom-provider App Check tests skip.
+  hasAppCheckHelperSecret() {
+    return (
+      typeof harnessOverrides.e2eHelperSecret === 'string' && !!harnessOverrides.e2eHelperSecret
+    );
+  },
   async fetchAppCheckToken() {
+    if (!this.hasAppCheckHelperSecret()) {
+      throw new Error(
+        'e2eHelperSecret is not set in tests/harness.overrides.js, cannot fetch an App Check token',
+      );
+    }
     const tokenRequset = await this.callCloudHelperFunction('fetchAppCheckTokenV2', {
       appId: global.FirebaseHelpers.app.config().appId,
+      secret: harnessOverrides.e2eHelperSecret,
     });
+    if (tokenRequset?.error) {
+      throw new Error(
+        `fetchAppCheckTokenV2 failed: ${tokenRequset.error.status || tokenRequset.error.message}`,
+      );
+    }
     const { result } = tokenRequset;
     return result;
   },
