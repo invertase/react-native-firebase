@@ -26,9 +26,11 @@ updates:
       # CLI band follows the RN template (20.x mobile, 15.x macOS).
       - dependency-name: '@react-native-community/cli*'
         update-types: ['version-update:semver-major']
-      # react: mobile tracks the RN peer, tests-macos stays on 19.0.0 for react-native-macos 0.78.
+      # react must match the renderer bundled in react-native exactly (RN 0.88.0-rc.3 ships
+      # react-native-renderer 19.3.0). 19.3.1 builds but the app never renders (test-rn-bare launch
+      # smoke: "app window never became key"). tests-macos also stays on 19.0.0. Move react with the
+      # next RN bump.
       - dependency-name: 'react'
-        update-types: ['version-update:semver-major']
       # Expo SDK line (test-expo). Patch bumps inside the ~ ranges are fine.
       - dependency-name: 'expo'
       - dependency-name: 'expo-*'
