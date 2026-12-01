@@ -676,10 +676,11 @@ cp tests/harness.overrides.example.js tests/harness.overrides.js
 
 Edit `tests/harness.overrides.js` (gitignored — never commit). Shape:
 
-| Field                 | Purpose                                                                                                                                 |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `modules?: string[]`  | After each platform block builds its list, filter to only these module names (works on macOS **and** iOS/Android — no dual-block edits) |
-| `RNFBDebug?: boolean` | `true` = verbose RNFB logging + disabled test retries ([§ fail-fast](#fail-fast-rnfbdebug-and-sub-suite-narrowing))                     |
+| Field                      | Purpose                                                                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `modules?: string[]`       | After each platform block builds its list, filter to only these module names (works on macOS **and** iOS/Android — no dual-block edits) |
+| `RNFBDebug?: boolean`      | `true` = verbose RNFB logging + disabled test retries ([§ fail-fast](#fail-fast-rnfbdebug-and-sub-suite-narrowing))                     |
+| `e2eHelperSecret?: string` | Shared secret for live `fetchAppCheckTokenV2` ([§ macOS App Check helper secret](#macos-app-check-helper-secret))                       |
 
 **Example — app package only, debug on:**
 
@@ -691,6 +692,16 @@ module.exports = {
 ```
 
 Omit a field or export `{}` to keep committed defaults for that field.
+
+<a id="macos-app-check-helper-secret"></a>
+
+#### macOS App Check helper secret
+
+macOS ("other") App Check **custom-provider** e2e calls live `fetchAppCheckTokenV2`, which requires `data.secret` matching Secret Manager `E2E_HELPER_SECRET`. Tests read `harnessOverrides.e2eHelperSecret` via `FirebaseHelpers.hasAppCheckHelperSecret()` / `fetchAppCheckToken()` in `tests/globals.js` and `this.skip()` when it is absent (same as fork CI without the GitHub secret).
+
+- **Local install:** fetch + merge commands — [agent command policy § App Check e2e helper secret](agent-command-policy.md#app-check-e2e-helper-secret) (merge preserves `modules` / `RNFBDebug`; never commit `harness.overrides.js`).
+- **Secret Manager set / deploy / CI GitHub secret:** [firebase-testing-project § e2e cloud helper callables](firebase-testing-project.md#e2e-cloud-helper-callables).
+- **iOS / Android** App Check e2e use **debug tokens** and do **not** need `e2eHelperSecret`.
 
 #### How it works
 

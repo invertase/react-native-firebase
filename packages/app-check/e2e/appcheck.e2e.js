@@ -120,6 +120,12 @@ describe('appCheck()', function () {
           },
         });
       } else {
+        // The custom provider fetches tokens from a helper that needs a shared secret
+        // (tests/harness.overrides.js `e2eHelperSecret`). Skip when it is not configured,
+        // for example on fork PRs where CI secrets are unavailable.
+        if (!FirebaseHelpers.hasAppCheckHelperSecret()) {
+          this.skip();
+        }
         provider = new CustomProvider({
           getToken() {
             return FirebaseHelpers.fetchAppCheckToken();
