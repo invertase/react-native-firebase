@@ -17,7 +17,6 @@
 
 import { Base64, isString } from '@react-native-firebase/app/dist/module/common';
 
-// Hermes has native atob and btoa, far faster than the Base64 fallback.
 type GlobalWithBase64 = typeof globalThis & {
   atob?: (data: string) => string;
   btoa?: (data: string) => string;
@@ -74,7 +73,6 @@ export class Blob {
 
     let binaryString = '';
     for (let i = 0; i < array.length; i += FROM_CHAR_CODE_CHUNK_SIZE) {
-      // apply accepts any array-like; the cast is only for TypeScript.
       binaryString += String.fromCharCode.apply(
         null,
         array.subarray(i, i + FROM_CHAR_CODE_CHUNK_SIZE) as unknown as number[],
