@@ -234,8 +234,7 @@ This is a packaging limitation of automatic SPM libraries + per-pod
 attachment, not a Data Connect-specific bug. Consumer-facing guidance:
 [`docs/ios-spm.mdx`](../docs/ios-spm.mdx#sharing-firebasecore-with-other-native-pods).
 Tracked from GitHub
-[#9140](https://github.com/invertase/react-native-firebase/issues/9140) /
-Linear CPRN-292.
+[#9140](https://github.com/invertase/react-native-firebase/issues/9140).
 
 Do **not** reintroduce comments or docs that claim firebase-ios-sdk products
 use `.library(type: .dynamic)`. That claim is false and misled debugging of
@@ -431,8 +430,7 @@ SPM app whose own target called Firebase APIs directly hit this at link time,
 while apps that only reached Firebase through a pod (no direct `FIRApp` call
 in app code) never noticed, since a pod target's `PBXFrameworksBuildPhase`
 already gets a matching build file via SPM's own attach path. Tracked from
-GitHub [#9158](https://github.com/invertase/react-native-firebase/issues/9158)
-/ Linear CPRN-301.
+GitHub [#9158](https://github.com/invertase/react-native-firebase/issues/9158).
 
 Maintainer check of the **Expo documented path** (SPM + dynamic frameworks +
 prebuild-generated AppDelegate `FIRApp` call) is **`yarn test-expo:ios:link`**
@@ -554,8 +552,7 @@ not permitted".
   (`Skipping … binary missing or not dynamically linked`).
 
 Tracked from GitHub
-[#9154](https://github.com/invertase/react-native-firebase/issues/9154) /
-Linear CPRN-295.
+[#9154](https://github.com/invertase/react-native-firebase/issues/9154).
 
 ## Archive signature-copy collision
 
