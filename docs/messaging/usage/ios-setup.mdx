@@ -174,6 +174,49 @@ When iOS launches your app in the background to deliver a message, the root Reac
 
 Pass your own user props dictionary instead of `nil` if you already seed initial props. The same `addCustomPropsToUserProps` API is available from Swift.
 
+## Headless prop (SceneDelegate)
+
+Apps on the UIScene lifecycle declare `UIApplicationSceneManifest` in `Info.plist` and start React Native from a `SceneDelegate`. iOS does not pass the remote notification launch option to `scene(_:willConnectTo:options:)`, so `addCustomPropsToUserProps` cannot see the message that launched the app, and `isHeadless` stays `false` unless you turn on scene detection:
+
+1. Turn on `messaging_ios_scene_headless_detection_enabled` in `firebase.json`, then rebuild the native app:
+
+```json
+{
+  "react-native": {
+    "messaging_ios_scene_headless_detection_enabled": true
+  }
+}
+```
+
+2. Add `#import <RNFBMessaging/RNFBMessagingModule.h>` to your app's bridging header so Swift can see `RNFBMessagingModule`.
+
+3. Pass the props from `scene(_:willConnectTo:options:)` in `SceneDelegate.swift`:
+
+```swift
+// where your SceneDelegate starts React Native
+reactNativeFactory?.startReactNative(
+  withModuleName: "app",
+  in: window,
+  initialProperties: RNFBMessagingModule.addCustomProps(toUserProps: nil, withLaunchOptions: nil),
+  connectionOptions: connectionOptions
+)
+```
+
+With the flag on:
+
+- `isHeadless` is `true` when the scene's root view is created while the app is in the background. That is the case when iOS launches the app in the background and connects its scene, for example to deliver a message.
+- When a scene enters the foreground, `isHeadless` is set back to `false` on the root views in that scene's windows only. A scene that stays in the background, such as a second iPad window, keeps its value.
+- `getIsHeadless` resolves `true` when a message arrives in the background before the app was ever active.
+
+Trade-offs to check before turning it on:
+
+- A normal launch also starts with `isHeadless: true`, because iOS connects the scene while the app is still in the background. The prop changes to `false` when the scene enters the foreground, so your root component can see `true` first and then `false`. `getIsHeadless` called before that point also resolves `true`.
+- Every launch that connects a scene in the background reports `isHeadless: true`, not only message launches. That includes CarPlay, location, background task (`BGTaskScheduler`) and VoIP launches. A CarPlay scene without the phone UI may never enter the foreground, so it keeps `true`.
+- The reset updates root views reachable from each window's root view controller, its child view controllers and presented view controllers. A root view that the reset can't find stays headless, and your app renders nothing.
+- With `FirebaseAppDelegateProxyEnabled` set to `NO` and your `AppDelegate` implementing `application:didReceiveRemoteNotification:fetchCompletionHandler:` itself, `getIsHeadless` does not change when a message arrives. The `isHeadless` prop is not affected.
+
+With the flag off (the default), or in an app without `UIApplicationSceneManifest`, nothing changes.
+
 ## Notification images (Notification Service Extension)
 
 To show images in iOS push notifications, add a Notification Service Extension in Xcode. The steps live on [iOS Notification Images](/messaging/ios-notification-images). That page covers creating the extension target and its code, and explains the supported install path ([iOS SPM Support](/ios-spm)). It does not cover linking `FirebaseMessaging` into the extension under SPM.

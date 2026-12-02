@@ -15,8 +15,8 @@
 }
 
 - (BOOL)getBooleanValue:(NSString *)key defaultValue:(BOOL)defaultValue {
-  (void)key;
-  return defaultValue;
+  NSNumber *value = self.booleanValuesForTesting[key];
+  return value != nil ? value.boolValue : defaultValue;
 }
 
 @end
