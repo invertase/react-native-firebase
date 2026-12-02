@@ -59,6 +59,6 @@ java.lang.IllegalArgumentException: Package targetSdkVersion=36 > maxSdkVersion=
 
 That exception is a reason **not** to inherit test-app targetSdk on libraries — not a reason to pin `@Config(sdk = 34)` on every Robolectric class. The test **application** named `app` stays at 36 via `ext.appTargetSdkVersion` (a name `applyAndroidVersions()` does not consume). The `subprojects` overlay may still align library `compileSdk` / `minSdk` with the test app so the composite project compiles; it must **not** assign `targetSdkVersion` on those libraries.
 
-**Not a substitute for area e2e:** JVM tests do **not** replace [platform coverage gate](running-e2e.md#platform-coverage-gate-blocking) delivery/integration e2e on platforms where the module loads. Multi-generation races may be proven **primarily** via JVM tests; e2e remains required for load, flush, and native↔JS delivery on those platforms.
+**Not a substitute for area e2e:** JVM tests do **not** replace [platform coverage gate](e2e/gates.md#platform-coverage-gate-blocking) delivery/integration e2e on platforms where the module loads. Multi-generation races may be proven **primarily** via JVM tests; e2e remains required for load, flush, and native↔JS delivery on those platforms.
 
 **Formatting:** Java = **`yarn lint:android` only**; Kotlin = repo-root **`./gradlew ktlintFormat` only** — [agent command policy](agent-command-policy.md).

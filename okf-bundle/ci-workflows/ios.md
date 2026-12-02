@@ -30,7 +30,7 @@ Dedicated Apple jobs use the **`xcode-27`** runner label (macOS 27 image), `maxi
 
 Archive-only and macOS-only jobs set `RNFB_CI_REQUIRE_IOS_SIM_RUNTIME=0` (Xcode major check only). Expo / bare fixture workflows run link/build plus **`yarn test-expo:ios:launch-smoke`** / **`yarn test-rn-bare:ios:launch-smoke`** on the pinned iOS 27 runtime.
 
-**Local contributors** mirror the same Xcode / runtime / Device Hub expectations — [running e2e § Apple host toolchain](../testing/running-e2e.md#apple-host-toolchain-local). Mobile fixture versions (**RN 0.88.0-rc.3**, **Expo 58**) are in [test app dependency pins](../testing/test-app-dependency-pins.md#current-pins).
+**Local contributors** mirror the same Xcode / runtime / Device Hub expectations — [running e2e § Apple host toolchain](../testing/e2e/prerequisites.md#apple-host-toolchain-local). Mobile fixture versions (**RN 0.88.0-rc.3**, **Expo 58**) are in [test app dependency pins](../testing/test-app-dependency-pins.md#current-pins).
 
 **iOS 26.5 sim runtime** (or an older Tart seed) is **not** a substitute for this ratchet: it may help explain **runtime-only** deltas (see [§ issue 5](#5-metro-unresponsive-at-launch--waitforactive-hang-active-app) `localhost` vs `127.0.0.1`), but it cannot satisfy the **Xcode 27** / **iOS 27** / UIScene launch-smoke gates. Details: [local Tart lab § iOS 26.5 not proof](../testing/local-ios-e2e-reproduction.md#ios-26-5-not-proof).
 
@@ -50,7 +50,7 @@ On GHA macOS runners, `simctl list` can show `Booted` before the simulator is te
 
 **Pre-boot step** (`.github/workflows/scripts/boot-simulator.sh`), run via `nick-fields/retry` before Detox:
 
-> **Not for local operators.** `boot-simulator.sh` is **CI-only** (this workflow) or invoked **internally** by `tests/e2e/firebase.test.js` on iOS test-runner retry. Local e2e: [running-e2e.md](../testing/running-e2e.md) only — [host-clear probes](../testing/running-e2e.md#host-clear-probes), [agent rule](../testing/running-e2e.md#agent-rule-read-first). Do not run `boot-simulator.sh` as operator prep.
+> **Not for local operators.** `boot-simulator.sh` is **CI-only** (this workflow) or invoked **internally** by `tests/e2e/firebase.test.js` on iOS test-runner retry. Local e2e: [running-e2e.md](../testing/running-e2e.md) only — [host-clear probes](../testing/e2e/preflight-host-clear.md#host-clear-probes), [agent rule](../testing/running-e2e.md#agent-rule-read-first). Do not run `boot-simulator.sh` as operator prep.
 
 | Phase | What happens |
 |--------|----------------|
@@ -186,11 +186,11 @@ Long `datamigrator` activity with no `io.invertase.testing` means migration/pre-
 
 Device type comes from `tests/.detoxrc.js`; boot script and Detox use it. No hard-coded UDID: in CI, Detox takes the UDID the boot step resolved ([simulator reliability](#problem)).
 
-**Missing Detox framework cache** — if iOS `:test-cover` fails before tests with `Detox.framework could not be found`, rebuild the local cache: [running e2e § iOS Detox framework cache](../testing/running-e2e.md#ios-detox-framework-cache-blocking) (`yarn tests:ios:detox-framework-cache:rebuild`). CI restores `~/Library/Detox/ios` from Actions cache keyed by Xcode version.
+**Missing Detox framework cache** — if iOS `:test-cover` fails before tests with `Detox.framework could not be found`, rebuild the local cache: [running e2e § iOS Detox framework cache](../testing/e2e/platform-troubleshooting.md#ios-detox-framework-cache) (`yarn tests:ios:detox-framework-cache:rebuild`). CI restores `~/Library/Detox/ios` from Actions cache keyed by Xcode version.
 
 ### Codecov (debug matrix only)
 
-Debug leg: `yarn tests:ios:unit` (in-package XCTest; [IosTest-AD-1](../testing/ios-architecture-decisions.md#iostest-ad-1)) then Detox → `yarn tests:ios:test:process-coverage` + Codecov flags `e2e-ts-ios`, `ios-native`; `codecov/project/ios-native` blocks on missing native upload. **debug+spm** also runs `yarn tests:ios:ruby` and uploads Codecov flag `ios-ruby` (no `flag_management` hard gate — [coverage design § iOS Ruby](../testing/coverage-design.md#ios-ruby-simplecov)). Release skips coverage. Unit LCOV merges into `coverage/ios-native/lcov.info` — [coverage design](../testing/coverage-design.md).
+Debug leg: `yarn tests:ios:unit` (in-package XCTest; [IosTest-AD-1](../testing/ios-architecture-decisions.md#iostest-ad-1)) then Detox → `yarn tests:ios:test:process-coverage` + Codecov flags `e2e-ts-ios`, `ios-native`; `codecov/project/ios-native` blocks on missing native upload. **debug+spm** also runs `yarn tests:ios:ruby` and uploads Codecov flag `ios-ruby` (no `flag_management` hard gate — [coverage design § iOS Ruby](../testing/code-coverage/local.md#ios-ruby-simplecov)). Release skips coverage. Unit LCOV merges into `coverage/ios-native/lcov.info` — [coverage design](../testing/coverage-design.md).
 
 ### E2E test app orchestration (Detox + Jet)
 
@@ -233,11 +233,11 @@ Error: Unable to update lock within the stale threshold
 | Change | Location |
 |--------|----------|
 | Wait for Jet (port 8090) before `launchApp` | `tests/e2e/firebase.test.js` |
-| Defer `server.run()` until host `POST /launch-ready` on control port **8091** (`RNFB_JET_DEFER_RUN=1`) | Jet patch + `firebase.test.js` — [Jet host orchestration](../testing/running-e2e.md#jet-host-orchestration-ports-and-launch-gate) |
+| Defer `server.run()` until host `POST /launch-ready` on control port **8091** (`RNFB_JET_DEFER_RUN=1`) | Jet patch + `firebase.test.js` — [Jet host orchestration](../testing/e2e/run-loop.md#jet-host-orchestration-ports-and-launch-gate) |
 | `POST /orchestrate-state` + `[rnfb-e2e] orchestrate-state=` for launch/retry triage | `firebase.test.js` + Jet patch |
 | Wait for Metro (`/status`) before `launchApp` | `tests/e2e/firebase.test.js` (debug Detox configs only; release skips Metro wait) |
 | Bounded `launchApp` timeout / retries | [`tests/e2e/detoxLatencyPolicy.js`](../../tests/e2e/detoxLatencyPolicy.js) (consumed by `firebase.test.js`); release uses `RNFB_LAUNCH_APP_RELEASE_TIMEOUT_MS` from the same module; Detox Login / CurrentStatus: [detox-patches](detox-patches.md) |
-| `detoxEnableSynchronization: '0'` at launch (native `equals("0")`; `'NO'` still installs Fabric idling) | `tests/e2e/firebase.test.js` — [running e2e § gray screen](../testing/running-e2e.md#android-emulator-gray-screen--quick-boot-blocking) |
+| `detoxEnableSynchronization: '0'` at launch (native `equals("0")`; `'NO'` still installs Fabric idling) | `tests/e2e/firebase.test.js` — [running e2e § gray screen](../testing/e2e/platform-troubleshooting.md#android-emulator-gray-screen--quick-boot-blocking) |
 | `detoxURLBlacklistRegex: '.*'` | `tests/e2e/firebase.test.js` (existing) |
 
 #### 4. `waitForActive` / scene never foreground-active
@@ -549,7 +549,7 @@ rg '\[rnfb-e2e\] retry-eligibility' detox-step.log
 | `[jet-coverage] client send coverage-ready attempt=2` | Client retry in progress |
 | `merged 0 file(s)` after disconnect | NYC got no JS coverage — check handshake lines above |
 
-See also [coverage design — e2e TypeScript coverage](../testing/coverage-design.md#e2e-typescript-coverage-jet--nyc).
+See also [coverage design — e2e TypeScript coverage](../testing/code-coverage/pipelines.md#e2e-typescript-coverage-jet--nyc).
 
 **Cloud API quota (Installations / Remote Config)** — platform-agnostic; see [firebase testing project — CI triage](../testing/firebase-testing-project.md#ci-triage-cloud-api-quota-pressure).
 

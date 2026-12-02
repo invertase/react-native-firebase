@@ -14,9 +14,9 @@ Known differences between `@react-native-firebase/auth` and firebase-js-sdk modu
 
 - [`.github/scripts/compare-types/configs/auth.ts`](../../../.github/scripts/compare-types/configs/auth.ts) — machine-readable registry (`yarn compare:types auth`)
 - [`docs/migrating-to-v25.mdx`](../../../docs/migrating-to-v25.mdx) — user-facing migration guide (also read by agents)
-- [`packages/auth/lib/modular.ts`](../../../packages/auth/lib/modular.ts) — modular API
+- [`packages/auth/lib/index.ts`](../../../packages/auth/lib/index.ts) — modular API
 - [`packages/auth/lib/web/RNFBAuthModule.ts`](../../../packages/auth/lib/web/RNFBAuthModule.ts) — Other platform js-sdk bridge
-- [`tests/local-tests/`](../../../tests/local-tests/) — mini-app exercising MFA / TOTP on Other platforms
+- [`tests/local-tests/`](../../../tests/local-tests) — mini-app exercising MFA / TOTP on Other platforms
 
 ---
 

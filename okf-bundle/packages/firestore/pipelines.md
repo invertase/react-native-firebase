@@ -184,7 +184,7 @@ Durable inventory of where live-path holes concentrate (live status and quantifi
 1. **E2e per live-but-untested operator/stage** in `coerceExpressionTree` (iOS) and live Android lowering, plus remaining executor error branches.
 2. **Android parsed-aggregate tail** — partially live (`coerceAliasedAggregate` from Executor); target with e2e, not deletion.
 
-Completion standard: [coverage expectations](/testing/coverage-design.md#coverage-expectations-policy) — touched sources reach 100% or an evidence-backed intractable limit; no cost/convenience deferral.
+Completion standard: [coverage expectations](/testing/code-coverage/policy.md#coverage-expectations-policy) — touched sources reach 100% or an evidence-backed intractable limit; no cost/convenience deferral.
 
 **Compare-types exports:** tracked separately from coverage expansion ([work queue](pipeline-coverage-work-queue.md)).
 
@@ -225,4 +225,4 @@ Native bridge lowering gaps and SDK-only limitations are tracked in [Pipeline pl
 
 # Measuring native coverage
 
-[Running e2e tests](/testing/running-e2e.md); compare-types snapshots: [Pipeline implementation workflow](pipeline-implementation-workflow.md), [Coverage design](/testing/coverage-design.md#coverage-as-completion-signal).
+[Running e2e tests](/testing/running-e2e.md); compare-types snapshots: [Pipeline implementation workflow](pipeline-implementation-workflow.md), [Coverage design](/testing/code-coverage/policy.md#coverage-as-completion-signal).

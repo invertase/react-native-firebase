@@ -40,7 +40,7 @@ Codegen spec/module names use the `NativeRNFBTurbo*` prefix (`NativeRNFBTurboAut
 
 **Why:** Disambiguates from legacy `RNFB*` module names during transition; satisfies Codegen's `Native*` spec-file requirement.
 
-**Web / macOS registration:** [`nativeModuleWeb.ts`](../../../packages/app/lib/internal/nativeModuleWeb.ts) registers JS-SDK shims by module name in the **registry object initializer** (not deferred to bottom-of-file calls) so `NativeRNFBTurbo*` keys exist before `RNFBNativeEventEmitter` instantiates during circular imports. When `APP_NATIVE_MODULE` changes, register **both** the legacy `RNFBAppModule` key and the turbo name. Missing that registration surfaces as a macOS blank window / `Native module NativeRNFBTurboApp is not registered`.
+**Web / macOS registration:** [`nativeModuleWeb.ts`](../../packages/app/lib/internal/nativeModuleWeb.ts) registers JS-SDK shims by module name in the **registry object initializer** (not deferred to bottom-of-file calls) so `NativeRNFBTurbo*` keys exist before `RNFBNativeEventEmitter` instantiates during circular imports. When `APP_NATIVE_MODULE` changes, register **both** the legacy `RNFBAppModule` key and the turbo name. Missing that registration surfaces as a macOS blank window / `Native module NativeRNFBTurboApp is not registered`.
 
 ---
 
@@ -65,7 +65,7 @@ Keep the legacy event path (`RNFBNativeEventEmitter` → app-module proxy → `R
 | Assertion | Primary source |
 |-----------|----------------|
 | Native emit sites do not use the messaging module bridge | iOS categories/delegates (`RNFBMessaging+AppDelegate.m`, `+UNUserNotificationCenter.m`, `+FIRMessagingDelegate.m`) call `RNFBRCTEventEmitter`; Android receiver/service/module call `ReactNativeFirebaseEventEmitter` |
-| JS subscribes via the app-module proxy, not the messaging shell | `packages/messaging/lib/index.ts` — `nativeEvents` array → `RNFBNativeEventEmitter` → `NativeRNFBTurboApp` ([NewArch-AD-18 E1](architecture-decisions.md#newarch-ad-18--raw-vs-wrapped-resolver-policy--accepted)) |
+| JS subscribes via the app-module proxy, not the messaging shell | `packages/messaging/lib/index.ts` — `nativeEvents` array → `RNFBNativeEventEmitter` → `NativeRNFBTurboApp` ([NewArch-AD-18 E1](#newarch-ad-18--raw-vs-wrapped-resolver-policy--accepted)) |
 | Android background (quit/killed) is outside the event-proxy path | `ReactNativeFirebaseMessagingHeadlessService` (`HeadlessJsTaskService`); `AppRegistry.registerHeadlessTask('ReactNativeFirebaseMessagingHeadlessTask', …)` in `packages/messaging/lib/index.ts` |
 | iOS background data messages couple shell method + event proxy | `RNFBMessaging+AppDelegate.m` — `signalBackgroundMessageHandlerSet` on shell, then `RNFBRCTEventEmitter` for `messaging_message_received_background` |
 | iOS emitter implementation is legacy bridge API (Phase C debt) | `packages/app/ios/RNFBApp/RNFBRCTEventEmitter.m` — `bridge enqueueJSCall:@"RCTDeviceEventEmitter"` |
@@ -82,7 +82,7 @@ The deferral discriminator is **not** satisfied by structure alone: nothing in t
 
 **Library packages only:** `includesGeneratedCode: true`; commit Codegen output under `packages/*/android/.../generated` and `packages/*/ios/generated`, mirroring `packages/functions`. CLI `--source library`.
 
-**Test app is not that contract.** `tests/package.json` must **not** set `includesGeneratedCode: true` — that makes CLI `--outputPath` the *final* dir and writes `tests/ios/ReactCodegen` / `tests/ios/Package.swift` while CocoaPods wants `tests/ios/build/generated/ios/ReactCodegen`. Test-app Codegen output is **build-time, not committed**. [`scripts/codegen-package.mjs`](../../../scripts/codegen-package.mjs) `testing` entry: `--source app`; CLI `--outputPath` is the RN app *base* (`ios` / `.`) because app codegen appends `build/generated/ios` and `android/app/build/generated/source/codegen`. Wipe those derived dirs **and** scrub/gitignore dumps at `tests/ios/Package.swift`, `tests/ios/ReactCodegen/`, `tests/ios/ReactAppDependencyProvider/`. Do not flatten test-app iOS output (keep nested `ReactCodegen`). Skip `scrubAppOnlyIosArtifacts`. That entry does **not** change library codegen.
+**Test app is not that contract.** `tests/package.json` must **not** set `includesGeneratedCode: true` — that makes CLI `--outputPath` the *final* dir and writes `tests/ios/ReactCodegen` / `tests/ios/Package.swift` while CocoaPods wants `tests/ios/build/generated/ios/ReactCodegen`. Test-app Codegen output is **build-time, not committed**. [`scripts/codegen-package.mjs`](../../scripts/codegen-package.mjs) `testing` entry: `--source app`; CLI `--outputPath` is the RN app *base* (`ios` / `.`) because app codegen appends `build/generated/ios` and `android/app/build/generated/source/codegen`. Wipe those derived dirs **and** scrub/gitignore dumps at `tests/ios/Package.swift`, `tests/ios/ReactCodegen/`, `tests/ios/ReactAppDependencyProvider/`. Do not flatten test-app iOS output (keep nested `ReactCodegen`). Skip `scrubAppOnlyIosArtifacts`. That entry does **not** change library codegen.
 
 **Guard (NewArch-AD-17.3):** CI runs `yarn codegen:verify` — wipe-then-regen ([NewArch-AD-22](#newarch-ad-22--codegen-is-wipe-then-regen-on-the-configured-outputpath--accepted)) then `git diff --exit-code` on the **library generated trees named above**. Test-app generated trees are not in that check.
 
@@ -108,7 +108,7 @@ Each package has **one** `codegenConfig` whose `name` is an **aggregate library 
 
 **Gate:** every spec name appears as a `modulesProvider` key (iOS) and is registered in the package class (Android); `codegenConfig.name` matches `RNFB<Package>TurboModules`.
 
-Reference: [`packages/app/package.json`](../../../packages/app/package.json) `codegenConfig`.
+Reference: [`packages/app/package.json`](../../packages/app/package.json) `codegenConfig`.
 
 ---
 
@@ -118,7 +118,7 @@ When wrapping or extending a native module, enumerate methods with **`for...in`*
 
 **Why:** TurboModules expose methods lazily on the **prototype**, which are non-own; `Object.keys`/spread see nothing and produce `XYZ is not a function`. Codegen methods **are** enumerable via `for...in` (confirmed), so `for...in` + `Object.create` both finds them and preserves the prototype. Reference: [RN enable-libraries § "XYZ is not a function"](https://github.com/reactwg/react-native-new-architecture/blob/main/docs/enable-libraries.md#javascript-xyz--is-not-a-function-it-is-undefined), [facebook/react-native#43221](https://github.com/facebook/react-native/issues/43221).
 
-Code: [`registry/nativeModule.ts`](../../../packages/app/lib/internal/registry/nativeModule.ts), [`nativeModuleAndroidIos.ts`](../../../packages/app/lib/internal/nativeModuleAndroidIos.ts).
+Code: [`registry/nativeModule.ts`](../../packages/app/lib/internal/registry/nativeModule.ts), [`nativeModuleAndroidIos.ts`](../../packages/app/lib/internal/nativeModuleAndroidIos.ts).
 
 ---
 
@@ -156,7 +156,7 @@ Multiple specs/modules in one package are **merged flat** into a single resolved
 
 ## NewArch-AD-12 — One commit per package — **Accepted**
 
-Convert a whole package (all its legacy modules → all its specs) in one [change authoring](../testing/change-authoring-workflow.md#primary-loop) loop (`documentation?` before frozen `independent-review`); land it as one `feat(<pkg>)!: migrate <pkg> to TurboModules` (breaking: New Architecture required). Multiple specs ≠ multiple commits — they share `codegenConfig`, generated artifacts, podspec/gradle guards, and JS wiring that only build and pass e2e together.
+Convert a whole package (all its legacy modules → all its specs) in one [change authoring](../testing/authoring/loop.md#primary-loop) loop (`documentation?` before frozen `independent-review`); land it as one `feat(<pkg>)!: migrate <pkg> to TurboModules` (breaking: New Architecture required). Multiple specs ≠ multiple commits — they share `codegenConfig`, generated artifacts, podspec/gradle guards, and JS wiring that only build and pass e2e together.
 
 ---
 
@@ -245,7 +245,7 @@ Jest-level tests, reused across packages:
 
 ### NewArch-AD-17.1 — Jest TurboModule contract test — **Accepted**
 
-**Canonical file:** [`packages/app/__tests__/nativeModuleContract.test.ts`](../../../packages/app/__tests__/nativeModuleContract.test.ts)
+**Canonical file:** [`packages/app/__tests__/nativeModuleContract.test.ts`](../../packages/app/__tests__/nativeModuleContract.test.ts)
 
 **Describe block (grep anchor):** `TurboModule wrapper contract (NewArch-AD-17.1)`
 
@@ -265,14 +265,14 @@ yarn tests:jest -- packages/app/__tests__/nativeModuleContract.test.ts
 | Single-host wrapper | Every spec method callable via `getNativeModule()` |
 | 2-host merge (NewArch-AD-14a) | Routing composite Proxy dispatches to the correct host per method name |
 
-**When required:** any change to [`nativeModule.ts`](../../../packages/app/lib/internal/registry/nativeModule.ts), `withTurboConstants`, or TurboModule wrapper behavior — re-run the scoped command above before closing `implementation_gate` or `review_gate`.
+**When required:** any change to [`nativeModule.ts`](../../packages/app/lib/internal/registry/nativeModule.ts), `withTurboConstants`, or TurboModule wrapper behavior — re-run the scoped command above before closing `implementation_gate` or `review_gate`.
 2. **Spec↔native parity** — **Accepted.** Assert each package's spec method-name set equals the union of Android `@ReactMethod` (generated Java spec) and iOS TurboModule protocol methods (generated ObjC spec header), and (NewArch-AD-11) the union across a package's specs has no duplicate names.
 
 <a id="newarch-ad-172--spec-native-parity-test--accepted"></a>
 
 ### NewArch-AD-17.2 — Spec↔native parity test — **Accepted**
 
-**Canonical file:** [`packages/app/__tests__/turboModuleSpecNativeParity.test.ts`](../../../packages/app/__tests__/turboModuleSpecNativeParity.test.ts)
+**Canonical file:** [`packages/app/__tests__/turboModuleSpecNativeParity.test.ts`](../../packages/app/__tests__/turboModuleSpecNativeParity.test.ts)
 
 **Describe block (grep anchor):** `Spec↔native parity (NewArch-AD-17.2)`
 
@@ -282,9 +282,9 @@ yarn tests:jest -- packages/app/__tests__/nativeModuleContract.test.ts
 yarn tests:jest -- packages/app/__tests__/turboModuleSpecNativeParity.test.ts
 ```
 
-**Helper:** [`specNativeParityHelper.ts`](../../../packages/app/__tests__/specNativeParityHelper.ts) — parses TS spec interfaces, Android generated `*Spec.java` `@ReactMethod` names, and iOS generated `@protocol NativeRNFBTurbo*Spec` method names.
+**Helper:** [`specNativeParityHelper.ts`](../../packages/app/__tests__/specNativeParityHelper.ts) — parses TS spec interfaces, Android generated `*Spec.java` `@ReactMethod` names, and iOS generated `@protocol NativeRNFBTurbo*Spec` method names.
 
-3. **Codegen-up-to-date CI** — **Accepted.** Root `yarn codegen:verify` runs [`scripts/codegen-verify.mjs`](../../../scripts/codegen-verify.mjs) (wipe-then-regen via [`scripts/codegen-package.mjs`](../../../scripts/codegen-package.mjs) `--all`, including the test-app `testing` entry) then `git diff --exit-code` on the **library generated trees** ([NewArch-AD-5](#newarch-ad-5--commit-generated-code--accepted)). Test-app output is not committed and is not part of that diff. Wired in the CI lint job ([`.github/workflows/linting.yml`](../../../.github/workflows/linting.yml)).
+3. **Codegen-up-to-date CI** — **Accepted.** Root `yarn codegen:verify` runs [`scripts/codegen-verify.mjs`](../../scripts/codegen-verify.mjs) (wipe-then-regen via [`scripts/codegen-package.mjs`](../../scripts/codegen-package.mjs) `--all`, including the test-app `testing` entry) then `git diff --exit-code` on the **library generated trees** ([NewArch-AD-5](#newarch-ad-5--commit-generated-code--accepted)). Test-app output is not committed and is not part of that diff. Wired in the CI lint job ([`.github/workflows/linting.yml`](../../.github/workflows/linting.yml)).
 
 <a id="newarch-ad-173--codegen-verify-ci--accepted"></a>
 
@@ -296,7 +296,7 @@ yarn tests:jest -- packages/app/__tests__/turboModuleSpecNativeParity.test.ts
 
 **Git check:** library generated trees only — [NewArch-AD-5](#newarch-ad-5--commit-generated-code--accepted) (globs owned there; do not restate).
 
-**Wipe-then-regen:** [`scripts/codegen-package.mjs`](../../../scripts/codegen-package.mjs) (invoked by package `android:codegen` / `ios:codegen` and by [`scripts/codegen-verify.mjs`](../../../scripts/codegen-verify.mjs)) must **delete each package's configured `--outputPath`** before CLI codegen writes ([NewArch-AD-22](#newarch-ad-22--codegen-is-wipe-then-regen-on-the-configured-outputpath--accepted)). ResultT inject is retired on the current mobile pin ([NewArch-AD-21](#newarch-ad-21--interim-ios-resultt-alias-without-full-codegen-regen--accepted) superseded).
+**Wipe-then-regen:** [`scripts/codegen-package.mjs`](../../scripts/codegen-package.mjs) (invoked by package `android:codegen` / `ios:codegen` and by [`scripts/codegen-verify.mjs`](../../scripts/codegen-verify.mjs)) must **delete each package's configured `--outputPath`** before CLI codegen writes ([NewArch-AD-22](#newarch-ad-22--codegen-is-wipe-then-regen-on-the-configured-outputpath--accepted)). ResultT inject is retired on the current mobile pin ([NewArch-AD-21](#newarch-ad-21--interim-ios-resultt-alias-without-full-codegen-regen--superseded-exit-complete) superseded).
 
 **Why:** The current Jest mocks are plain enumerable objects and structurally cannot reproduce the enumeration bug that already cost an iteration; these tests close that blind spot and make iterations faster and higher quality.
 
@@ -319,16 +319,16 @@ Two resolution surfaces exist and must be used deliberately:
 
 | # | Call site | Module name | Category | Why raw (policy) | Action |
 |---|-----------|---------------|----------|------------------|--------|
-| E1 | [`RNFBNativeEventEmitter.ts`](../../../packages/app/lib/internal/RNFBNativeEventEmitter.ts) (constructor, `addListener`, `removeAllListeners`, `removeSubscription`) | `NativeRNFBTurboApp` | **Permanent** | React Native's `NativeEventEmitter` must receive the **same raw host object** that implements `addListener` / `removeListeners` on the native side. Wrapping would break event subscription identity and the RN event-bridge contract. A typed Codegen event path is a future cutover, not a reason to wrap this site. | Keep raw; turbo name. |
-| E2 | [`nativeModule.ts`](../../../packages/app/lib/internal/registry/nativeModule.ts) `initialiseNativeModule` / `getAppModule` bootstrap | any | **Infrastructure** | The wrapper factory itself must read the bare host to build the [NewArch-AD-14](#newarch-ad-14--native-module-wrapper-memoizing-lazy-proxy--accepted) Proxy/composite. Not a product bypass. | N/A |
-| E3 | [`nativeModuleAndroidIos.ts`](../../../packages/app/lib/internal/nativeModuleAndroidIos.ts) unified resolver | any | **Infrastructure** | Defines `getReactNativeModule`; applies `withTurboConstants` before returning. Not a product bypass. | N/A |
-| E4 | [`tests/globals.js`](../../../tests/globals.js) `NativeModules` proxy getter | `RNF*` / `NativeRNFBTurbo*` | **Infrastructure** | E2e harness routes RNFB module names through the real unified resolver so specs that read `NativeModules.NativeRNFBTurboApp` (e.g. [`events.e2e.js`](../../../packages/app/e2e/events.e2e.js)) get a live module, not a stub. Durable product wiring — not harness narrowing. | Keep; part of Phase 0. |
-| E5 | [`UtilsStatics.ts`](../../../packages/app/lib/utils/UtilsStatics.ts) `FilePath` getter | `NativeRNFBTurboUtils` | **Phase 0 fix** | Reads path **constants** synchronously from the utils host without a `FirebaseModule` instance (static getter on `Utils.Statics`). Raw was acceptable pre-turbo; under [NewArch-AD-15](#newarch-ad-15--constant-memoization-scope-static-only--accepted) migrate to a dedicated wrapped utils accessor (or memoized static read via resolver) so constants are not rebuilt per access. Turbo name is already correct. | Fix in Phase 0 re-implementation. |
-| E6 | [`messaging/lib/index.ts`](../../../packages/messaging/lib/index.ts) `isSupported()` | ~~`RNFBUtilsModule`~~ → `NativeRNFBTurboUtils` | **Phase 0 fix (bug)** | Cross-package read of Play Services availability. Was using **legacy module name** (returns `undefined` under turbo-only) and a **dynamic constant** (`androidPlayServices`) that can go stale. Must use turbo name + **dynamic method** `androidGetPlayServicesStatus()` per [NewArch-AD-15](#newarch-ad-15--constant-memoization-scope-static-only--accepted). | **Must-fix** in Phase 0. |
-| E7 | [`app/lib/modular.ts`](../../../packages/app/lib/modular.ts) `metaGetAll`, `jsonGetAll`, `preferences*` | `NativeRNFBTurboApp` | **Not an exception — migrate** | No policy reason for raw; these are app-module method calls with no arg-prepend skip. Should use **`getAppModule()`** (wrapped) for error mapping consistency. Listed here so gap-analysis catches them. | Migrate to `getAppModule()` in Phase 0. |
-| E8 | [`FirestoreStatics.ts`](../../../packages/firestore/lib/FirestoreStatics.ts) `setLogLevel` | `NativeRNFBTurboFirestore` | **Phase 1 fix** | Cross-package static helper bypasses `FirebaseModule`/`getNativeModule`. Uses turbo main host via [`getStaticFirestoreMainModule()`](../../../packages/firestore/lib/internal/staticNativeModule.ts) (NewArch-AD-18 E8). Raw access retained — no wrapped surface for static helpers. | Done — firestore Phase 1. |
-| E9 | [`DatabaseSyncTree.ts`](../../../packages/database/lib/DatabaseSyncTree.ts) `native` getter | `RNFBDatabaseQueryModule` | **Deferred — Phase 4** | Internal sync listener tree calls query module directly for low-latency sync ops, bypassing the merged multi-module surface. Acceptable until database migrates; then turbo name + evaluate whether wrapped merge surface suffices. | Fix when `database` migrates. |
-| E10 | [`phone-number-verification/lib/index.ts`](../../../packages/phone-number-verification/lib/index.ts) `getNativeModule()` | `RNFBPnvModule` / `NativeRNFBTurboPnv` | **Permanent (direct resolver)** | Package bypasses `createModuleNamespace` by design. Direct resolver is intentional; use the turbo name. | Keep direct; turbo name. |
+| E1 | [`RNFBNativeEventEmitter.ts`](../../packages/app/lib/internal/RNFBNativeEventEmitter.ts) (constructor, `addListener`, `removeAllListeners`, `removeSubscription`) | `NativeRNFBTurboApp` | **Permanent** | React Native's `NativeEventEmitter` must receive the **same raw host object** that implements `addListener` / `removeListeners` on the native side. Wrapping would break event subscription identity and the RN event-bridge contract. A typed Codegen event path is a future cutover, not a reason to wrap this site. | Keep raw; turbo name. |
+| E2 | [`nativeModule.ts`](../../packages/app/lib/internal/registry/nativeModule.ts) `initialiseNativeModule` / `getAppModule` bootstrap | any | **Infrastructure** | The wrapper factory itself must read the bare host to build the [NewArch-AD-14](#newarch-ad-14--native-module-wrapper-memoizing-lazy-proxy--accepted) Proxy/composite. Not a product bypass. | N/A |
+| E3 | [`nativeModuleAndroidIos.ts`](../../packages/app/lib/internal/nativeModuleAndroidIos.ts) unified resolver | any | **Infrastructure** | Defines `getReactNativeModule`; applies `withTurboConstants` before returning. Not a product bypass. | N/A |
+| E4 | [`tests/globals.js`](../../tests/globals.js) `NativeModules` proxy getter | `RNF*` / `NativeRNFBTurbo*` | **Infrastructure** | E2e harness routes RNFB module names through the real unified resolver so specs that read `NativeModules.NativeRNFBTurboApp` (e.g. [`events.e2e.js`](../../packages/app/e2e/events.e2e.js)) get a live module, not a stub. Durable product wiring — not harness narrowing. | Keep; part of Phase 0. |
+| E5 | [`UtilsStatics.ts`](../../packages/app/lib/utils/UtilsStatics.ts) `FilePath` getter | `NativeRNFBTurboUtils` | **Phase 0 fix** | Reads path **constants** synchronously from the utils host without a `FirebaseModule` instance (static getter on `Utils.Statics`). Raw was acceptable pre-turbo; under [NewArch-AD-15](#newarch-ad-15--constant-memoization-scope-static-only--accepted) migrate to a dedicated wrapped utils accessor (or memoized static read via resolver) so constants are not rebuilt per access. Turbo name is already correct. | Fix in Phase 0 re-implementation. |
+| E6 | [`messaging/lib/index.ts`](../../packages/messaging/lib/index.ts) `isSupported()` | ~~`RNFBUtilsModule`~~ → `NativeRNFBTurboUtils` | **Phase 0 fix (bug)** | Cross-package read of Play Services availability. Was using **legacy module name** (returns `undefined` under turbo-only) and a **dynamic constant** (`androidPlayServices`) that can go stale. Must use turbo name + **dynamic method** `androidGetPlayServicesStatus()` per [NewArch-AD-15](#newarch-ad-15--constant-memoization-scope-static-only--accepted). | **Must-fix** in Phase 0. |
+| E7 | [`app/lib/modular.ts`](../../packages/app/lib/modular.ts) `metaGetAll`, `jsonGetAll`, `preferences*` | `NativeRNFBTurboApp` | **Not an exception — migrate** | No policy reason for raw; these are app-module method calls with no arg-prepend skip. Should use **`getAppModule()`** (wrapped) for error mapping consistency. Listed here so gap-analysis catches them. | Migrate to `getAppModule()` in Phase 0. |
+| E8 | [`FirestoreStatics.ts`](../../packages/firestore/lib/FirestoreStatics.ts) `setLogLevel` | `NativeRNFBTurboFirestore` | **Phase 1 fix** | Cross-package static helper bypasses `FirebaseModule`/`getNativeModule`. Uses turbo main host via [`getStaticFirestoreMainModule()`](../../packages/firestore/lib/internal/staticNativeModule.ts) (NewArch-AD-18 E8). Raw access retained — no wrapped surface for static helpers. | Done — firestore Phase 1. |
+| E9 | [`DatabaseSyncTree.ts`](../../packages/database/lib/DatabaseSyncTree.ts) `native` getter | `RNFBDatabaseQueryModule` | **Deferred — Phase 4** | Internal sync listener tree calls query module directly for low-latency sync ops, bypassing the merged multi-module surface. Acceptable until database migrates; then turbo name + evaluate whether wrapped merge surface suffices. | Fix when `database` migrates. |
+| E10 | [`phone-number-verification/lib/index.ts`](../../packages/phone-number-verification/lib/index.ts) `getNativeModule()` | `RNFBPnvModule` / `NativeRNFBTurboPnv` | **Permanent (direct resolver)** | Package bypasses `createModuleNamespace` by design. Direct resolver is intentional; use the turbo name. | Keep direct; turbo name. |
 
 **Adding a new exception:** gap-analysis must justify why wrapping breaks (not merely "it's convenient"). Update this table and add a one-line `// NewArch-AD-18 E<n>: <reason>` comment at the call site.
 
@@ -362,7 +362,7 @@ Committed generated native artifacts ([NewArch-AD-5](#newarch-ad-5--commit-gener
 
 **Context (historical):** Consumer apps on RN **0.84+** require `using ResultT = Constants;` inside each codegen `Constants::Builder` ([RN #54919](https://github.com/facebook/react-native/pull/54919)). While the mobile test app was pinned to **0.78**, committed iOS headers omitted the alias, so an interim inject script patched headers after each 0.78 codegen pass.
 
-**Exit (CPRN-236 / NewArch-AD-20 mobile bump):** The mobile app is on **RN 0.86.2**. Upstream `@react-native/codegen@0.86.2` emits `using ResultT = …` natively. The inject script (`scripts/patch-ios-codegen-resultt.mjs`) and its `codegen:verify` hook are **removed**. Regenerate with `yarn codegen:all` ([`scripts/codegen-package.mjs`](../../../scripts/codegen-package.mjs) from `tests/`).
+**Exit (CPRN-236 / NewArch-AD-20 mobile bump):** The mobile app is on **RN 0.86.2**. Upstream `@react-native/codegen@0.86.2` emits `using ResultT = …` natively. The inject script (`scripts/patch-ios-codegen-resultt.mjs`) and its `codegen:verify` hook are **removed**. Regenerate with `yarn codegen:all` ([`scripts/codegen-package.mjs`](../../scripts/codegen-package.mjs) from `tests/`).
 
 **Do not reintroduce** the inject on the current mobile pin. macOS remains on 0.78 for the shell only and does not own codegen artifacts.
 
@@ -372,9 +372,9 @@ Committed generated native artifacts ([NewArch-AD-5](#newarch-ad-5--commit-gener
 
 **Decision:** Before every Codegen write to a package's configured `--outputPath`, **delete that directory entirely**, then run CLI codegen. Applies to:
 
-- [`scripts/codegen-package.mjs`](../../../scripts/codegen-package.mjs) (mobile toolchain from `tests/`; used by each package's `android:codegen` / `ios:codegen` and by [`scripts/codegen-verify.mjs`](../../../scripts/codegen-verify.mjs))
+- [`scripts/codegen-package.mjs`](../../scripts/codegen-package.mjs) (mobile toolchain from `tests/`; used by each package's `android:codegen` / `ios:codegen` and by [`scripts/codegen-verify.mjs`](../../scripts/codegen-verify.mjs))
 
-ResultT inject ([NewArch-AD-21](#newarch-ad-21--interim-ios-resultt-alias-without-full-codegen-regen--accepted)) is **retired** on the current mobile pin (0.86 emits `ResultT` natively). Do not reintroduce `patch-ios-codegen-resultt.mjs` after wipe+regen.
+ResultT inject ([NewArch-AD-21](#newarch-ad-21--interim-ios-resultt-alias-without-full-codegen-regen--superseded-exit-complete)) is **retired** on the current mobile pin (0.86 emits `ResultT` natively). Do not reintroduce `patch-ios-codegen-resultt.mjs` after wipe+regen.
 
 **Why:** React Native Codegen does not reliably remove obsolete generated files when specs, `codegenConfig.name`, or templates change. Incremental overwrite leaves orphan classes / wrong library trees under the same `outputPath`, which break Android (`duplicate class`) or leave stale committed artifacts that [NewArch-AD-17.3](#newarch-ad-173--codegen-verify-ci--accepted) would not catch without a wipe. Wipe-then-regen makes the committed tree match a clean emit ([NewArch-AD-5](#newarch-ad-5--commit-generated-code--accepted)).
 
@@ -385,7 +385,7 @@ ResultT inject ([NewArch-AD-21](#newarch-ad-21--interim-ios-resultt-alias-withou
 - Wipe removes orphans **on the same path**. A **sibling** wrong tree from a prior bad `outputPath` (e.g. `src/main/java/.../generated` vs `src/reactnative/java/.../generated`) still needs a one-time manual delete. Keep **one** canonical tree; align shell imports, `build.gradle` `sourceSets`, and `cmakeListsPath`.
 - After a `codegenConfig.name` rename ([NewArch-AD-7](#newarch-ad-7--codegenconfigname--aggregate-library-name-one-codegenconfig-per-package--accepted)), wipe clears the old library under `outputPath`; update `cmakeListsPath` / imports only when those paths embed the old name.
 
-**Related:** [NewArch-AD-5](#newarch-ad-5--commit-generated-code--accepted), [NewArch-AD-7](#newarch-ad-7--codegenconfigname--aggregate-library-name-one-codegenconfig-per-package--accepted), [NewArch-AD-17.3](#newarch-ad-173--codegen-verify-ci--accepted), [NewArch-AD-20](#newarch-ad-20--pin-the-rncodegen-toolchain-rn-bumps-are-coordinated-breaking-changes--accepted), [NewArch-AD-21](#newarch-ad-21--interim-ios-resultt-alias-without-full-codegen-regen--accepted).
+**Related:** [NewArch-AD-5](#newarch-ad-5--commit-generated-code--accepted), [NewArch-AD-7](#newarch-ad-7--codegenconfigname--aggregate-library-name-one-codegenconfig-per-package--accepted), [NewArch-AD-17.3](#newarch-ad-173--codegen-verify-ci--accepted), [NewArch-AD-20](#newarch-ad-20--pin-the-rncodegen-toolchain-rn-bumps-are-coordinated-breaking-changes--accepted), [NewArch-AD-21](#newarch-ad-21--interim-ios-resultt-alias-without-full-codegen-regen--superseded-exit-complete).
 
 ---
 
@@ -411,13 +411,13 @@ ResultT inject ([NewArch-AD-21](#newarch-ad-21--interim-ios-resultt-alias-withou
 
 **Context:** React Native **0.89+** deprecates the `JavaTurboModule::invokeJavaMethod` overload that takes a cached `jmethodID` ([facebook/react-native#59619](https://github.com/facebook/react-native/pull/59619)). RNFB still commits library JNI under each package's `generated/jni/` for TurboModules ([NewArch-AD-5](#newarch-ad-5--commit-generated-code--accepted)). Stock codegen continues to emit the legacy call shape so builds keep working on React Native versions **before** 0.89. On 0.89+, `target_compile_reactnative_options` turns deprecation warnings into errors (`-Werror`), breaking all library codegen CMake targets.
 
-**Decision:** After each successful **library** Android wipe-then-regen ([NewArch-AD-22](#newarch-ad-22--codegen-is-wipe-then-regen-on-the-configured-outputpath--accepted)), [`scripts/codegen-package.mjs`](../../../scripts/codegen-package.mjs) post-processes `jni/CMakeLists.txt` to append `target_compile_options(<react_codegen_* target> PRIVATE -Wno-error=deprecated-declarations)` with a stable `# RNFB:` marker comment. Scope: **16** library packages (not `testing` app codegen). Idempotent on re-run.
+**Decision:** After each successful **library** Android wipe-then-regen ([NewArch-AD-22](#newarch-ad-22--codegen-is-wipe-then-regen-on-the-configured-outputpath--accepted)), [`scripts/codegen-package.mjs`](../../scripts/codegen-package.mjs) post-processes `jni/CMakeLists.txt` to append `target_compile_options(<react_codegen_* target> PRIVATE -Wno-error=deprecated-declarations)` with a stable `# RNFB:` marker comment. Scope: **16** library packages (not `testing` app codegen). Idempotent on re-run.
 
 **Why not regenerate call sites now:** The replacement `invokeJavaMethod` overload exists only from RN **0.89**; rewriting committed `.cpp` output would break the documented compatibility window for older React Native lines still supported alongside the mobile test app pin.
 
 **Exit criterion:** When RNFB's minimum supported React Native is **≥ 0.89**, run `yarn codegen:all` with a 0.89+ toolchain so upstream templates emit the new overload, commit regenerated JNI, and **remove** this CMake post-process (delete `patchAndroidJniDeprecationCMake` and the marker block from committed `CMakeLists.txt` files).
 
-**Related:** [NewArch-AD-5](#newarch-ad-5--commit-generated-code--accepted), [NewArch-AD-22](#newarch-ad-22--codegen-is-wipe-then-regen-on-the-configured-outputpath--accepted), [agent-command-policy § TurboModule codegen](../testing/agent-command-policy.md#turbomodule-codegen).
+**Related:** [NewArch-AD-5](#newarch-ad-5--commit-generated-code--accepted), [NewArch-AD-22](#newarch-ad-22--codegen-is-wipe-then-regen-on-the-configured-outputpath--accepted), [agent-command-policy § TurboModule codegen](../testing/commands/native.md#turbomodule-codegen).
 
 ---
 
@@ -427,5 +427,5 @@ ResultT inject ([NewArch-AD-21](#newarch-ad-21--interim-ios-resultt-alias-withou
 |-------|----------|
 | Index | [index.md](index.md) |
 | Change loop, gates, tiers | [change-authoring-workflow.md](../testing/change-authoring-workflow.md) |
-| E2e / codegen commands | [running-e2e.md](../testing/running-e2e.md); [agent command policy § TurboModule codegen](../testing/agent-command-policy.md#turbomodule-codegen) |
+| E2e / codegen commands | [running-e2e.md](../testing/running-e2e.md); [agent command policy § TurboModule codegen](../testing/commands/native.md#turbomodule-codegen) |
 | Doc/commit policy | [documentation-policy.md](../documentation-policy.md) |

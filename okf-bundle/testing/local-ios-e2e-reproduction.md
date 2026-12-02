@@ -42,7 +42,7 @@ An **iOS 26.5** simulator runtime (or Tart images seeded with **Xcode 26.5**) ma
 It does **not** satisfy:
 
 - CI **`configure-apple-ci.sh`** gates (stable **Xcode major 27**, default **iOS 27.0** runtime when required).
-- **`yarn test-expo:ios:launch-smoke`** / **`yarn test-rn-bare:ios:launch-smoke`** UIScene gates on the pinned **iOS 27** runtime ([agent command policy](agent-command-policy.md); [validation checklist § bare](validation-checklist.md#rn-cli-prebuilt-rncore-ios-compile-not-e2e)).
+- **`yarn test-expo:ios:launch-smoke`** / **`yarn test-rn-bare:ios:launch-smoke`** UIScene gates on the pinned **iOS 27** runtime ([agent command policy](agent-command-policy.md); [validation checklist § bare](validation/fixtures-and-e2e.md#rn-cli-prebuilt-rncore-ios-compile-not-e2e)).
 
 Do not cite “green on iOS 26.5” as closure for Xcode 27 / iOS 27 / UIScene work.
 
@@ -61,4 +61,4 @@ Manifest pins: `scripts/tart/manifests/golden-expected.json` (expected) vs `gold
 ## Related
 
 - [E2e parallel design § Tart layers](e2e-parallel-design.md#rnfb-mellifera-tart-layers) — Tart is not the RNFB e2e product
-- [Running e2e § Apple host toolchain](running-e2e.md#apple-host-toolchain-local) — local Xcode 27 + Device Hub expectations
+- [Running e2e § Apple host toolchain](e2e/prerequisites.md#apple-host-toolchain-local) — local Xcode 27 + Device Hub expectations

@@ -42,7 +42,7 @@ PRs are squash-merged. Maintainers or agents may amend or squash to **fix** a no
 
 ## OKF update contract
 
-OKF markdown edits require an **independent bundle consistency pass**. That pass **is** `independent-review` when the frozen tree includes `okf-bundle/` reference docs, `AGENTS.md`, or `CONTRIBUTING.md` — [validation-checklist § OKF bundle review](testing/validation-checklist.md#okf-bundle-review). The `documentation` work type **promotes** durable text; it does not run this scan. Loop order: [change authoring § primary loop](testing/change-authoring-workflow.md#primary-loop).
+OKF markdown edits require an **independent bundle consistency pass**. That pass **is** `independent-review` when the frozen tree includes `okf-bundle/` reference docs, `AGENTS.md`, or `CONTRIBUTING.md` — [validation-checklist § OKF bundle review](testing/validation/okf-review.md#okf-bundle-review). The `documentation` work type **promotes** durable text; it does not run this scan. Loop order: [change authoring § primary loop](testing/authoring/loop.md#primary-loop).
 
 Scan the **entire** `okf-bundle/` tree against:
 
@@ -54,7 +54,7 @@ Scan the **entire** `okf-bundle/` tree against:
 | **Link hygiene** | Cross-links resolve; indexes list canonical entry points |
 | **Durability** | No ephemeral or private fields in GitHub-public **reference** docs, commits, or PR titles. Queue state lives on Linear (or a grandfathered repo file until pickup). Linear issue identifiers stay off GitHub |
 
-**Report-only** during `independent-review` ([frozen tree](testing/change-authoring-workflow.md#frozen-tree)). **Fix before `git commit`**. Do not add OKF after a frozen review without another `independent-review`. Work-queue edits still follow this split.
+**Report-only** during `independent-review` ([frozen tree](testing/authoring/review-and-commit.md#frozen-tree)). **Fix before `git commit`**. Do not add OKF after a frozen review without another `independent-review`. Work-queue edits still follow this split.
 
 ## Efficiency
 
@@ -85,6 +85,6 @@ Work queues are **intentionally ephemeral**: phases, **commit subjects**, gates,
 
 **Existing repo queues:** stay the source of truth until that item is next picked up. On pickup, copy the file into a Linear project document, point the Linear issue at it (`Queue: linear-work-queue`), and delete the file in the same change. Do not dual-write.
 
-Work queues record **gates**, **`next_work_type`**, **`validation_tier`**, and **`commit_subject`** using field names and allowed values from [iteration vocabulary](testing/iteration-vocabulary.md). Gate semantics, workflow rules, and `commit_subject` recording: [change authoring workflow](testing/change-authoring-workflow.md) (including [§ commit](testing/change-authoring-workflow.md#commit)). Public OKF owns those terms, gates, and commands. They do **not** name agent roles, dispatch instructions, or session choreography.
+Work queues record **gates**, **`next_work_type`**, **`validation_tier`**, and **`commit_subject`** using field names and allowed values from [iteration vocabulary](testing/iteration-vocabulary.md). Gate semantics, workflow rules, and `commit_subject` recording: [change authoring workflow](testing/change-authoring-workflow.md) (including [§ commit](testing/authoring/review-and-commit.md#commit)). Public OKF owns those terms, gates, and commands. They do **not** name agent roles, dispatch instructions, or session choreography.
 
 Record **`commit_subject`** (the planned Conventional Commit subject line) **before** `git commit`. After commit, the subject in git and in the Linear queue document must match character-for-character ([PR title rule](#pull-requests) for single-commit PRs). Do not record SHAs. The queue document is not part of the git changeset.

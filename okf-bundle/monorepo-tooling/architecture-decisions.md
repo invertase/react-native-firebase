@@ -163,7 +163,7 @@ CI PR/main jobs may restore/save `.nx/cache` via `actions/cache` (keyed on `yarn
 
 **Direction:** provide a root **`dev:watch`** that uses `nx watch` to rebuild `dist/**` on `lib/**` change. For the e2e TDD loop, drive test rerun from a **Metro bundle-ready event** (HMR `update-done` / `onBundleBuilt`), not a fixed `sleep`. Because RNFB owns the Jet test runner and its HTTP control plane (port 8091), add a control action to re-run the loaded suite on that signal.
 
-**Bundling premise:** per [running e2e § Rules #3](../testing/running-e2e.md#rules) (canonical owner). The `lib → dist → Metro → rerun` chain is therefore a valid inner loop for iOS/Android/macOS **debug**.
+**Bundling premise:** per [running e2e § Rules #3](../testing/e2e/rules.md#rules) (canonical owner). The `lib → dist → Metro → rerun` chain is therefore a valid inner loop for iOS/Android/macOS **debug**.
 
 **Why (direction):** `nx watch` runs its callback sequentially after each rebuild, but that point is upstream of Metro re-bundling. The real "bundle is live in the app" signal is Metro's HMR `update-done` message (client-observable) or `onBundleBuilt` (server callback). Keying the rerun on that event makes the loop deterministic and `sleep`-free, and the **same** Metro-ready signal is the correct driver for a future Appium-based e2e rerun.
 
@@ -218,7 +218,7 @@ Disable Nx caching for any workspace `prepare` target whose script is `patch-pac
 
 Root `"prepare": "patch-package"` runs only via Yarn lifecycle (`postinstallDev` → `yarn prepare`), **not** through `lerna run` / Nx, so it needs no Nx override.
 
-**Why:** `patch-package` mutates `node_modules` after install/relink. [MonoTool-AD-11](#monotool-ad-11--scope-prepare-cache-inputs-with-a-jssource-namedinput--accepted) correctly scopes bob `prepare` inputs to `jsSource`, but the e2e apps have **no** `lib/**`, so their prepare input hash is effectively stable. Yarn then re-links unpatched packages, Nx reports a prepare **cache hit**, and `patch-package` never re-runs. On **macOS 0.78** that left `fmt.podspec` at **11.0.2** despite green root `yarn`. Mobile **0.86.2** ships fmt **12.1.0** upstream, but `tests/` still needs the same no-cache rule for its remaining patches. That breaks the agent [install / patch / fmt gate](../testing/agent-command-policy.md#install-patch-fmt-gate-blocking) when macOS patches are skipped.
+**Why:** `patch-package` mutates `node_modules` after install/relink. [MonoTool-AD-11](#monotool-ad-11--scope-prepare-cache-inputs-with-a-jssource-namedinput--accepted) correctly scopes bob `prepare` inputs to `jsSource`, but the e2e apps have **no** `lib/**`, so their prepare input hash is effectively stable. Yarn then re-links unpatched packages, Nx reports a prepare **cache hit**, and `patch-package` never re-runs. On **macOS 0.78** that left `fmt.podspec` at **11.0.2** despite green root `yarn`. Mobile **0.86.2** ships fmt **12.1.0** upstream, but `tests/` still needs the same no-cache rule for its remaining patches. That breaks the agent [install / patch / fmt gate](../testing/commands/native-build-gate.md#install-patch-fmt-gate-blocking) when macOS patches are skipped.
 
 This aligns with AD-11's spirit: **inputs must match what prepare consumes**. For bob packages that is JS source → cache. For `patch-package`, the meaningful "input" is the freshly linked `node_modules` tree (not hashable as a stable cache key) → **do not cache**.
 

@@ -10,12 +10,12 @@ Durable architectural decisions for React Native Firebase TurboModules. Product 
 
 ## Reference implementation
 
-* [`packages/functions`](../../../packages/functions/) — first TurboModule package ([PR #8603](https://github.com/invertase/react-native-firebase/pull/8603); new-arch-only from v24)
-* [`packages/app`](../../../packages/app/) — first multi-spec package (`NativeRNFBTurboApp` + `NativeRNFBTurboUtils`)
+* [`packages/functions`](../../packages/functions) — first TurboModule package ([PR #8603](https://github.com/invertase/react-native-firebase/pull/8603); new-arch-only from v24)
+* [`packages/app`](../../packages/app) — first multi-spec package (`NativeRNFBTurboApp` + `NativeRNFBTurboUtils`)
 
 ## Related repository files
 
-* [`packages/app/lib/internal/registry/nativeModule.ts`](../../../packages/app/lib/internal/registry/nativeModule.ts) — `turboModule` flag, null encoding, module wrapping
-* [`packages/app/lib/internal/nullSerialization.ts`](../../../packages/app/lib/internal/nullSerialization.ts) — iOS null sentinel for TurboModule object args
-* [`packages/functions/specs/NativeRNFBTurboFunctions.ts`](../../../packages/functions/specs/NativeRNFBTurboFunctions.ts) — Codegen spec pattern
-* [`packages/functions/package.json`](../../../packages/functions/package.json) — `codegenConfig`, committed generated output
+* [`packages/app/lib/internal/registry/nativeModule.ts`](../../packages/app/lib/internal/registry/nativeModule.ts) — `turboModule` flag, null encoding, module wrapping
+* [`packages/app/lib/internal/nullSerialization.ts`](../../packages/app/lib/internal/nullSerialization.ts) — iOS null sentinel for TurboModule object args
+* [`packages/functions/specs/NativeRNFBTurboFunctions.ts`](../../packages/functions/specs/NativeRNFBTurboFunctions.ts) — Codegen spec pattern
+* [`packages/functions/package.json`](../../packages/functions/package.json) — `codegenConfig`, committed generated output
