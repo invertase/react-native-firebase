@@ -128,7 +128,7 @@ See also [Firestore Pipelines design](/packages/firestore/pipelines.md) for brid
 |---------|------------------|----------------|
 | **Installations** (`getId`, `getToken`) | **No** | Live `firebaseinstallations.googleapis.com` on shared project |
 | **Remote Config** (`fetch`, `activate`, `getValue`) | **No** | Live RC; depends on FIS token from Installations |
-| **App Check debug token** | **No** | Live callable `fetchAppCheckTokenV2` via `FirebaseHelpers` |
+| **App Check** | **No** | iOS/Android: debug tokens (no `e2eHelperSecret`). macOS custom-provider: live `fetchAppCheckTokenV2` when `e2eHelperSecret` is set; skip when absent — [running e2e § macOS App Check](running-e2e.md#macos-app-check-helper-secret) |
 | **RC template admin** | **No** | Live callable `testFunctionRemoteConfigUpdateV2` |
 
 **Parallel CI load** — All e2e matrix legs (iOS debug/release, Android, macOS Other when RC/App Check modules load) share one FIS project and the same live helper callables. Duplicate namespaced + modular suites doubled token traffic; prefer **modular-only** coverage while namespaced APIs are removed (`xdescribe` v8 blocks per package).
@@ -185,7 +185,7 @@ Live helpers use `FirebaseHelpers.callCloudHelperFunction` → `https://us-centr
 |----------|------|
 | `e2eCloudMetricsV2` | Append `[rnfb-e2e-metrics]` structured events to **Cloud Logging** (cross-run pressure notes) |
 | `e2eCloudMetricsSummaryV2` | Query recent metrics for retrospective analysis (callable; not logged per Detox run) |
-| `fetchAppCheckTokenV2` | App Check e2e helper (live only) |
+| `fetchAppCheckTokenV2` | App Check e2e helper (live only). Mints real App Check tokens, so it rejects calls without `data.secret` matching the `E2E_HELPER_SECRET` Secret Manager secret. Callers read it from `e2eHelperSecret` in `tests/harness.overrides.js` (CI writes that file from the `E2E_HELPER_SECRET` repo secret; the macOS App Check custom-provider tests skip when it is absent) |
 | `testFunctionRemoteConfigUpdateV2` | RC template mutations (live only) |
 
 **Deploy** (after adding/changing helpers):
@@ -196,6 +196,10 @@ cd .github/workflows/scripts
 ```
 
 Summary query needs Cloud Logging read on the functions runtime SA (`roles/logging.viewer`).
+
+`fetchAppCheckTokenV2` needs its secret before deploy: `firebase functions:secrets:set E2E_HELPER_SECRET --project react-native-firebase-testing` (enables Secret Manager on first use), and the same value stored as the `E2E_HELPER_SECRET` GitHub Actions secret.
+
+**Local access / install** into gitignored `tests/harness.overrides.js` (`e2eHelperSecret`): [running e2e § macOS App Check helper secret](running-e2e.md#macos-app-check-helper-secret) (why / skip) and [agent command policy § App Check e2e helper secret](agent-command-policy.md#app-check-e2e-helper-secret) (allowlisted access + merge). Do not restate those commands here; `functions:secrets:set` remains operator/deploy only.
 
 **Triage** — Cloud Console → Logging, filter `jsonPayload.message="[rnfb-e2e-metrics]"`. CI Detox log on quota failure: `rg 'cloud-pressure-analysis' detox-step.log`. Retrospective aggregate: POST `e2eCloudMetricsSummaryV2` with `{"data":{"lookbackHours":24}}`.
 

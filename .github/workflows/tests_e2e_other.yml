@@ -290,6 +290,20 @@ jobs:
           ccache -s
         shell: bash
 
+      - name: Write e2e helper secret for App Check tests
+        # Secrets are not exposed to fork PRs. Without the secret the macOS App Check
+        # custom-provider tests skip instead of failing.
+        env:
+          E2E_HELPER_SECRET: ${{ secrets.E2E_HELPER_SECRET }}
+        run: |
+          if [ -n "$E2E_HELPER_SECRET" ]; then
+            node -e "require('fs').writeFileSync('tests/harness.overrides.js', 'module.exports = ' + JSON.stringify({ e2eHelperSecret: process.env.E2E_HELPER_SECRET }) + ';\n')"
+            echo "Wrote tests/harness.overrides.js with e2eHelperSecret"
+          else
+            echo "E2E_HELPER_SECRET not available, App Check custom-provider tests will skip"
+          fi
+        shell: bash
+
       - name: Metro Bundler Cache Restore
         # https://github.com/actions/cache/releases
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
