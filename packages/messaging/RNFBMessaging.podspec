@@ -71,7 +71,7 @@ Pod::Spec.new do |s|
   # FirebaseCoreExtension is a transitive dependency of FirebaseMessaging in SPM,
   # so it only needs to be declared explicitly for CocoaPods.
   firebase_dependency(s, firebase_sdk_version,
-    ['FirebaseMessaging'],
+    ['FirebaseMessaging', 'FirebaseCore'],
     ['Firebase/Messaging', 'FirebaseCoreExtension']
   )
 
