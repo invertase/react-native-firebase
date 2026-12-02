@@ -722,7 +722,7 @@ Module specs load in `loadTests()` via `platformSupportedModules.includes('<modu
 2. Revert any temporary `require.context` → single `require` edits in `tests/app.js`.
 3. Remove all `.only` and native instrumentation.
 
-Do **not** revert durable product wiring in committed `tests/globals.js` (e.g. `NativeRNFBTurbo*` proxy routing — [NewArch-AD-13](../new-architecture/architecture-decisions.md#newarch-ad-13)).
+Do **not** revert durable product wiring in committed `tests/globals.js` (e.g. `NativeRNFBTurbo*` proxy routing — [NewArch-AD-13](../new-architecture/architecture-decisions.md#newarch-ad-13--test-harness-committed-defaults--gitignored-local-overrides--accepted)).
 
 #### Sanity check by platform
 
