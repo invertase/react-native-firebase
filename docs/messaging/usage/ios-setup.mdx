@@ -198,13 +198,15 @@ reactNativeFactory?.startReactNative(
   withModuleName: "app",
   in: window,
   initialProperties: RNFBMessagingModule.addCustomProps(toUserProps: nil, withLaunchOptions: nil),
-  connectionOptions: connectionOptions
+  launchOptions: nil
 )
 ```
 
+On React Native 0.88 and later you can pass `connectionOptions: connectionOptions` in place of `launchOptions: nil`.
+
 With the flag on:
 
-- `isHeadless` is `true` when the scene's root view is created while the app is in the background. That is the case when iOS launches the app in the background and connects its scene, for example to deliver a message.
+- `isHeadless` is `true` when the scene's root view is created while the app is in the background and has not been active yet. That is the case when iOS launches the app in the background and connects its scene, for example to deliver a message.
 - When a scene enters the foreground, `isHeadless` is set back to `false` on the root views in that scene's windows only. A scene that stays in the background, such as a second iPad window, keeps its value.
 - `getIsHeadless` resolves `true` when a message arrives in the background before the app was ever active.
 

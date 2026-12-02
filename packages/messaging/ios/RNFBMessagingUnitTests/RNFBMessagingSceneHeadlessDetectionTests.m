@@ -186,6 +186,15 @@ static IMP sOriginalUsesSceneLifecycle;
   XCTAssertFalse([self moduleIsHeadless]);
 }
 
+- (void)testFlagOn_sceneConnectsInBackgroundAfterActive_isNotHeadless {
+  [self enableSceneHeadlessDetection];
+  [self post:UIApplicationDidBecomeActiveNotification object:nil];
+  [self setApplicationState:UIApplicationStateBackground];
+
+  XCTAssertFalse([self initialPropsHeadlessWithLaunchOptions:nil]);
+  XCTAssertFalse([self moduleIsHeadless]);
+}
+
 - (void)testFlagOnWithoutSceneManifest_backgroundWithoutLaunchOptions_isNotHeadless {
   [self enableSceneHeadlessDetection];
   sUsesSceneLifecycle = NO;

@@ -186,8 +186,10 @@
   }
   // Scene apps get no launch options. UIKit connects their scene while the app is in the
   // background, for a system launch and for a user launch alike; a user launch is reset when
-  // the scene enters the foreground.
-  if (![self isSceneHeadlessDetectionActive] || ![RNFBMessagingHelper isApplicationInBackground]) {
+  // the scene enters the foreground. A scene that connects after the app was active joins a
+  // running JS runtime, so it leaves the shared flag alone.
+  if (![self isSceneHeadlessDetectionActive] || hasBeenActive ||
+      ![RNFBMessagingHelper isApplicationInBackground]) {
     return NO;
   }
   isHeadless = YES;
