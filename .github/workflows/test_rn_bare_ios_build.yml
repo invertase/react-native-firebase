@@ -143,7 +143,7 @@ jobs:
       - name: test-rn-bare iOS launch smoke
         run: yarn test-rn-bare:ios:launch-smoke
 
-      # Paths match job env above (launch / metro / xcodebuild logs, key-window screenshot, optional *.retro.txt / *.show.txt).
+      # Paths match job env above (launch / metro / xcodebuild logs, key-window screenshot, optional *.retro.txt / *.show.txt, app stderr *.stderr.txt).
       - name: Upload launch-smoke logs
         # https://github.com/actions/upload-artifact/releases
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -156,6 +156,7 @@ jobs:
             /tmp/test-rn-bare-launch-smoke.png
             /tmp/test-rn-bare-launch-smoke.log.retro.txt
             /tmp/test-rn-bare-launch-smoke.log.show.txt
+            /tmp/test-rn-bare-launch-smoke.log.stderr.txt
             /tmp/test-rn-bare-launch-smoke-metro.log
             /tmp/test-rn-bare-launch-smoke-xcodebuild.log
           if-no-files-found: warn
@@ -252,7 +253,7 @@ jobs:
       - name: test-rn-bare iOS launch smoke (dynamic Firebase probe)
         run: yarn test-rn-bare:ios:launch-smoke
 
-      # Paths match dynfb env above (probe launch / metro / xcodebuild logs, key-window screenshot, optional *.retro.txt / *.show.txt).
+      # Paths match dynfb env above (probe launch / metro / xcodebuild logs, key-window screenshot, optional *.retro.txt / *.show.txt, app stderr *.stderr.txt).
       - name: Upload dynfb launch-smoke logs
         # https://github.com/actions/upload-artifact/releases
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -265,6 +266,7 @@ jobs:
             /tmp/test-rn-bare-launch-smoke-probe.png
             /tmp/test-rn-bare-launch-smoke-probe.log.retro.txt
             /tmp/test-rn-bare-launch-smoke-probe.log.show.txt
+            /tmp/test-rn-bare-launch-smoke-probe.log.stderr.txt
             /tmp/test-rn-bare-launch-smoke-metro-probe.log
             /tmp/test-rn-bare-launch-smoke-xcodebuild-probe.log
           if-no-files-found: warn

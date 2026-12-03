@@ -8,6 +8,8 @@ class SceneDelegate: ReactNativeDelegate, UIWindowSceneDelegate {
   var window: UIWindow?
 
   private var reactNativeFactory: RCTReactNativeFactory?
+  private var keyWindowObserver: NSObjectProtocol?
+  private var keyWindowReported = false
 
   func scene(
     _ scene: UIScene,
@@ -31,6 +33,43 @@ class SceneDelegate: ReactNativeDelegate, UIWindowSceneDelegate {
       in: window,
       connectionOptions: connectionOptions
     )
+  }
+
+  func sceneDidBecomeActive(_ scene: UIScene) {
+    guard let window, !keyWindowReported, keyWindowObserver == nil else {
+      return
+    }
+    if window.isKeyWindow {
+      reportKeyWindow(for: scene)
+      return
+    }
+    keyWindowObserver = NotificationCenter.default.addObserver(
+      forName: UIWindow.didBecomeKeyNotification,
+      object: window,
+      queue: .main
+    ) { [weak self, weak scene] _ in
+      guard let self, let scene else {
+        return
+      }
+      if let observer = self.keyWindowObserver {
+        NotificationCenter.default.removeObserver(observer)
+        self.keyWindowObserver = nil
+      }
+      self.reportKeyWindow(for: scene)
+    }
+  }
+
+  // The CI launch smoke (simctl launch --stderr) reads this line instead of
+  // UIKit's own log lines, which the unified log does not always keep.
+  private func reportKeyWindow(for scene: UIScene) {
+    guard !keyWindowReported else {
+      return
+    }
+    keyWindowReported = true
+    let line =
+      "RNFB_SMOKE_KEY_WINDOW connectedScenes=\(UIApplication.shared.connectedScenes.count) "
+      + "sceneRole=\(scene.session.role.rawValue)\n"
+    FileHandle.standardError.write(Data(line.utf8))
   }
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

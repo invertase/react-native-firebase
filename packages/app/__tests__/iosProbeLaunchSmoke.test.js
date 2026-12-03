@@ -405,7 +405,9 @@ ${body}
     });
 
     it('keeps the flag-off launch and app lookup, and streams info logs', function () {
-      expect(smokeSource).toContain('launch_output="$(xcrun simctl launch "$UDID" "$BUNDLE_ID")"');
+      expect(smokeSource).toContain(
+        'launch_output="$(xcrun simctl launch --stderr="$APP_STDERR" "$UDID" "$BUNDLE_ID")"',
+      );
       expect(smokeSource).toContain('LOG_LEVEL="info"');
       expect(smokeSource).toContain(
         '"${HOME}/Library/Developer/Xcode/DerivedData"/testrnbare-*/Build/Products/Debug-iphonesimulator',
@@ -592,7 +594,8 @@ ${body}
 
         // Records every xcrun call. `simctl launch` fails so the script stops
         // right after the app is installed and the log stream is started,
-        // unless LAUNCH_OUTPUT is set: then it prints that line and succeeds.
+        // unless LAUNCH_OUTPUT is set: then it prints that line and succeeds,
+        // writing APP_STDERR_LINES (if set) to the --stderr=<path> file.
         // `simctl spawn … log show` prints SHOW_LINES and exits. Any other
         // `simctl spawn` plays `log stream`: prints the header (after
         // STREAM_HEADER_DELAY seconds, never when STREAM_NO_HEADER=1) and then
@@ -603,6 +606,11 @@ ${body}
           'echo "$*" >> "$XCRUN_LOG"',
           'case "$1 $2" in',
           '  "simctl launch")',
+          '    for arg in "$@"; do',
+          '      if [[ "$arg" == --stderr=* && -n "${APP_STDERR_LINES:-}" ]]; then',
+          '        printf "%s\\n" "$APP_STDERR_LINES" > "${arg#--stderr=}"',
+          '      fi',
+          '    done',
           '    [[ -n "${LAUNCH_OUTPUT:-}" ]] && { echo "$LAUNCH_OUTPUT"; exit 0; }',
           '    exit 1 ;;',
           '  "simctl spawn")',
@@ -851,7 +859,7 @@ ${body}
           }
         });
 
-        describe('flag off: launch markers, log capture gaps, and crashes', function () {
+        describe('flag off: app report, launch markers, and crashes', function () {
           const KEY_LINE =
             '2026-12-02 10:00:00.000 Df testrnbare[1:2] [com.apple.UIKit:KeyWindow] Window did become application key: UIWindow';
           const SCENE_LINE =
@@ -862,6 +870,8 @@ ${body}
             "2026-12-02 10:00:06.000 I  testrnbare[1:2] [com.facebook.react.log:javascript] Deep imports from the 'react-native' package are deprecated. Source: /x/react-native-firebase/packages/app/dist/module/common/Base64.js 21:0";
           const METRO_RUNNING =
             ' LOG  Running "testrnbare" with {"rootTag":11,"initialProps":{},"fabric":true}';
+          const APP_REPORT =
+            'RNFB_SMOKE_KEY_WINDOW connectedScenes=1 sceneRole=UIWindowSceneSessionRoleApplication';
           let appProc;
 
           beforeEach(function () {
@@ -890,10 +900,75 @@ ${body}
             return readLines(paths.xcrunLog).filter(line => / log show /.test(line));
           }
 
-          it('passes on stream markers without running log show', function () {
+          it('passes on the app report and passes --stderr to simctl launch', function () {
+            const { result, paths } = runFlagOff({
+              APP_STDERR_LINES: APP_REPORT,
+              STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}`,
+            });
+            expect(result.status).toBe(0);
+            expect(result.stdout).toContain(`app report: ${APP_REPORT}`);
+            expect(result.stdout).toContain(
+              'PASS: iOS 27 sim launch smoke (app reported a key window in its only scene; no UIScene runtime issue)',
+            );
+            const launches = readLines(paths.xcrunLog).filter(line => / launch /.test(line));
+            expect(launches).toHaveLength(1);
+            expect(launches[0]).toContain(`--stderr=${paths.appLog}.stderr.txt`);
+            expect(logShowCalls(paths)).toHaveLength(0);
+          });
+
+          it('passes on the app report when the unified log kept no UIKit markers', function () {
+            const { result, paths } = runFlagOff({
+              APP_STDERR_LINES: APP_REPORT,
+              STREAM_LINES: NETWORK_LINE,
+            });
+            expect(result.status).toBe(0);
+            expect(result.stdout).toContain("the app's own report is authoritative");
+            expect(result.stdout).toContain(
+              'PASS: iOS 27 sim launch smoke (app reported a key window',
+            );
+            expect(logShowCalls(paths)).toHaveLength(1);
+          });
+
+          it('fails when the app reports more than one connected scene', function () {
+            const { result } = runFlagOff({
+              APP_STDERR_LINES:
+                'RNFB_SMOKE_KEY_WINDOW connectedScenes=2 sceneRole=UIWindowSceneSessionRoleApplication',
+              STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}`,
+            });
+            expect(result.status).toBe(1);
+            expect(result.stdout).toContain(
+              'expected one connected application scene with a key window',
+            );
+          });
+
+          it('fails when the app reports a scene that is not the application role', function () {
+            const { result } = runFlagOff({
+              APP_STDERR_LINES:
+                'RNFB_SMOKE_KEY_WINDOW connectedScenes=1 sceneRole=UIWindowSceneSessionRoleExternalDisplayNonInteractive',
+              STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}`,
+            });
+            expect(result.status).toBe(1);
+            expect(result.stdout).toContain(
+              'expected one connected application scene with a key window',
+            );
+          });
+
+          it('fails on a UIScene runtime issue even when the app reported a key window', function () {
+            const { result } = runFlagOff({
+              APP_STDERR_LINES: APP_REPORT,
+              STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}\n2026-12-02 10:00:01.000 F  testrnbare[1:2] [com.apple.runtime-issues:UIKit] UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`,
+            });
+            expect(result.status).toBe(1);
+            expect(result.stdout).toContain('scene lifecycle runtime issue detected');
+          });
+
+          it('passes on stream markers with a warning when the app report is missing', function () {
             const { result, paths } = runFlagOff({ STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}` });
             expect(result.status).toBe(0);
-            expect(result.stdout).toContain('PASS: iOS 27 sim launch smoke (foreground scene');
+            expect(result.stdout).toContain('WARN: no RNFB_SMOKE_KEY_WINDOW line');
+            expect(result.stdout).toContain(
+              'PASS: iOS 27 sim launch smoke (UIKit logged a key window and sceneOfRecord; no app report',
+            );
             expect(logShowCalls(paths)).toHaveLength(0);
           });
 
@@ -903,45 +978,35 @@ ${body}
               SHOW_LINES: `${KEY_LINE}\n${SCENE_LINE}`,
             });
             expect(result.status).toBe(0);
-            expect(result.stdout).toContain('PASS: iOS 27 sim launch smoke (foreground scene');
+            expect(result.stdout).toContain(
+              'PASS: iOS 27 sim launch smoke (UIKit logged a key window',
+            );
             const calls = logShowCalls(paths);
             expect(calls).toHaveLength(1);
             expect(calls[0]).toContain('log show --info --debug');
             expect(fs.readFileSync(`${paths.appLog}.show.txt`, 'utf8')).toContain(KEY_LINE);
           });
 
-          it('passes with a capture-gap warning when the app is alive and Metro ran the app', function () {
+          it('NEGATIVE: no longer passes on "app alive and Metro ran" without an app report', function () {
             const { result } = runFlagOff({
               STREAM_LINES: `${NETWORK_LINE}\n${JS_WARN_LINE}`,
               METRO_OUTPUT: METRO_RUNNING,
             });
-            expect(result.status).toBe(0);
-            expect(result.stdout).toContain('treating this as a log capture gap');
-            expect(result.stdout).toContain('UIKit markers not captured');
+            expect(result.status).toBe(1);
+            expect(result.stdout).toContain('app window never became key');
+            expect(result.stdout).not.toContain('PASS:');
           });
 
-          it('passes with a capture-gap warning when only the key-window line is missing', function () {
-            const { result, paths } = runFlagOff({
+          it('fails when only sceneOfRecord was logged and there is no app report', function () {
+            const { result } = runFlagOff({
               STREAM_LINES: `${SCENE_LINE}\n${NETWORK_LINE}`,
               METRO_OUTPUT: METRO_RUNNING,
             });
-            expect(result.status).toBe(0);
-            expect(result.stdout).toContain(
-              'neither log stream nor log show recorded the key-window line;',
-            );
-            expect(result.stdout).toContain('treating this as a log capture gap');
-            expect(result.stdout).toContain('sceneOfRecord logged, key-window line not captured');
-            expect(logShowCalls(paths)).toHaveLength(1);
-          });
-
-          it('fails when only the key-window line is missing and Metro never ran the app', function () {
-            const { result } = runFlagOff({ STREAM_LINES: `${SCENE_LINE}\n${NETWORK_LINE}` });
             expect(result.status).toBe(1);
             expect(result.stdout).toContain('app window never became key');
-            expect(result.stdout).not.toContain('log capture gap');
           });
 
-          it('fails when only the key-window line is missing and the app process exited', function () {
+          it('fails when the app process exited without a report', function () {
             const deadPid = spawnSync('true').pid;
             const { result } = runFlagOff({
               LAUNCH_OUTPUT: `com.invertase.testrnbare: ${deadPid}`,
@@ -952,14 +1017,12 @@ ${body}
             expect(result.stdout).toContain(
               `app window never became key (app process ${deadPid} exited)`,
             );
-            expect(result.stdout).not.toContain('log capture gap');
           });
 
           it('fails when markers are missing and Metro never ran the app', function () {
             const { result } = runFlagOff({ STREAM_LINES: NETWORK_LINE });
             expect(result.status).toBe(1);
             expect(result.stdout).toContain('app window never became key');
-            expect(result.stdout).not.toContain('log capture gap');
           });
 
           it('fails fast with the exit noted when the app process dies (init crash)', function () {
