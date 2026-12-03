@@ -42,7 +42,9 @@ const {
   launchAppMaxAttempts,
   androidAdbSerialAppearTimeoutMs,
   jetAwaitExitStallTimeoutMs,
+  jetFirstProgressTimeoutMs,
 } = require('./detoxLatencyPolicy');
+const { hasJetTestProgress, startJetFirstProgressWatch } = require('./jetFirstProgressGuard');
 const {
   boundedTerminate,
   killJetAfterOrchestrateFailure,
@@ -1412,7 +1414,7 @@ function killSpawnedProcessTree(proc) {
 
 function dumpAwaitExitStallDiagnostics(err, jetSession) {
   const jetOutput = String(err?.jetOutput || jetSession?.output || '');
-  const hasMochaTitle = /Jet tests on |^\s*\d+\)\s/m.test(jetOutput);
+  const hasMochaTitle = hasJetTestProgress(jetOutput);
   console.error(
     `[rnfb-e2e] stall-diagnostics jetOutputBytes=${jetOutput.length} mochaTitleSeen=${hasMochaTitle}`,
   );
@@ -1437,18 +1439,35 @@ function dumpAwaitExitStallDiagnostics(err, jetSession) {
   }
 }
 
-async function awaitJetExitWithStallGuard(jetSession, stallMs = jetAwaitExitStallTimeoutMs()) {
+async function awaitJetExitWithStallGuard(
+  jetSession,
+  stallMs = jetAwaitExitStallTimeoutMs(),
+  firstProgressMs = jetFirstProgressTimeoutMs(),
+) {
   let stallTimer;
+  let stopFirstProgressWatch;
   const stallPromise = new Promise((_, reject) => {
-    stallTimer = setTimeout(() => {
-      const err = new Error(
-        `[rnfb-e2e] Jet awaiting-jet-exit stalled ${stallMs}ms after launch-ready — aborting cell`,
-      );
+    const rejectStall = message => {
+      const err = new Error(message);
       err.jetOutput = jetSession.output;
       // Attempt 2 + iOS sim reboot via isRetryableE2eFailure / retryableAtJetLevel.
       err.retryableAtJetLevel = true;
       reject(err);
+    };
+    stallTimer = setTimeout(() => {
+      rejectStall(
+        `[rnfb-e2e] Jet awaiting-jet-exit stalled ${stallMs}ms after launch-ready — aborting cell`,
+      );
     }, stallMs);
+    stopFirstProgressWatch = startJetFirstProgressWatch({
+      getOutput: () => jetSession.output,
+      timeoutMs: firstProgressMs,
+      onStall: elapsedMs => {
+        rejectStall(
+          `[rnfb-e2e] Jet awaiting-jet-exit stalled ${elapsedMs}ms after launch-ready with no test output (app JS likely failed to load) — aborting cell`,
+        );
+      },
+    });
   });
   try {
     return await Promise.race([jetSession.exitPromise, stallPromise]);
@@ -1469,6 +1488,9 @@ async function awaitJetExitWithStallGuard(jetSession, stallMs = jetAwaitExitStal
   } finally {
     if (stallTimer) {
       clearTimeout(stallTimer);
+    }
+    if (stopFirstProgressWatch) {
+      stopFirstProgressWatch();
     }
   }
 }

@@ -64,6 +64,11 @@ function jetAwaitExitStallTimeoutMs() {
   return intEnv('RNFB_JET_AWAIT_EXIT_STALL_MS', 1200000);
 }
 
+/** Max wait after launch-ready for the first Jet test output (healthy cells: ~3s). */
+function jetFirstProgressTimeoutMs() {
+  return intEnv('RNFB_JET_FIRST_PROGRESS_MS', 300000);
+}
+
 module.exports = {
   statusQueryTimeoutMs,
   loginTimeoutMs,
@@ -74,4 +79,5 @@ module.exports = {
   androidAdbSerialAppearTimeoutMs,
   androidAdbInstallTimeoutMs,
   jetAwaitExitStallTimeoutMs,
+  jetFirstProgressTimeoutMs,
 };

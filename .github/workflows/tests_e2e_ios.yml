@@ -135,6 +135,15 @@ jobs:
       fail-fast: false
       matrix: ${{fromJson(needs.matrix_prep.outputs.matrix)}}
     steps:
+      # Spotlight (mdworker_shared/mds_stores) is the top CPU consumer on GitHub-hosted
+      # macOS runners during build and simulator boot, starving Metro at app launch.
+      - name: Disable Spotlight indexing
+        if: runner.environment == 'github-hosted'
+        continue-on-error: true
+        run: |
+          sudo mdutil -a -i off
+          sudo mdutil -a -s || true
+
       - name: Setup Environment for Screen Recording
         # https://github.com/guidepup/setup-action/releases
         uses: guidepup/setup-action@5d19b1151e972898cae0f0cc44e239127953bd90 # v0.21.0
