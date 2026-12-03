@@ -296,13 +296,22 @@ if grep -Fq "$SCENE_OF_RECORD" <<<"$all_launch_logs"; then
 fi
 METRO_RUN_LINE="Running \"${PROCESS_NAME}\""
 markers_missed_but_running=0
-if [[ "$key_window_logged" -eq 0 && "$scene_logged" -eq 0 ]] \
+gap_note=""
+if [[ "$key_window_logged" -eq 0 ]] \
   && [[ "$app_exited" -eq 0 ]] && app_alive && grep -Fq "$METRO_RUN_LINE" "$METRO_LOG"; then
   # The process outlived the whole poll and React Native ran the app component,
   # so only the log capture failed. A native init crash never reaches Metro's
-  # Running line, and a later crash ends the process.
+  # Running line, and a later crash ends the process. The key-window line can be
+  # missing on its own even when the rest of the launch burst was captured.
   markers_missed_but_running=1
-  log "WARN: neither log stream nor log show recorded the key-window/sceneOfRecord lines; pid ${APP_PID} is alive after ${KEY_WINDOW_WAIT_SEC}s and Metro logged ${METRO_RUN_LINE}, so treating this as a log capture gap"
+  if [[ "$scene_logged" -eq 1 ]]; then
+    missing_markers="key-window line"
+    gap_note="sceneOfRecord logged, key-window line not captured"
+  else
+    missing_markers="key-window/sceneOfRecord lines"
+    gap_note="UIKit markers not captured"
+  fi
+  log "WARN: neither log stream nor log show recorded the ${missing_markers}; pid ${APP_PID} is alive after ${KEY_WINDOW_WAIT_SEC}s and Metro logged ${METRO_RUN_LINE}, so treating this as a log capture gap"
 fi
 
 if [[ "$key_window_logged" -eq 0 && "$markers_missed_but_running" -eq 0 ]]; then
@@ -347,11 +356,11 @@ fi
 
 xcrun simctl terminate "$UDID" "$BUNDLE_ID"
 if [[ "$PROBE_DYNAMIC_FIREBASE" == "1" && "$markers_missed_but_running" -eq 1 ]]; then
-  log "PASS: iOS 27 sim launch smoke, dynamic probe (app alive and React Native running; UIKit markers not captured; RNFBFirebase.framework embedded and loaded, probe configure breadcrumb observed)"
+  log "PASS: iOS 27 sim launch smoke, dynamic probe (app alive and React Native running; ${gap_note}; RNFBFirebase.framework embedded and loaded, probe configure breadcrumb observed)"
 elif [[ "$PROBE_DYNAMIC_FIREBASE" == "1" ]]; then
   log "PASS: iOS 27 sim launch smoke, dynamic probe (foreground scene, RNFBFirebase.framework embedded and loaded, probe configure breadcrumb observed)"
 elif [[ "$markers_missed_but_running" -eq 1 ]]; then
-  log "PASS: iOS 27 sim launch smoke (app alive and React Native running; UIKit markers not captured, no UIScene runtime issue logged)"
+  log "PASS: iOS 27 sim launch smoke (app alive and React Native running; ${gap_note}, no UIScene runtime issue logged)"
 else
   log "PASS: iOS 27 sim launch smoke (foreground scene, no UIScene runtime issue)"
 fi

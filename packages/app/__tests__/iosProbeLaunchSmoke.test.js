@@ -920,6 +920,41 @@ ${body}
             expect(result.stdout).toContain('UIKit markers not captured');
           });
 
+          it('passes with a capture-gap warning when only the key-window line is missing', function () {
+            const { result, paths } = runFlagOff({
+              STREAM_LINES: `${SCENE_LINE}\n${NETWORK_LINE}`,
+              METRO_OUTPUT: METRO_RUNNING,
+            });
+            expect(result.status).toBe(0);
+            expect(result.stdout).toContain(
+              'neither log stream nor log show recorded the key-window line;',
+            );
+            expect(result.stdout).toContain('treating this as a log capture gap');
+            expect(result.stdout).toContain('sceneOfRecord logged, key-window line not captured');
+            expect(logShowCalls(paths)).toHaveLength(1);
+          });
+
+          it('fails when only the key-window line is missing and Metro never ran the app', function () {
+            const { result } = runFlagOff({ STREAM_LINES: `${SCENE_LINE}\n${NETWORK_LINE}` });
+            expect(result.status).toBe(1);
+            expect(result.stdout).toContain('app window never became key');
+            expect(result.stdout).not.toContain('log capture gap');
+          });
+
+          it('fails when only the key-window line is missing and the app process exited', function () {
+            const deadPid = spawnSync('true').pid;
+            const { result } = runFlagOff({
+              LAUNCH_OUTPUT: `com.invertase.testrnbare: ${deadPid}`,
+              STREAM_LINES: SCENE_LINE,
+              METRO_OUTPUT: METRO_RUNNING,
+            });
+            expect(result.status).toBe(1);
+            expect(result.stdout).toContain(
+              `app window never became key (app process ${deadPid} exited)`,
+            );
+            expect(result.stdout).not.toContain('log capture gap');
+          });
+
           it('fails when markers are missing and Metro never ran the app', function () {
             const { result } = runFlagOff({ STREAM_LINES: NETWORK_LINE });
             expect(result.status).toBe(1);
