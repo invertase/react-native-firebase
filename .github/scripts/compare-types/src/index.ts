@@ -14,7 +14,8 @@
  */
 
 import fs from 'fs';
-import { packages } from './registry';
+import path from 'path';
+import { packages, REPO_ROOT } from './registry';
 import { parseModularFiles } from './parse';
 import { compare } from './compare';
 import { printReport } from './report';
@@ -30,7 +31,29 @@ function checkFilesExist(paths: string[], context: string): void {
   }
 }
 
+// The comparison reads root node_modules/firebase, so every firebase pin must
+// match the version packages/app ships to consumers.
+const FIREBASE_PIN_FILES = [
+  'package.json',
+  'packages/app/package.json',
+  'tests/package.json',
+  'tests-macos/package.json',
+];
+
+function checkFirebasePinsInSync(): void {
+  const pins = FIREBASE_PIN_FILES.map(file => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, file), 'utf8'));
+    return [file, pkg.dependencies?.firebase ?? pkg.devDependencies?.firebase] as const;
+  });
+  if (new Set(pins.map(([, version]) => version)).size !== 1) {
+    console.error('\n❌ firebase versions out of sync:', Object.fromEntries(pins));
+    process.exit(1);
+  }
+}
+
 async function main(): Promise<void> {
+  checkFirebasePinsInSync();
+
   const results: ComparisonResult[] = [];
 
   for (const pkg of packages) {

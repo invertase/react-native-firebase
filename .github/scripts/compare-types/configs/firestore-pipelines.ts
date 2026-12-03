@@ -19,15 +19,85 @@
 
 import type { PackageConfig } from '../src/types';
 
+const WINDOW_FUNCTIONS =
+  'firebase-js-sdk added window functions (`addWindowFields`, `rank`), still in preview ' +
+  'upstream. Not yet implemented in RN Firebase pipelines.';
+
+const DML_STAGES =
+  'firebase-js-sdk added DML stages (`insert`, `update`, `upsert`, `delete`). Not yet ' +
+  'implemented in RN Firebase pipelines.';
+
 const config: PackageConfig = {
   nameMapping: {},
-  missingInRN: [],
+  missingInRN: [
+    {
+      name: 'rank',
+      reason: WINDOW_FUNCTIONS,
+    },
+    {
+      name: 'AddWindowFieldsStageOptions',
+      reason: WINDOW_FUNCTIONS,
+    },
+    {
+      name: 'AliasedWindowFunction',
+      reason: WINDOW_FUNCTIONS,
+    },
+    {
+      name: 'DocumentWindowFrame',
+      reason: WINDOW_FUNCTIONS,
+    },
+    {
+      name: 'RangeWindowFrame',
+      reason: WINDOW_FUNCTIONS,
+    },
+    {
+      name: 'WindowFunction',
+      reason: WINDOW_FUNCTIONS,
+    },
+    {
+      name: 'WindowSpec',
+      reason: WINDOW_FUNCTIONS,
+    },
+    {
+      name: 'InsertStageOptions',
+      reason: DML_STAGES,
+    },
+    {
+      name: 'UpdateStageOptions',
+      reason: DML_STAGES,
+    },
+    {
+      name: 'UpsertStageOptions',
+      reason: DML_STAGES,
+    },
+    {
+      name: 'DeleteStageOptions',
+      reason: DML_STAGES,
+    },
+    {
+      name: 'LiteralsStageOptions',
+      reason:
+        'firebase-js-sdk added the `literals()` pipeline source, mainly as an input for DML ' +
+        'stages. Not yet implemented in RN Firebase pipelines.',
+    },
+  ],
   extraInRN: [],
   differentShape: [
     {
       name: 'CollectionStageOptions',
       reason:
         'RN Firebase types `collection` as `string | Query` because CollectionReference is a Query in the RN Firestore surface. firebase-js-sdk types it as `string | CollectionReference`.',
+    },
+    {
+      name: 'ExpressionType',
+      reason:
+        "firebase-js-sdk adds the `'WindowFunction'` member for window functions. " +
+        WINDOW_FUNCTIONS,
+    },
+    {
+      name: 'PipelineExecuteOptions',
+      reason:
+        'firebase-js-sdk adds `atomic` so DML stage writes succeed or fail together. ' + DML_STAGES,
     },
   ],
 };
