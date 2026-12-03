@@ -148,7 +148,7 @@ jobs:
         # https://github.com/actions/upload-artifact/releases
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         continue-on-error: true
-        if: failure()
+        if: always()
         with:
           name: rn-bare-launch-smoke-logs
           path: |
@@ -258,7 +258,7 @@ jobs:
         # https://github.com/actions/upload-artifact/releases
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         continue-on-error: true
-        if: failure()
+        if: always()
         with:
           name: rn-bare-dynfb-launch-smoke-logs
           path: |

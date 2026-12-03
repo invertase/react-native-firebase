@@ -10,6 +10,7 @@ class SceneDelegate: ReactNativeDelegate, UIWindowSceneDelegate {
   private var reactNativeFactory: RCTReactNativeFactory?
   private var keyWindowObserver: NSObjectProtocol?
   private var keyWindowReported = false
+  private var sceneActiveReported = false
 
   func scene(
     _ scene: UIScene,
@@ -36,40 +37,54 @@ class SceneDelegate: ReactNativeDelegate, UIWindowSceneDelegate {
   }
 
   func sceneDidBecomeActive(_ scene: UIScene) {
-    guard let window, !keyWindowReported, keyWindowObserver == nil else {
+    guard let windowScene = scene as? UIWindowScene else {
       return
     }
-    if window.isKeyWindow {
-      reportKeyWindow(for: scene)
+    if !sceneActiveReported {
+      sceneActiveReported = true
+      writeSmokeLine(
+        "RNFB_SMOKE_SCENE_ACTIVE connectedScenes=\(UIApplication.shared.connectedScenes.count) "
+          + "keyWindow=\(windowScene.keyWindow == nil ? 0 : 1)")
+    }
+    guard !keyWindowReported, keyWindowObserver == nil else {
+      return
+    }
+    if windowScene.keyWindow != nil {
+      reportKeyWindow(for: windowScene)
       return
     }
     keyWindowObserver = NotificationCenter.default.addObserver(
       forName: UIWindow.didBecomeKeyNotification,
-      object: window,
+      object: nil,
       queue: .main
-    ) { [weak self, weak scene] _ in
-      guard let self, let scene else {
+    ) { [weak self, weak windowScene] notification in
+      guard let self, let windowScene,
+        (notification.object as? UIWindow)?.windowScene === windowScene
+      else {
         return
       }
       if let observer = self.keyWindowObserver {
         NotificationCenter.default.removeObserver(observer)
         self.keyWindowObserver = nil
       }
-      self.reportKeyWindow(for: scene)
+      self.reportKeyWindow(for: windowScene)
     }
   }
 
-  // The CI launch smoke (simctl launch --stderr) reads this line instead of
+  // The CI launch smoke (simctl launch --stderr) reads these lines instead of
   // UIKit's own log lines, which the unified log does not always keep.
   private func reportKeyWindow(for scene: UIScene) {
     guard !keyWindowReported else {
       return
     }
     keyWindowReported = true
-    let line =
+    writeSmokeLine(
       "RNFB_SMOKE_KEY_WINDOW connectedScenes=\(UIApplication.shared.connectedScenes.count) "
-      + "sceneRole=\(scene.session.role.rawValue)\n"
-    FileHandle.standardError.write(Data(line.utf8))
+        + "sceneRole=\(scene.session.role.rawValue)")
+  }
+
+  private func writeSmokeLine(_ line: String) {
+    FileHandle.standardError.write(Data((line + "\n").utf8))
   }
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

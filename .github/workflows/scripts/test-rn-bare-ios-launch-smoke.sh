@@ -56,6 +56,9 @@ XCODEBUILD_LOG="${RNFB_TEST_RN_BARE_LAUNCH_XCODEBUILD_LOG:-${TMP_ROOT}/test-rn-b
 # RNFB_SMOKE_KEY_WINDOW line there once its window is key; unlike UIKit's own
 # log lines it does not depend on the unified log keeping anything.
 APP_STDERR="${APP_LOG}.stderr.txt"
+# UIKit's key-window/sceneOfRecord lines can land just before the scene
+# activates and the app writes its report, so wait this long for it.
+APP_REPORT_GRACE_SEC="${RNFB_TEST_RN_BARE_APP_REPORT_GRACE_SEC:-10}"
 # Cap for key-window + sceneOfRecord poll after launch (replaces fixed sleep 10).
 KEY_WINDOW_WAIT_SEC="${RNFB_TEST_RN_BARE_KEY_WINDOW_WAIT_SEC:-60}"
 PODS_PBXPROJ="test-rn-bare/ios/Pods/Pods.xcodeproj/project.pbxproj"
@@ -246,6 +249,13 @@ APP_REPORT_PREFIX='RNFB_SMOKE_KEY_WINDOW '
 app_report_seen() {
   grep -Fq "$APP_REPORT_PREFIX" "$APP_STDERR" 2>/dev/null
 }
+app_stderr_state() {
+  if [[ -f "$APP_STDERR" ]]; then
+    printf '%s bytes: %s' "$(wc -c <"$APP_STDERR" | tr -d ' ')" "$(head -5 "$APP_STDERR" | tr '\n' '|')"
+  else
+    printf 'missing'
+  fi
+}
 key_window_seen=0
 scene_seen=0
 app_exited=0
@@ -273,6 +283,13 @@ while (( SECONDS < poll_deadline )); do
   fi
   sleep 0.5
 done
+if ! app_report_seen && [[ "$app_exited" -eq 0 ]] && app_alive; then
+  report_deadline=$((SECONDS + APP_REPORT_GRACE_SEC))
+  while (( SECONDS < report_deadline )) && ! app_report_seen && app_alive; do
+    sleep 0.5
+  done
+fi
+log "app stderr (${APP_STDERR}): $(app_stderr_state)"
 if [[ "$PROBE_DYNAMIC_FIREBASE" == "1" ]]; then
   # Map the images while the app is still running. Asserted below.
   rnfb_probe_launch_capture_loaded_images "$APP_PID"
@@ -320,7 +337,7 @@ if [[ -n "$app_report" ]]; then
     log "note: the unified log did not keep the UIKit key-window/sceneOfRecord lines (key=${key_window_logged} scene=${scene_logged}); the app's own report is authoritative"
   fi
 elif [[ "$key_window_logged" -eq 1 && "$scene_logged" -eq 1 ]]; then
-  log "WARN: no ${APP_REPORT_PREFIX}line in ${APP_STDERR}; passing on the UIKit key-window and sceneOfRecord lines"
+  log "WARN: no ${APP_REPORT_PREFIX}line in ${APP_STDERR} ($(app_stderr_state)); passing on the UIKit key-window and sceneOfRecord lines"
   pass_note="UIKit logged a key window and sceneOfRecord; no app report"
 elif [[ "$key_window_logged" -eq 1 ]]; then
   fail "expected single-scene sceneOfRecord not observed and no app report — see ${APP_LOG} and ${APP_STDERR}"
