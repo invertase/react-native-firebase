@@ -52,10 +52,13 @@ APP_LOG="${RNFB_TEST_RN_BARE_LAUNCH_LOG:-${TMP_ROOT}/test-rn-bare-launch-smoke.l
 # Same stem as APP_LOG so a TMP/env override and the CI artifact path stay aligned.
 SCREENSHOT="${APP_LOG%.log}.png"
 XCODEBUILD_LOG="${RNFB_TEST_RN_BARE_LAUNCH_XCODEBUILD_LOG:-${TMP_ROOT}/test-rn-bare-launch-smoke-xcodebuild.log}"
-# The app's stderr (simctl launch --stderr). SceneDelegate writes one
-# RNFB_SMOKE_KEY_WINDOW line there once its window is key; unlike UIKit's own
-# log lines it does not depend on the unified log keeping anything.
-APP_STDERR="${APP_LOG}.stderr.txt"
+# SceneDelegate appends RNFB_SMOKE_* lines to tmp/rnfb-smoke-report.txt in the
+# app's data container once its scene is active and its window is key. Unlike
+# UIKit's own log lines (or simctl launch --stderr, which some CI hosts never
+# create) it does not depend on anything outside the app. A copy is kept next to
+# APP_LOG for the CI artifact.
+APP_REPORT_COPY="${APP_LOG}.report.txt"
+APP_REPORT_FILE=""
 # UIKit's key-window/sceneOfRecord lines can land just before the scene
 # activates and the app writes its report, so wait this long for it.
 APP_REPORT_GRACE_SEC="${RNFB_TEST_RN_BARE_APP_REPORT_GRACE_SEC:-10}"
@@ -215,15 +218,21 @@ else
 fi
 
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-rm -f "$APP_STDERR"
+rm -f "$APP_REPORT_COPY"
+if app_data_dir="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data 2>/dev/null)" && [[ -d "$app_data_dir" ]]; then
+  APP_REPORT_FILE="${app_data_dir}/tmp/rnfb-smoke-report.txt"
+  rm -f "$APP_REPORT_FILE"
+else
+  log "WARN: simctl get_app_container ${BUNDLE_ID} data failed; the app report cannot be read"
+fi
 # simctl prints "<bundle id>: <pid>". Simulator apps are host processes, so the
 # pid also works with kill -0 and lsof on the runner.
 if [[ "$PROBE_DYNAMIC_FIREBASE" == "1" ]]; then
   # -FIRDebugEnabled turns on FirebaseCore debug logging (soft I-COR check).
   # Pass args after `--` so simctl delivers them as process argv (not as simctl flags).
-  launch_output="$(xcrun simctl launch --stderr="$APP_STDERR" "$UDID" "$BUNDLE_ID" -- -FIRDebugEnabled)"
+  launch_output="$(xcrun simctl launch "$UDID" "$BUNDLE_ID" -- -FIRDebugEnabled)"
 else
-  launch_output="$(xcrun simctl launch --stderr="$APP_STDERR" "$UDID" "$BUNDLE_ID")"
+  launch_output="$(xcrun simctl launch "$UDID" "$BUNDLE_ID")"
 fi
 APP_PID="${launch_output##*: }"
 LAUNCHED_AT=$SECONDS
@@ -247,11 +256,11 @@ SCENE_OF_RECORD="sceneOfRecord: sceneID: sceneID:${BUNDLE_ID}-default"
 SCENE_IPS_PATTERN='UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption|NoSceneLifecycleAdoption'
 APP_REPORT_PREFIX='RNFB_SMOKE_KEY_WINDOW '
 app_report_seen() {
-  grep -Fq "$APP_REPORT_PREFIX" "$APP_STDERR" 2>/dev/null
+  [[ -n "$APP_REPORT_FILE" ]] && grep -Fq "$APP_REPORT_PREFIX" "$APP_REPORT_FILE" 2>/dev/null
 }
-app_stderr_state() {
-  if [[ -f "$APP_STDERR" ]]; then
-    printf '%s bytes: %s' "$(wc -c <"$APP_STDERR" | tr -d ' ')" "$(head -5 "$APP_STDERR" | tr '\n' '|')"
+app_report_state() {
+  if [[ -n "$APP_REPORT_FILE" && -f "$APP_REPORT_FILE" ]]; then
+    printf '%s bytes: %s' "$(wc -c <"$APP_REPORT_FILE" | tr -d ' ')" "$(head -5 "$APP_REPORT_FILE" | tr '\n' '|')"
   else
     printf 'missing'
   fi
@@ -289,7 +298,10 @@ if ! app_report_seen && [[ "$app_exited" -eq 0 ]] && app_alive; then
     sleep 0.5
   done
 fi
-log "app stderr (${APP_STDERR}): $(app_stderr_state)"
+log "app report file (${APP_REPORT_FILE:-unknown}): $(app_report_state)"
+if [[ -n "$APP_REPORT_FILE" && -f "$APP_REPORT_FILE" ]]; then
+  cp "$APP_REPORT_FILE" "$APP_REPORT_COPY" || true
+fi
 if [[ "$PROBE_DYNAMIC_FIREBASE" == "1" ]]; then
   # Map the images while the app is still running. Asserted below.
   rnfb_probe_launch_capture_loaded_images "$APP_PID"
@@ -325,22 +337,22 @@ if grep -Fq "$SCENE_OF_RECORD" <<<"$all_launch_logs"; then
   scene_logged=1
 fi
 
-app_report="$(grep -F "$APP_REPORT_PREFIX" "$APP_STDERR" 2>/dev/null | head -1 || true)"
+app_report="$(grep -F "$APP_REPORT_PREFIX" "$APP_REPORT_COPY" 2>/dev/null | head -1 || true)"
 pass_note=""
 if [[ -n "$app_report" ]]; then
   log "app report: ${app_report}"
   if [[ "$app_report" != *" connectedScenes=1 "* || "$app_report" != *"sceneRole=UIWindowSceneSessionRoleApplication"* ]]; then
-    fail "expected one connected application scene with a key window, app reported: ${app_report} — see ${APP_STDERR}"
+    fail "expected one connected application scene with a key window, app reported: ${app_report} — see ${APP_REPORT_COPY}"
   fi
   pass_note="app reported a key window in its only scene"
   if [[ "$key_window_logged" -eq 0 || "$scene_logged" -eq 0 ]]; then
     log "note: the unified log did not keep the UIKit key-window/sceneOfRecord lines (key=${key_window_logged} scene=${scene_logged}); the app's own report is authoritative"
   fi
 elif [[ "$key_window_logged" -eq 1 && "$scene_logged" -eq 1 ]]; then
-  log "WARN: no ${APP_REPORT_PREFIX}line in ${APP_STDERR} ($(app_stderr_state)); passing on the UIKit key-window and sceneOfRecord lines"
+  log "WARN: no ${APP_REPORT_PREFIX}line in the app report ($(app_report_state)); passing on the UIKit key-window and sceneOfRecord lines"
   pass_note="UIKit logged a key window and sceneOfRecord; no app report"
 elif [[ "$key_window_logged" -eq 1 ]]; then
-  fail "expected single-scene sceneOfRecord not observed and no app report — see ${APP_LOG} and ${APP_STDERR}"
+  fail "expected single-scene sceneOfRecord not observed and no app report — see ${APP_LOG} and ${APP_REPORT_COPY}"
 else
   # Before the EXIT trap terminates the app. A failed screenshot must not replace this error.
   if ! xcrun simctl io "$UDID" screenshot "$SCREENSHOT"; then
@@ -359,9 +371,9 @@ else
       || true
   )"
   if [[ -n "$firebase_hint" ]]; then
-    fail "app window never became key${exit_note} (Firebase/init crash likely) — log excerpt: ${firebase_hint} — full log: ${APP_LOG}, app stderr: ${APP_STDERR}"
+    fail "app window never became key${exit_note} (Firebase/init crash likely) — log excerpt: ${firebase_hint} — full log: ${APP_LOG}, app report: ${APP_REPORT_COPY}"
   fi
-  fail "app window never became key${exit_note} — see ${APP_LOG} and ${APP_STDERR}"
+  fail "app window never became key${exit_note} — see ${APP_LOG} and ${APP_REPORT_COPY}"
 fi
 
 if [[ "$PROBE_DYNAMIC_FIREBASE" == "1" ]]; then

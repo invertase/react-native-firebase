@@ -405,9 +405,7 @@ ${body}
     });
 
     it('keeps the flag-off launch and app lookup, and streams info logs', function () {
-      expect(smokeSource).toContain(
-        'launch_output="$(xcrun simctl launch --stderr="$APP_STDERR" "$UDID" "$BUNDLE_ID")"',
-      );
+      expect(smokeSource).toContain('launch_output="$(xcrun simctl launch "$UDID" "$BUNDLE_ID")"');
       expect(smokeSource).toContain('LOG_LEVEL="info"');
       expect(smokeSource).toContain(
         '"${HOME}/Library/Developer/Xcode/DerivedData"/testrnbare-*/Build/Products/Debug-iphonesimulator',
@@ -595,8 +593,9 @@ ${body}
         // Records every xcrun call. `simctl launch` fails so the script stops
         // right after the app is installed and the log stream is started,
         // unless LAUNCH_OUTPUT is set: then it prints that line and succeeds,
-        // writing APP_STDERR_LINES (if set) to the --stderr=<path> file, in the
-        // background after APP_STDERR_DELAY seconds when that is set.
+        // writing APP_REPORT_LINES (if set) to tmp/rnfb-smoke-report.txt under
+        // APP_CONTAINER, in the background after APP_REPORT_DELAY seconds when
+        // that is set. `simctl get_app_container` prints APP_CONTAINER.
         // `simctl spawn … log show` prints SHOW_LINES and exits. Any other
         // `simctl spawn` plays `log stream`: prints the header (after
         // STREAM_HEADER_DELAY seconds, never when STREAM_NO_HEADER=1) and then
@@ -607,17 +606,19 @@ ${body}
           'echo "$*" >> "$XCRUN_LOG"',
           'case "$1 $2" in',
           '  "simctl launch")',
-          '    for arg in "$@"; do',
-          '      if [[ "$arg" == --stderr=* && -n "${APP_STDERR_LINES:-}" ]]; then',
-          '        if [[ -n "${APP_STDERR_DELAY:-}" ]]; then',
-          '          ( sleep "$APP_STDERR_DELAY"; printf "%s\\n" "$APP_STDERR_LINES" > "${arg#--stderr=}" ) >/dev/null 2>&1 &',
-          '        else',
-          '          printf "%s\\n" "$APP_STDERR_LINES" > "${arg#--stderr=}"',
-          '        fi',
+          '    report="$APP_CONTAINER/tmp/rnfb-smoke-report.txt"',
+          '    if [[ -n "${APP_REPORT_LINES:-}" ]]; then',
+          '      mkdir -p "$APP_CONTAINER/tmp"',
+          '      if [[ -n "${APP_REPORT_DELAY:-}" ]]; then',
+          '        ( sleep "$APP_REPORT_DELAY"; printf "%s\\n" "$APP_REPORT_LINES" > "$report" ) >/dev/null 2>&1 &',
+          '      else',
+          '        printf "%s\\n" "$APP_REPORT_LINES" > "$report"',
           '      fi',
-          '    done',
+          '    fi',
           '    [[ -n "${LAUNCH_OUTPUT:-}" ]] && { echo "$LAUNCH_OUTPUT"; exit 0; }',
           '    exit 1 ;;',
+          '  "simctl get_app_container")',
+          '    echo "$APP_CONTAINER"; exit 0 ;;',
           '  "simctl spawn")',
           '    if [[ "$4 $5" == "log show" ]]; then',
           '      [[ -n "${SHOW_LINES:-}" ]] && printf "%s\\n" "$SHOW_LINES"',
@@ -696,7 +697,9 @@ ${body}
             xcodebuildArgs: path.join(tmpDir, 'xcodebuild.args'),
             spawnPid: path.join(tmpDir, 'spawn.pid'),
             appLog: path.join(tmpDir, 'app.log'),
+            container: path.join(tmpDir, 'container'),
           };
+          fs.mkdirSync(paths.container, { recursive: true });
           const result = spawnSync(
             'bash',
             [path.join(skeleton, '.github/workflows/scripts/test-rn-bare-ios-launch-smoke.sh')],
@@ -711,6 +714,7 @@ ${body}
                 LSOF_LOG: paths.lsofLog,
                 XCODEBUILD_ARGS_FILE: paths.xcodebuildArgs,
                 SPAWN_PID_FILE: paths.spawnPid,
+                APP_CONTAINER: paths.container,
                 RNFB_TEST_RN_BARE_LAUNCH_LOG: paths.appLog,
                 RNFB_TEST_RN_BARE_LAUNCH_XCODEBUILD_LOG: path.join(tmpDir, 'xcodebuild.log'),
                 RNFB_TEST_RN_BARE_METRO_LOG: path.join(tmpDir, 'metro.log'),
@@ -906,9 +910,9 @@ ${body}
             return readLines(paths.xcrunLog).filter(line => / log show /.test(line));
           }
 
-          it('passes on the app report and passes --stderr to simctl launch', function () {
+          it('passes on the app report read from the app data container', function () {
             const { result, paths } = runFlagOff({
-              APP_STDERR_LINES: APP_REPORT,
+              APP_REPORT_LINES: APP_REPORT,
               STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}`,
             });
             expect(result.status).toBe(0);
@@ -916,15 +920,18 @@ ${body}
             expect(result.stdout).toContain(
               'PASS: iOS 27 sim launch smoke (app reported a key window in its only scene; no UIScene runtime issue)',
             );
-            const launches = readLines(paths.xcrunLog).filter(line => / launch /.test(line));
-            expect(launches).toHaveLength(1);
-            expect(launches[0]).toContain(`--stderr=${paths.appLog}.stderr.txt`);
+            expect(
+              readLines(paths.xcrunLog).some(line =>
+                /^simctl get_app_container \S+ com\.invertase\.testrnbare data$/.test(line),
+              ),
+            ).toBe(true);
+            expect(fs.readFileSync(`${paths.appLog}.report.txt`, 'utf8')).toContain(APP_REPORT);
             expect(logShowCalls(paths)).toHaveLength(0);
           });
 
           it('passes on the app report when the unified log kept no UIKit markers', function () {
             const { result, paths } = runFlagOff({
-              APP_STDERR_LINES: APP_REPORT,
+              APP_REPORT_LINES: APP_REPORT,
               STREAM_LINES: NETWORK_LINE,
             });
             expect(result.status).toBe(0);
@@ -937,7 +944,7 @@ ${body}
 
           it('fails when the app reports more than one connected scene', function () {
             const { result } = runFlagOff({
-              APP_STDERR_LINES:
+              APP_REPORT_LINES:
                 'RNFB_SMOKE_KEY_WINDOW connectedScenes=2 sceneRole=UIWindowSceneSessionRoleApplication',
               STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}`,
             });
@@ -949,7 +956,7 @@ ${body}
 
           it('fails when the app reports a scene that is not the application role', function () {
             const { result } = runFlagOff({
-              APP_STDERR_LINES:
+              APP_REPORT_LINES:
                 'RNFB_SMOKE_KEY_WINDOW connectedScenes=1 sceneRole=UIWindowSceneSessionRoleExternalDisplayNonInteractive',
               STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}`,
             });
@@ -961,7 +968,7 @@ ${body}
 
           it('fails on a UIScene runtime issue even when the app reported a key window', function () {
             const { result } = runFlagOff({
-              APP_STDERR_LINES: APP_REPORT,
+              APP_REPORT_LINES: APP_REPORT,
               STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}\n2026-12-02 10:00:01.000 F  testrnbare[1:2] [com.apple.runtime-issues:UIKit] UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`,
             });
             expect(result.status).toBe(1);
@@ -971,8 +978,8 @@ ${body}
           it('waits for an app report that lands after the UIKit lines', function () {
             const { result } = runFlagOff({
               RNFB_TEST_RN_BARE_APP_REPORT_GRACE_SEC: '10',
-              APP_STDERR_LINES: `RNFB_SMOKE_SCENE_ACTIVE connectedScenes=1 keyWindow=1\n${APP_REPORT}`,
-              APP_STDERR_DELAY: '3',
+              APP_REPORT_LINES: `RNFB_SMOKE_SCENE_ACTIVE connectedScenes=1 keyWindow=1\n${APP_REPORT}`,
+              APP_REPORT_DELAY: '3',
               STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}`,
             });
             expect(result.status).toBe(0);
@@ -983,14 +990,14 @@ ${body}
             expect(result.stdout).not.toContain('WARN: no RNFB_SMOKE_KEY_WINDOW line');
           });
 
-          it('logs what the app stderr held when the report is missing', function () {
+          it('logs what the app report file held when the key-window line is missing', function () {
             const { result } = runFlagOff({
-              APP_STDERR_LINES: 'RNFB_SMOKE_SCENE_ACTIVE connectedScenes=1 keyWindow=0',
+              APP_REPORT_LINES: 'RNFB_SMOKE_SCENE_ACTIVE connectedScenes=1 keyWindow=0',
               STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}`,
             });
             expect(result.status).toBe(0);
             expect(result.stdout).toMatch(
-              /WARN: no RNFB_SMOKE_KEY_WINDOW line in \S+ \(\d+ bytes: RNFB_SMOKE_SCENE_ACTIVE connectedScenes=1 keyWindow=0\|\)/,
+              /WARN: no RNFB_SMOKE_KEY_WINDOW line in the app report \(\d+ bytes: RNFB_SMOKE_SCENE_ACTIVE connectedScenes=1 keyWindow=0\|\)/,
             );
           });
 

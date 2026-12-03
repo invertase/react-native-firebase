@@ -71,8 +71,9 @@ class SceneDelegate: ReactNativeDelegate, UIWindowSceneDelegate {
     }
   }
 
-  // The CI launch smoke (simctl launch --stderr) reads these lines instead of
-  // UIKit's own log lines, which the unified log does not always keep.
+  // The CI launch smoke reads these lines from tmp/rnfb-smoke-report.txt in the
+  // app's data container instead of UIKit's own log lines, which the unified
+  // log does not always keep.
   private func reportKeyWindow(for scene: UIScene) {
     guard !keyWindowReported else {
       return
@@ -84,7 +85,16 @@ class SceneDelegate: ReactNativeDelegate, UIWindowSceneDelegate {
   }
 
   private func writeSmokeLine(_ line: String) {
-    FileHandle.standardError.write(Data((line + "\n").utf8))
+    let data = Data((line + "\n").utf8)
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+      "rnfb-smoke-report.txt")
+    if let handle = try? FileHandle(forWritingTo: url) {
+      handle.seekToEndOfFile()
+      handle.write(data)
+      try? handle.close()
+    } else {
+      try? data.write(to: url)
+    }
   }
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
