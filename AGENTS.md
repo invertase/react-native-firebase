@@ -7,15 +7,15 @@
 
 ## Route by change type
 
-Read only the route for what your diff touches. It names the work type, validation tier, files to load per step, and exact commands. Several rows match: [mixed diffs](okf-bundle/routes/index.md#mixed-diffs).
+Read only the route for what your diff touches. It names the work type, validation tier, files to load per step, and exact commands. Several rows match: [mixed diffs](okf-bundle/routes/index.md#mixed-diffs). Paths that look like another type: [look-alike trees](okf-bundle/routes/index.md#look-alike-trees).
 
 | Diff touches | Route |
 | --- | --- |
 | `docs/**` only | [docs-only](okf-bundle/routes/docs-only.md) |
 | `packages/*/__tests__/**` only (Jest) | [tests-only](okf-bundle/routes/tests-only.md) |
 | `packages/*/lib/**` | [js-lib](okf-bundle/routes/js-lib.md) |
-| `packages/*/{ios,android}/**`, podspecs, `generated/**`, codegen, `packages/app/**/*.rb` | [native](okf-bundle/routes/native.md) |
-| `packages/*/e2e/**`, or any `yarn tests:*` e2e run | [e2e](okf-bundle/routes/e2e.md) |
+| `packages/*/{ios,android}/**`, podspecs, `generated/**`, `packages/*/specs/*.ts` (TurboModule specs), codegen wiring, `packages/app/**/*.rb` | [native](okf-bundle/routes/native.md) |
+| `packages/*/e2e/**`, `tests/**`, `tests-macos/**` (e2e test app), or any `yarn tests:*` e2e run | [e2e](okf-bundle/routes/e2e.md) |
 | `packages/*/plugin/**`, `test-expo/**`, `test-rn-bare/**` | [expo-plugin](okf-bundle/routes/expo-plugin.md) |
 | `okf-bundle/**`, `AGENTS.md`, `CONTRIBUTING.md` | [okf-docs](okf-bundle/routes/okf-docs.md) |
 | CI, monorepo tooling, TurboModules, one package's workflow | [other areas](okf-bundle/routes/index.md#other-areas) |

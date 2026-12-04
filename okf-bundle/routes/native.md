@@ -8,7 +8,7 @@ timestamp: 2026-12-02T00:00:00Z
 
 # Route: native change
 
-**Diff:** `packages/*/ios/**`, `packages/*/android/**`, podspecs, committed `packages/*/ios/generated/**` or `packages/*/android/**/generated/**`, TurboModule spec / codegen wiring, or iOS Ruby helpers (`packages/app/**/*.rb`, `packages/app/__tests__/*_test.rb`). Committed generated code and codegen wiring count as native ([rules § 3](../testing/e2e/rules.md#rules)). Other trees too: [mixed diffs](index.md#mixed-diffs).
+**Diff:** `packages/*/ios/**`, `packages/*/android/**`, podspecs, committed `packages/*/ios/generated/**` or `packages/*/android/**/generated/**`, TurboModule specs (`packages/*/specs/*.ts`) / codegen wiring, or iOS Ruby helpers (`packages/app/**/*.rb`, `packages/app/__tests__/*_test.rb`). Test-app native under `tests/{ios,android}/**` takes this route as well as [e2e](e2e.md). Committed generated code and codegen wiring count as native ([rules § 3](../testing/e2e/rules.md#rules)). Other trees too: [mixed diffs](index.md#mixed-diffs).
 
 **Work types:** `implementation` (`unit-focused`), `documentation?`, frozen `independent-review` (`area-focused`), `commit`. `coverage_evidence` is **required** ([gates](../testing/authoring/gates.md#gates)).
 

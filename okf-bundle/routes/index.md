@@ -15,8 +15,8 @@ Find the row for what your diff touches and read only that route. Each route nam
 | `docs/**` only (user docs, `docs.json`) | [docs-only](docs-only.md) |
 | `packages/*/__tests__/**` only (Jest tests) | [tests-only](tests-only.md) |
 | `packages/*/lib/**` (JS/TS runtime or types) | [js-lib](js-lib.md) |
-| `packages/*/{ios,android}/**`, podspecs, committed `generated/**`, TurboModule specs, `packages/app/**/*.rb` | [native](native.md) |
-| `packages/*/e2e/**`, or any `yarn tests:*` e2e run | [e2e](e2e.md) |
+| `packages/*/{ios,android}/**`, podspecs, committed `generated/**`, TurboModule specs (`packages/*/specs/*.ts`), codegen wiring, `packages/app/**/*.rb` | [native](native.md) |
+| `packages/*/e2e/**`, `tests/**`, `tests-macos/**` (e2e test app), or any `yarn tests:*` e2e run | [e2e](e2e.md) |
 | `packages/*/plugin/**`, `test-expo/**`, `test-rn-bare/**` | [expo-plugin](expo-plugin.md) |
 | `okf-bundle/**`, `AGENTS.md`, `CONTRIBUTING.md` | [okf-docs](okf-docs.md) |
 
@@ -25,6 +25,20 @@ Find the row for what your diff touches and read only that route. Each route nam
 ## Mixed diffs
 
 Load every route the diff matches and run the union of their commands; the highest validation tier wins. Example: `lib/**` plus a docs page is [js-lib](js-lib.md) plus [docs-only](docs-only.md). A diff that matches no route: follow [validation checklist § when to run what](../testing/validation/work-types.md#when-to-run-what).
+
+<a id="look-alike-trees"></a>
+
+## Look-alike trees
+
+These paths look like one change type and are another. Take the route in the right-hand column.
+
+| Path | Looks like | Is | Route |
+| --- | --- | --- | --- |
+| `okf-bundle/**`, `AGENTS.md`, `CONTRIBUTING.md` | docs-only | Agent reference; no docs lint, but a frozen OKF scan | [okf-docs](okf-docs.md) |
+| `packages/*/specs/*.ts` | JS/TS library | TurboModule Codegen specs: native contract, platform e2e | [native](native.md) |
+| `packages/app/__tests__/*_test.rb`, `packages/app/**/*.rb` | Jest tests | iOS Ruby suite, `yarn tests:ios:ruby` | [native](native.md) |
+| `tests/**`, `tests-macos/**` | `packages/*/e2e/**` specs | The e2e test app and harness (`tests/app.js`, macOS Metro under `tests-macos/`, `tests/{ios,android}/**`, `tests/local-tests/**`); native changes there also take [native](native.md), and harness changes meet the [infrastructure change bar](../testing/e2e/rules.md#e2e-infrastructure-change-bar) | [e2e](e2e.md) |
+| `packages/*/e2e/**` | Jest tests | Detox / Jet specs, `:test-cover` on every platform the module loads on | [e2e](e2e.md) |
 
 <a id="other-areas"></a>
 

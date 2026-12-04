@@ -8,7 +8,7 @@ timestamp: 2026-12-02T00:00:00Z
 
 # Route: e2e run or e2e spec change
 
-**Use when:** the diff touches `packages/*/e2e/**`, or another route sends you here to run `:test-cover`. An `e2e/**` diff needs area-narrowed `:test-cover` on **every** platform where that module loads, even with no native hunk for that OS ([platform coverage gate](../testing/e2e/gates.md#platform-coverage-gate-blocking)). Commands are only `yarn tests:*` ([agent rule](../testing/running-e2e.md#agent-rule-read-first)).
+**Use when:** the diff touches `packages/*/e2e/**` or the e2e test app under `tests/**` or `tests-macos/**` (with [native](native.md) too for `tests/{ios,android}/**`), or another route sends you here to run `:test-cover`. An `e2e/**` diff needs area-narrowed `:test-cover` on **every** platform where that module loads, even with no native hunk for that OS ([platform coverage gate](../testing/e2e/gates.md#platform-coverage-gate-blocking)). Commands are only `yarn tests:*` ([agent rule](../testing/running-e2e.md#agent-rule-read-first)).
 
 **Tiers:** `unit-focused` while implementing, `area-focused` for baseline and frozen review, `full` once before merge ([e2e validation tiers](../testing/e2e/gates.md#e2e-validation-tiers-unit-focused--area-focused--full)). One unslotted `:test-cover` at a time per host ([host rule](../testing/authoring/implementation.md#host-rule)).
 
