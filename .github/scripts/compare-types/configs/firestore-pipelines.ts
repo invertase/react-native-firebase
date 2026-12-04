@@ -19,86 +19,85 @@
 
 import type { PackageConfig } from '../src/types';
 
+const WINDOW_FUNCTIONS =
+  'firebase-js-sdk added window functions (`addWindowFields`, `rank`), still in preview ' +
+  'upstream. Not yet implemented in RN Firebase pipelines.';
+
+const DML_STAGES =
+  'firebase-js-sdk added DML stages (`insert`, `update`, `upsert`, `delete`). Not yet ' +
+  'implemented in RN Firebase pipelines.';
+
 const config: PackageConfig = {
   nameMapping: {},
   missingInRN: [
     {
       name: 'rank',
-      reason:
-        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+      reason: WINDOW_FUNCTIONS,
     },
     {
       name: 'AddWindowFieldsStageOptions',
-      reason:
-        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+      reason: WINDOW_FUNCTIONS,
     },
     {
       name: 'AliasedWindowFunction',
-      reason:
-        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+      reason: WINDOW_FUNCTIONS,
     },
     {
       name: 'DocumentWindowFrame',
-      reason:
-        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+      reason: WINDOW_FUNCTIONS,
     },
     {
       name: 'RangeWindowFrame',
-      reason:
-        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+      reason: WINDOW_FUNCTIONS,
     },
     {
       name: 'WindowFunction',
-      reason:
-        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
+      reason: WINDOW_FUNCTIONS,
     },
     {
       name: 'WindowSpec',
-      reason:
-        'firebase-js-sdk 13.4 pipeline window-function API (addFields over a window). Not implemented in RN Firebase Firestore pipelines.',
-    },
-    {
-      name: 'DeleteStageOptions',
-      reason:
-        'firebase-js-sdk 13.4 pipeline write stage (insert/update/upsert/delete). Not implemented in RN Firebase Firestore pipelines.',
+      reason: WINDOW_FUNCTIONS,
     },
     {
       name: 'InsertStageOptions',
-      reason:
-        'firebase-js-sdk 13.4 pipeline write stage (insert/update/upsert/delete). Not implemented in RN Firebase Firestore pipelines.',
+      reason: DML_STAGES,
     },
     {
       name: 'UpdateStageOptions',
-      reason:
-        'firebase-js-sdk 13.4 pipeline write stage (insert/update/upsert/delete). Not implemented in RN Firebase Firestore pipelines.',
+      reason: DML_STAGES,
     },
     {
       name: 'UpsertStageOptions',
-      reason:
-        'firebase-js-sdk 13.4 pipeline write stage (insert/update/upsert/delete). Not implemented in RN Firebase Firestore pipelines.',
+      reason: DML_STAGES,
+    },
+    {
+      name: 'DeleteStageOptions',
+      reason: DML_STAGES,
     },
     {
       name: 'LiteralsStageOptions',
       reason:
-        'firebase-js-sdk 13.4 options type for the literals pipeline stage. Not implemented in RN Firebase Firestore pipelines.',
+        'firebase-js-sdk added the `literals()` pipeline source, mainly as an input for DML ' +
+        'stages. Not yet implemented in RN Firebase pipelines.',
     },
   ],
   extraInRN: [],
   differentShape: [
     {
+      name: 'CollectionStageOptions',
+      reason:
+        'RN Firebase types `collection` as `string | Query` because CollectionReference is a Query in the RN Firestore surface. firebase-js-sdk types it as `string | CollectionReference`.',
+    },
+    {
       name: 'ExpressionType',
       reason:
-        'firebase-js-sdk 13.4 adds the `WindowFunction` expression type for window functions, which RN Firebase does not implement.',
+        "firebase-js-sdk adds the `'WindowFunction'` member for window functions. " +
+        WINDOW_FUNCTIONS,
     },
     {
       name: 'PipelineExecuteOptions',
       reason:
-        'firebase-js-sdk 13.4 adds optional `atomic` for pipeline write stages. RN Firebase does not implement pipeline write stages.',
-    },
-    {
-      name: 'CollectionStageOptions',
-      reason:
-        'RN Firebase types `collection` as `string | Query` because CollectionReference is a Query in the RN Firestore surface. firebase-js-sdk types it as `string | CollectionReference`.',
+        'firebase-js-sdk adds `atomic` so DML stage writes succeed or fail together. ' + DML_STAGES,
     },
   ],
 };
