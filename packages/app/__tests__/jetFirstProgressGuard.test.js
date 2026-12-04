@@ -1,12 +1,7 @@
-const fs = require('fs');
-const path = require('path');
-
 const {
   hasJetTestProgress,
   startJetFirstProgressWatch,
 } = require('../../../tests/e2e/jetFirstProgressGuard');
-
-const repoRoot = path.resolve(__dirname, '../../..');
 
 const JET_PRELUDE_ONLY = [
   '  timeout: 420000,',
@@ -94,20 +89,18 @@ describe('jetFirstProgressGuard', function () {
     expect(onStall).not.toHaveBeenCalled();
   });
 
-  it('firebase.test.js stall guard starts and stops the first-progress watch with a retryable stall message', function () {
-    const src = fs.readFileSync(path.join(repoRoot, 'tests/e2e/firebase.test.js'), 'utf8');
-    const guardStart = src.indexOf('async function awaitJetExitWithStallGuard');
-    const guardEnd = src.indexOf('async function killJetForLaunchRetry');
-    expect(guardStart).toBeGreaterThan(-1);
-    expect(guardEnd).toBeGreaterThan(guardStart);
-    const guardBody = src.slice(guardStart, guardEnd);
-    expect(src).toMatch(/require\('\.\/jetFirstProgressGuard'\)/);
-    expect(guardBody).toMatch(/firstProgressMs = jetFirstProgressTimeoutMs\(\)/);
-    expect(guardBody).toMatch(/startJetFirstProgressWatch\(/);
-    expect(guardBody).toMatch(/stopFirstProgressWatch\(\)/);
-    expect(guardBody).toMatch(
-      /awaiting-jet-exit stalled \$\{elapsedMs\}ms after launch-ready with no test output/,
-    );
-    expect(guardBody).toMatch(/err\.retryableAtJetLevel = true/);
+  it('NEGATIVE: timeoutMs 0 turns the watch off', function () {
+    let now = 0;
+    const onStall = jest.fn();
+    startJetFirstProgressWatch({
+      getOutput: () => JET_PRELUDE_ONLY,
+      timeoutMs: 0,
+      pollMs: 5000,
+      onStall,
+      now: () => now,
+    });
+    now = 900000;
+    jest.advanceTimersByTime(900000);
+    expect(onStall).not.toHaveBeenCalled();
   });
 });

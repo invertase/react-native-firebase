@@ -1097,6 +1097,15 @@ ${body}
             expect(result.stdout).toContain('expected single-scene sceneOfRecord not observed');
           });
 
+          it('matches the UIScene runtime issue case-insensitively', function () {
+            const { result } = runFlagOff({
+              APP_REPORT_LINES: APP_REPORT,
+              STREAM_LINES: `${KEY_LINE}\n${SCENE_LINE}\n2026-12-02 10:00:01.000 F  testrnbare[1:2] [com.apple.runtime-issues:UIKit] uiapplicationevaluateruntimeissuefornoscenelifecycleadoption`,
+            });
+            expect(result.status).toBe(1);
+            expect(result.stdout).toContain('scene lifecycle runtime issue detected');
+          });
+
           it('fails on a UIScene runtime issue found only by log show', function () {
             const { result } = runFlagOff({
               STREAM_LINES: NETWORK_LINE,

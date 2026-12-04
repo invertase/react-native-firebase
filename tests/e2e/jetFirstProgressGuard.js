@@ -15,11 +15,15 @@ function hasJetTestProgress(output) {
 
 /**
  * Polls Jet output until test progress appears. Calls onStall once if none is
- * seen within timeoutMs. Returns a function that stops the watch.
+ * seen within timeoutMs; timeoutMs <= 0 disables the watch. Returns a function
+ * that stops the watch.
  *
  * @param {{ getOutput: () => string, timeoutMs: number, pollMs?: number, onStall: (elapsedMs: number) => void, now?: () => number }} opts
  */
 function startJetFirstProgressWatch({ getOutput, timeoutMs, pollMs = 5000, onStall, now = Date.now }) {
+  if (!(timeoutMs > 0)) {
+    return () => {};
+  }
   const start = now();
   const timer = setInterval(() => {
     if (hasJetTestProgress(getOutput())) {

@@ -283,7 +283,7 @@ while (( SECONDS < poll_deadline )); do
   if app_report_seen && (( SECONDS - LAUNCHED_AT >= 3 )); then
     break
   fi
-  if launch_logs | grep -Eq "$SCENE_IPS_PATTERN"; then
+  if grep -Eiq "$SCENE_IPS_PATTERN" <<<"$(launch_logs)"; then
     break
   fi
   if [[ "$APP_PID" =~ ^[0-9]+$ ]] && ! app_alive; then
@@ -324,7 +324,7 @@ if ! grep -Fq 'Window did become application key' "$APP_LOG" || ! grep -Fq "$SCE
 fi
 
 all_launch_logs="$(launch_logs)"
-if grep -Eq "$SCENE_IPS_PATTERN" <<<"$all_launch_logs"; then
+if grep -Eiq "$SCENE_IPS_PATTERN" <<<"$all_launch_logs"; then
   fail "scene lifecycle runtime issue detected — see ${APP_LOG} and ${RETRO_SHOW_LOG}"
 fi
 

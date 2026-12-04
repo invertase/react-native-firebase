@@ -44,7 +44,10 @@ const {
   jetAwaitExitStallTimeoutMs,
   jetFirstProgressTimeoutMs,
 } = require('./detoxLatencyPolicy');
-const { hasJetTestProgress, startJetFirstProgressWatch } = require('./jetFirstProgressGuard');
+const { hasJetTestProgress } = require('./jetFirstProgressGuard');
+const {
+  awaitJetExitWithStallGuard: awaitJetExitWithStallGuardImpl,
+} = require('./jetExitStallGuard');
 const {
   boundedTerminate,
   killJetAfterOrchestrateFailure,
@@ -1439,60 +1442,12 @@ function dumpAwaitExitStallDiagnostics(err, jetSession) {
   }
 }
 
-async function awaitJetExitWithStallGuard(
-  jetSession,
-  stallMs = jetAwaitExitStallTimeoutMs(),
-  firstProgressMs = jetFirstProgressTimeoutMs(),
-) {
-  let stallTimer;
-  let stopFirstProgressWatch;
-  const stallPromise = new Promise((_, reject) => {
-    const rejectStall = message => {
-      const err = new Error(message);
-      err.jetOutput = jetSession.output;
-      // Attempt 2 + iOS sim reboot via isRetryableE2eFailure / retryableAtJetLevel.
-      err.retryableAtJetLevel = true;
-      reject(err);
-    };
-    stallTimer = setTimeout(() => {
-      rejectStall(
-        `[rnfb-e2e] Jet awaiting-jet-exit stalled ${stallMs}ms after launch-ready — aborting cell`,
-      );
-    }, stallMs);
-    stopFirstProgressWatch = startJetFirstProgressWatch({
-      getOutput: () => jetSession.output,
-      timeoutMs: firstProgressMs,
-      onStall: elapsedMs => {
-        rejectStall(
-          `[rnfb-e2e] Jet awaiting-jet-exit stalled ${elapsedMs}ms after launch-ready with no test output (app JS likely failed to load) — aborting cell`,
-        );
-      },
-    });
+async function awaitJetExitWithStallGuard(jetSession, platform) {
+  return awaitJetExitWithStallGuardImpl(jetSession, {
+    stallMs: jetAwaitExitStallTimeoutMs(),
+    firstProgressMs: jetFirstProgressTimeoutMs(platform),
+    onStallDiagnostics: err => dumpAwaitExitStallDiagnostics(err, jetSession),
   });
-  try {
-    return await Promise.race([jetSession.exitPromise, stallPromise]);
-  } catch (err) {
-    const isAwaitExitStall = /awaiting-jet-exit stalled/.test(err?.message || '');
-    if (isAwaitExitStall) {
-      // Surface in detox-step.log even when Jest wraps the throw as "Jet tests failed!".
-      console.error(err.message);
-      dumpAwaitExitStallDiagnostics(err, jetSession);
-    }
-    // ignoreExit during kill so outer Promise.race keeps this err (retryable stall)
-    // instead of a fresh "Jet tests failed!" from exitPromise.
-    await jetSession.killIgnoringExit(isAwaitExitStall ? 'stall' : 'launch-retry');
-    if (!err.jetOutput) {
-      err.jetOutput = jetSession.output;
-    }
-    throw err;
-  } finally {
-    if (stallTimer) {
-      clearTimeout(stallTimer);
-    }
-    if (stopFirstProgressWatch) {
-      stopFirstProgressWatch();
-    }
-  }
 }
 
 async function killJetForLaunchRetry(jetProcess, reason = 'launch-retry') {
@@ -1721,7 +1676,7 @@ async function runJetE2eAttempt(attempt) {
     orchestratePromise
       .then(() => {
         logOrchestrateState('awaiting-jet-exit');
-        return awaitJetExitWithStallGuard(jetSession);
+        return awaitJetExitWithStallGuard(jetSession, platform);
       })
       .catch(async err => {
         if (!jetSession.abandoned) {

@@ -64,9 +64,13 @@ function jetAwaitExitStallTimeoutMs() {
   return intEnv('RNFB_JET_AWAIT_EXIT_STALL_MS', 1200000);
 }
 
-/** Max wait after launch-ready for the first Jet test output (healthy cells: ~3s). */
-function jetFirstProgressTimeoutMs() {
-  return intEnv('RNFB_JET_FIRST_PROGRESS_MS', 300000);
+/**
+ * Max wait after launch-ready for the first Jet test output (healthy cells: ~3s).
+ * iOS only: the first-bundle timeout it catches was only seen on iOS simulators.
+ * 0 (off) on other platforms.
+ */
+function jetFirstProgressTimeoutMs(platform) {
+  return platform === 'ios' ? intEnv('RNFB_JET_FIRST_PROGRESS_MS', 300000) : 0;
 }
 
 module.exports = {

@@ -56,13 +56,21 @@ describe('detoxLatencyPolicy (UNI-9way-latency)', function () {
     expect(androidAdbSerialAppearTimeoutMs()).toBe(90000);
     expect(androidAdbInstallTimeoutMs()).toBe(300000);
     expect(jetAwaitExitStallTimeoutMs()).toBe(1200000);
-    expect(jetFirstProgressTimeoutMs()).toBe(300000);
+    expect(jetFirstProgressTimeoutMs('ios')).toBe(300000);
+    expect(jetFirstProgressTimeoutMs('android')).toBe(0);
+    expect(jetFirstProgressTimeoutMs('macos')).toBe(0);
+  });
+
+  it('NEGATIVE: RNFB_JET_FIRST_PROGRESS_MS does not turn the watch on for Android', function () {
+    process.env.RNFB_JET_FIRST_PROGRESS_MS = '120000';
+    expect(jetFirstProgressTimeoutMs('ios')).toBe(120000);
+    expect(jetFirstProgressTimeoutMs('android')).toBe(0);
   });
 
   it('negative: first-progress window stays well under the await-exit stall window', function () {
     delete process.env.RNFB_JET_AWAIT_EXIT_STALL_MS;
     delete process.env.RNFB_JET_FIRST_PROGRESS_MS;
-    expect(jetFirstProgressTimeoutMs()).toBeLessThan(jetAwaitExitStallTimeoutMs() / 2);
+    expect(jetFirstProgressTimeoutMs('ios')).toBeLessThan(jetAwaitExitStallTimeoutMs() / 2);
   });
 
   it('negative: jest testTimeout 3600000 is not our Jet-await stall floor', function () {
@@ -84,8 +92,15 @@ describe('detoxLatencyPolicy (UNI-9way-latency)', function () {
     expect(firebase).toMatch(/LAUNCH_APP_RELEASE_TIMEOUT_MS = launchAppReleaseTimeoutMs\(\)/);
     expect(firebase).toMatch(/awaitJetExitWithStallGuard/);
     expect(firebase).toMatch(/stall-diagnostics/);
-    expect(firebase).toMatch(/console\.error\(err\.message\)/);
-    expect(firebase).toMatch(/err\.retryableAtJetLevel\s*=\s*true/);
+    const stallGuard = fs.readFileSync(
+      path.join(repoRoot, 'tests/e2e/jetExitStallGuard.js'),
+      'utf8',
+    );
+    expect(firebase).toMatch(/require\('\.\/jetExitStallGuard'\)/);
+    expect(firebase).toMatch(/stallMs: jetAwaitExitStallTimeoutMs\(\)/);
+    expect(firebase).toMatch(/firstProgressMs: jetFirstProgressTimeoutMs\(platform\)/);
+    expect(stallGuard).toMatch(/console\.error\(err\.message\)/);
+    expect(stallGuard).toMatch(/err\.retryableAtJetLevel\s*=\s*true/);
     expect(firebase).toMatch(/stall-kill-jet/);
     expect(detoxrc).toMatch(/debugSynchronization:\s*30000/);
   });
