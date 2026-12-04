@@ -20,7 +20,6 @@ The bundle is the factory shelf for changing this repo: stable reference that ag
 | `testing/commands/`, `authoring/`, `validation/`, `e2e/`, `code-coverage/` | Task-sized sections of `agent-command-policy.md`, `change-authoring-workflow.md`, `validation-checklist.md`, `running-e2e.md`, `coverage-design.md` |
 | `ci-workflows/`, `monorepo-tooling/`, `new-architecture/`, `packages/<pkg>/` | Area owners, each with an `index.md` |
 | `ci-workflows/ios/`, `new-architecture/decisions/` | Task-sized sections of `ci-workflows/ios.md` and `new-architecture/architecture-decisions.md` (the ADR catalog keeps a one-line decision index) |
-| `**/*work-queue.md` | Grandfathered ephemeral queues; never create new ones ([work-queue documents](documentation-policy.md#work-queue-documents)) |
 
 ## Writing here
 

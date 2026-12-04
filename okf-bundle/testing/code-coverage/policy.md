@@ -115,4 +115,3 @@ gaps: []  # or numbered: disposition fixed | intractable+evidence | user-accepte
 For native-bridge features, **platform parity precedes coverage expansion**: iOS/Android/macOS behavior must match unless blocked by native SDK. RNFB bridge gaps are defects, not permanent `Platform.*` e2e branches.
 
 * **Policy and drift registry:** [Pipeline platform parity](../../packages/firestore/pipeline-platform-parity.md)
-* **Work queue:** [Pipeline coverage and parity work queue](../../packages/firestore/pipeline-coverage-work-queue.md)

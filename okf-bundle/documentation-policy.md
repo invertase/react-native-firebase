@@ -17,10 +17,10 @@ Single source of truth for OKF knowledge and commit wording. Other OKF docs/work
 | Kind | Where it lives | What it contains |
 |------|----------------|------------------|
 | **Public (durable)** | GitHub-**public** reference docs and indexes under `okf-bundle/` (not work-queue files) | Stable API names, registry IDs, SDK versions, classifications, verification **methods**, architecture, canonical commands |
-| **Ephemeral** | Linear **project** work-queue documents (grandfathered `okf-bundle/**/*work-queue.md` until migrated) | Session phase/probe IDs, **planned commit subjects** (`commit_subject`), gate state, `next_work_type`, snapshot labels, dated banners, run counts |
+| **Ephemeral** | Linear **project** work-queue documents | Session phase/probe IDs, **planned commit subjects** (`commit_subject`), gate state, `next_work_type`, snapshot labels, dated banners, run counts |
 | **Private** | Linear issues and internal docs | Issue IDs, discussion, non-public commercial terms. Not GitHub-public; not the same as ephemeral |
 
-GitHub-public **reference** docs, `AGENTS.md`, commits, and PR titles must **not** contain ephemeral fields (for example work-queue gates) or private items (for example Linear issue identifiers). Queue **state** lives on Linear project documents, not in new git files. Grandfathered repo `*work-queue.md` files may still hold ephemeral fields until pickup.
+GitHub-public **reference** docs, `AGENTS.md`, commits, and PR titles must **not** contain ephemeral fields (for example work-queue gates) or private items (for example Linear issue identifiers). Queue **state** lives on Linear project documents, not in new git files.
 
 **Rules**
 
@@ -52,7 +52,7 @@ Scan the **entire** `okf-bundle/` tree against:
 | **DRY** | No duplicated procedures, policy paragraphs, or ephemeral snapshots outside work queues |
 | **Efficiency** | Shortest text that stays **complete and true** ([§ Efficiency](#efficiency)). Completeness wins over brevity |
 | **Link hygiene** | Cross-links resolve; indexes list canonical entry points |
-| **Durability** | No ephemeral or private fields in GitHub-public **reference** docs, commits, or PR titles. Queue state lives on Linear (or a grandfathered repo file until pickup). Linear issue identifiers stay off GitHub |
+| **Durability** | No ephemeral or private fields in GitHub-public **reference** docs, commits, or PR titles. Queue state lives on Linear. Linear issue identifiers stay off GitHub |
 
 **Report-only** during `independent-review` ([frozen tree](testing/authoring/review-and-commit.md#frozen-tree)). **Fix before `git commit`**. Do not add OKF after a frozen review without another `independent-review`. Work-queue edits still follow this split.
 
@@ -81,9 +81,9 @@ Work queues are **intentionally ephemeral**: phases, **commit subjects**, gates,
 
 **Home:** a Linear **project** document on the issue's Linear project. Not a git file, and not the issue description. One copy. Document shape: How the Work Queue Orchestrator Works. Issue pointer rules: Cross Platform Issue Authoring & Agent Workflow Guide, Step 10.
 
-**Do not create** new `okf-bundle/**/*work-queue.md` files.
+**Do not create** `*work-queue.md` files, or any other tracker or phase log, anywhere in the repo.
 
-**Existing repo queues:** stay the source of truth until that item is next picked up. On pickup, copy the file into a Linear project document, point the Linear issue at it (`Queue: linear-work-queue`), and delete the file in the same change. Do not dual-write.
+**Old repo queues:** none remain in the tree; earlier `okf-bundle/**/*work-queue.md` files are in git history only. To resume one, copy it from history into a Linear project document and point the Linear issue at it (`Queue: linear-work-queue`). Do not restore it to the repo.
 
 Work queues record **gates**, **`next_work_type`**, **`validation_tier`**, and **`commit_subject`** using field names and allowed values from [iteration vocabulary](testing/iteration-vocabulary.md). Gate semantics, workflow rules, and `commit_subject` recording: [change authoring workflow](testing/change-authoring-workflow.md) (including [§ commit](testing/authoring/review-and-commit.md#commit)). Public OKF owns those terms, gates, and commands. They do **not** name agent roles, dispatch instructions, or session choreography.
 

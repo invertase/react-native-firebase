@@ -37,13 +37,13 @@ okf_version: '0.1'
 - [TurboModule / New Architecture](/new-architecture/index.md) — [ADR](/new-architecture/architecture-decisions.md); Codegen TurboModules (library `includesGeneratedCode` vs test-app build-time — [NewArch-AD-5](/new-architecture/decisions/codegen-and-toolchain.md#newarch-ad-5--commit-generated-code--accepted)); coordinated New Architecture break
 - [iOS SPM native integration decisions](/ios-spm-native-imports.md) — dual imports, Swift-product helpers, runtime framework embedding, Expo precompiled module linkage repair
 - [iOS RNCore podspec invariants](/ios-rncore-podspec.md) — Clang non-modular-includes flag and `pod_target_xcconfig` order under `use_frameworks!`
-- [Monorepo tooling](/monorepo-tooling/index.md) — Nx local cache, deterministic prepare graph, declaration maps, dependency-cycle linting, dev watch; decisions (ADR) + rollout queue; [maintainer publish](/monorepo-tooling/maintainer-publish.md)
+- [Monorepo tooling](/monorepo-tooling/index.md) — Nx local cache, deterministic prepare graph, declaration maps, dependency-cycle linting, dev watch; decisions (ADR); [maintainer publish](/monorepo-tooling/maintainer-publish.md)
 
 # Packages
 
 - [AI](/packages/ai/index.md) — Agent Platform / Vertex backend naming, compare-types, generative models
 - [App](/packages/app/index.md) — core app / Expo plugin / iOS SPM helpers; Expo example + documented-path iOS link (`test-expo/`); RN CLI prebuilt RNCore iOS compile (`test-rn-bare/`)
-- [App Check](/packages/app-check/index.md) — iOS provider-factory init (pending + fail-closed), ADRs + work queue for #9116
+- [App Check](/packages/app-check/index.md) — iOS provider-factory init (pending + fail-closed), ADRs for #9116
 - [Auth](/packages/auth/index.md) — modular API type parity, platform matrix, `compare:types`
 - [Firestore](/packages/firestore/index.md) — Pipelines architecture, parity, e2e coverage
 - [Functions](/packages/functions/index.md) — callables; `FunctionsError` not usable as `instanceof` under consumer types

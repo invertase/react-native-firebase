@@ -101,7 +101,7 @@ For `implementation` work type — validation tier **unit-focused** ([change aut
 | **One unslotted e2e at a time** | Wait for prior shell exit code + short log summary (unless each run has distinct slotted ports/devices per [parallel e2e topology](environment.md#parallel-e2e-topology)) |
 | **No overlapping tiers** | Never run unit-focused-tier and area-focused-tier `:test-cover` concurrently on one host |
 | **Clean pre-flight every run** | [Pre-flight](preflight.md#pre-flight-is-the-host-clear-to-start) — [host-clear probes](preflight-host-clear.md#host-clear-probes), services, harness tier |
-| **Phase J e2e** | Same serial `:test-cover` rule. Authoring loop: [change authoring primary loop](../authoring/loop.md#primary-loop) (`documentation?` before frozen `independent-review`). Harness: [pipeline area harness](../../packages/firestore/pipeline-implementation-workflow.md#pipeline-area-harness) |
+| **Firestore Pipelines e2e** | Same serial `:test-cover` rule. Authoring loop: [change authoring primary loop](../authoring/loop.md#primary-loop) (`documentation?` before frozen `independent-review`). Harness: [pipeline area harness](../../packages/firestore/pipeline-implementation-workflow.md#pipeline-area-harness) |
 
 Tier scope table: [E2e validation tiers](#e2e-validation-tiers-unit-focused--area-focused--full).
 

@@ -18,7 +18,7 @@ Pipeline-specific requirements for one `.github/scripts/compare-types/configs/fi
 |-------|----------|
 | **Change authoring loop** | [change-authoring-workflow.md](../../testing/change-authoring-workflow.md) |
 | Bridge design, subqueries, coercion | [pipelines.md](pipelines.md) |
-| Live gate snapshots | [pipeline-coverage-work-queue.md](pipeline-coverage-work-queue.md) |
+| Live gate snapshots | Linear project work-queue document ([work-queue documents](../../documentation-policy.md#work-queue-documents)) |
 | Work types, tiers, gates | [change-authoring-workflow.md](../../testing/change-authoring-workflow.md); term ids: [iteration-vocabulary.md](../../testing/iteration-vocabulary.md) |
 | E2e commands | [running-e2e.md](../../testing/running-e2e.md) |
 | Coverage policy | [coverage-design.md](../../testing/coverage-design.md) |
@@ -136,4 +136,4 @@ Before `git commit`: [validation evidence package](../../testing/validation/evid
 - **Two native expression builders per platform** — edit the live path; use coverage to disambiguate ([pipelines.md § Cross-platform e2e](pipelines.md#two-expression-builders-per-platform--edit-the-live-one)).
 - iOS profraw pull can flake — retry once before treating as environment failure.
 
-Parity remediation serial rules and live probe status: [pipeline coverage work queue](pipeline-coverage-work-queue.md) (ephemeral).
+Live probe status is ephemeral and lives in the work item's Linear work-queue document.

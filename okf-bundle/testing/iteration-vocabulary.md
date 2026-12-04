@@ -18,7 +18,7 @@ Glossary of **string identifiers** and **work-queue field names** used across OK
 | **All agent shell commands** (install, prepare, validation, e2e) | [agent command policy](agent-command-policy.md) |
 | E2e-only detail, pre-flight, harness gate, tier scope | [running e2e](running-e2e.md) — `yarn tests:*` subset of agent command policy |
 | Validation command sequence | [validation checklist](validation-checklist.md) |
-| Work-queue gate snapshots | Linear project work-queue documents (ephemeral). Grandfathered `okf-bundle/**/*work-queue.md` until migrated. See [documentation policy](../documentation-policy.md#work-queue-documents). |
+| Work-queue gate snapshots | Linear project work-queue documents (ephemeral). See [documentation policy](../documentation-policy.md#work-queue-documents). |
 
 ## Work type identifiers
 
@@ -88,4 +88,4 @@ Queues record **state** (gate fields and `next_work_type`). Public OKF owns the 
 | Validation commands | [validation-checklist.md](validation-checklist.md) |
 | Doc/commit policy | [documentation-policy.md](../documentation-policy.md) |
 | Pipeline-specific artifacts | [pipeline-implementation-workflow.md](../packages/firestore/pipeline-implementation-workflow.md) |
-| Live gate snapshots | [pipeline coverage work queue](../packages/firestore/pipeline-coverage-work-queue.md) |
+| Live gate snapshots | Linear project work-queue document ([work-queue documents](../documentation-policy.md#work-queue-documents)) |
