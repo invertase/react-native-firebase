@@ -37,7 +37,7 @@ Until then, treat existing golden/warmed VMs built from **Xcode 26.5** / **`maco
 
 ## iOS 26.5 is not a proof path for this ratchet
 
-An **iOS 26.5** simulator runtime (or Tart images seeded with **Xcode 26.5**) may still be useful for **runtime-differential** debugging — for example Metro `localhost` vs `127.0.0.1` behaviour noted in [iOS CI workflows § issue 5](../ci-workflows/ios.md#5-metro-unresponsive-at-launch--waitforactive-hang-active-app).
+An **iOS 26.5** simulator runtime (or Tart images seeded with **Xcode 26.5**) may still be useful for **runtime-differential** debugging — for example Metro `localhost` vs `127.0.0.1` behaviour noted in [iOS CI workflows § issue 5](../ci-workflows/ios/orchestration-launch.md#5-metro-unresponsive-at-launch--waitforactive-hang-active-app).
 
 It does **not** satisfy:
 

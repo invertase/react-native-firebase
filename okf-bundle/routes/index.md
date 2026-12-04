@@ -43,7 +43,7 @@ Each area index lists its own workflow; combine it with the route for the files 
 
 ## Every route assumes
 
-- Shell commands come only from the [agent rule](../testing/agent-command-policy.md#agent-rule-read-first) registry; anything else is [forbidden](../testing/commands/forbidden.md).
+- Shell commands come only from the [agent rule](../testing/agent-command-policy.md#agent-rule-read-first) registry; anything else is [forbidden](../testing/agent-command-policy.md#forbidden-always).
 - Work types and tiers: [change authoring § work types](../testing/authoring/loop.md#work-types). Term ids: [iteration vocabulary](../testing/iteration-vocabulary.md).
 - Exit codes come from zsh: use `${pipestatus[1]}` or bare `$?` ([trap](../testing/commands/core.md#agent-shell-is-zsh)).
 - `implementation`, `documentation` and `independent-review` are separate passes ([frozen tree](../testing/authoring/review-and-commit.md#frozen-tree)). A route's "Review and handoff" step is for the reviewer pass, not the authoring pass.

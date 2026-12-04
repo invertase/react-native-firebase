@@ -746,4 +746,4 @@ and evidence requirements are owned by the
 [validation checklist](testing/validation-checklist.md) and
 [change authoring workflow](testing/change-authoring-workflow.md). The archive
 job's purpose and limitations are owned by
-[iOS CI workflows](ci-workflows/ios.md#ios-release-archive-job--real-device-archive-validation).
+[iOS CI workflows](ci-workflows/ios/release-and-tooling.md#ios-release-archive-job--real-device-archive-validation).

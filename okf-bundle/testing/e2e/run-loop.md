@@ -34,7 +34,7 @@ macOS: `yarn tests:macos:test-cover` only — same `:8090` transport, no Detox.
 
 #### Test-runner host orchestration (log triage only)
 
-**No commands to run from this section** — for interpreting `:test-cover` logs and CI artifacts only. Patch workflow: [detox-patches.md](../../ci-workflows/detox-patches.md#updating-the-jet-patch-headless). CI triage: [iOS orchestration](../../ci-workflows/ios.md#e2e-test-app-orchestration-detox--jet).
+**No commands to run from this section** — for interpreting `:test-cover` logs and CI artifacts only. Patch workflow: [detox-patches.md](../../ci-workflows/detox-patches.md#updating-the-jet-patch-headless). CI triage: [iOS orchestration](../../ci-workflows/ios/orchestration-launch.md#e2e-test-app-orchestration-detox--jet).
 
 | Port | Protocol | Role |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ macOS: `yarn tests:macos:test-cover` only — same `:8090` transport, no Detox.
 
 GitHub Actions **Testing E2E iOS** adds CI-only steps local `:test-cover` does not run: pre-boot (`boot-simulator.sh`), one filtered **`sim-app.log`** stream, **`wait-for-load-settle.sh`** (threshold **20**) immediately before Detox, and optional video when `record_screens: true`. Host syslog and unfiltered simulator logs are **disabled** to reduce runner baseload.
 
-**Canonical owner:** [iOS CI baseload policy](../../ci-workflows/ios.md#ci-baseload-policy-instrumentation). Artifact names and triage: [simulator logging and video](../../ci-workflows/ios.md#simulator-logging-and-video-troubleshooting).
+**Canonical owner:** [iOS CI baseload policy](../../ci-workflows/ios/simulator-reliability.md#ci-baseload-policy-instrumentation). Artifact names and triage: [simulator logging and video](../../ci-workflows/ios/simulator-reliability.md#simulator-logging-and-video-troubleshooting).
 
 ### Running one iteration
 

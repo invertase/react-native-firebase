@@ -16,7 +16,7 @@ Owner of every testing topic in the bundle. Pick a file by task; to pick by chan
 * [native build gate](commands/native-build-gate.md) — [install / patch / fmt gate](commands/native-build-gate.md#install-patch-fmt-gate-blocking) before native `:build`
 * [fixtures](commands/fixtures.md) — Expo example + documented-path iOS **link**, launch smoke, per-module duplicate ObjC class check (`yarn test-expo-fixture:ios:dupes`), RN CLI prebuilt RNCore iOS **build** (not Detox)
 * [e2e](commands/e2e.md) — `yarn tests:*`, pre-flight, slots, coverage post-process, [App Check e2e helper secret](commands/e2e.md#app-check-e2e-helper-secret)
-* [forbidden (always)](commands/forbidden.md) · [constraints block](commands/constraints.md#command-constraints) (condensed, for prompts)
+* [forbidden (always)](agent-command-policy.md#forbidden-always) · [constraints block](commands/constraints.md#command-constraints) (condensed, for prompts)
 
 ## Change authoring: [change-authoring-workflow.md](change-authoring-workflow.md)
 

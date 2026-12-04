@@ -122,7 +122,7 @@ During TurboModule work, three different **`undefined`** / load failures are eas
 
 | Symptom | Likely cause | Fix (escalate in order) |
 | --- | --- | --- |
-| `this.native.isFoo` is **`undefined`** in JS | Spec/native **constants** chain incomplete (`getConstants`, `getTypedExportedConstants`, iOS typed constants) | [NewArch-AD-15](../../new-architecture/architecture-decisions.md#newarch-ad-15--constant-memoization-scope-static-only--accepted); spec must declare `getConstants` when JS reads native constants |
+| `this.native.isFoo` is **`undefined`** in JS | Spec/native **constants** chain incomplete (`getConstants`, `getTypedExportedConstants`, iOS typed constants) | [NewArch-AD-15](../../new-architecture/decisions/js-runtime.md#newarch-ad-15--constant-memoization-scope-static-only--accepted); spec must declare `getConstants` when JS reads native constants |
 | Android `Proxy target must be an Object` | JNI not linked / **stale autolinking cache** | Delete `tests/android/build/generated/autolinking/autolinking.json` + `*.sha`, `:build` |
 | Metro redbox **`Requiring unknown module "undefined"`** at app load | **Stale Metro and/or partial native refresh** after codegen / `lib/**` / podspec changes | Steps below; then [full refresh](#turbomodule-full-toolchain-refresh) if needed |
 

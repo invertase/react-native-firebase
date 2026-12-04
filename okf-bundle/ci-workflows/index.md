@@ -4,7 +4,7 @@ GitHub Actions job shape, platform reliability, and artifact triage.
 
 ## Platforms
 
-* [iOS](ios.md) — **`xcode-27`** + **Xcode 27** + **iOS 27.0** runtime, **Device Hub** boot, XCTest unit (`yarn tests:ios:unit`), logging, troubleshooting, [CI baseload policy](ios.md#ci-baseload-policy-instrumentation); [Tart lab suspended](../testing/local-ios-e2e-reproduction.md#status-suspended)
+* [iOS](ios.md) (catalog; sections under `ios/`) — **`xcode-27`** + **Xcode 27** + **iOS 27.0** runtime, **Device Hub** boot, XCTest unit (`yarn tests:ios:unit`), logging, troubleshooting, [CI baseload policy](ios/simulator-reliability.md#ci-baseload-policy-instrumentation); [Tart lab suspended](../testing/local-ios-e2e-reproduction.md#status-suspended)
 * [Android](android.md) — JVM unit step, idling, adb teardown, merged Jacoco / native coverage
 * [Other](other.md) — macOS e2e, Windows/shared
 
@@ -18,7 +18,7 @@ GitHub Actions job shape, platform reliability, and artifact triage.
 * [Test-runner orchestration (log triage)](../testing/e2e/run-loop.md#test-runner-host-orchestration-log-triage-only) — ports 8090/8091, defer-run launch gate markers
 * [Detox patches](detox-patches.md) — inventory, `ECOMPROMISED`, patch workflow
 * [Cloud API quota triage](../testing/firebase-testing-project.md#ci-triage-cloud-api-quota-pressure) — live FIS/RC pressure (all platforms)
-* [iOS diagnostics](ios.md#operational-notes) — `resource-monitor.sh`, `flake-summary.sh`, [CI baseload / load settle](ios.md#ci-baseload-policy-instrumentation)
+* [iOS diagnostics](ios/release-and-tooling.md#operational-notes) — `resource-monitor.sh`, `flake-summary.sh`, [CI baseload / load settle](ios/simulator-reliability.md#ci-baseload-policy-instrumentation)
 
 ## Related
 

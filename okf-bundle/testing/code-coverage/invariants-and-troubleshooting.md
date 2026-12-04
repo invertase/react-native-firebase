@@ -45,7 +45,7 @@ Part of [Coverage design](../coverage-design.md), split so a task loads only the
 | Jet after: coverage not enabled | Release / non-instrumented build | Use `:test-cover` debug builds |
 | `swiftCompatibility56` undefined | Profile link flags on all Pods | App target only for `OTHER_LDFLAGS` |
 | No `[jet-coverage] WS received` | Patches missing | `yarn install`; `.yarn/patches/` |
-| WS closed on `reconnect_recovered` | Handshake on dead socket | Client retry + server pull; `JET_COVERAGE_TEARDOWN_RE` — [iOS issue 8](../../ci-workflows/ios.md#8-coverage-teardown-handshake-failure-tests-pass-nyc-00) |
+| WS closed on `reconnect_recovered` | Handshake on dead socket | Client retry + server pull; `JET_COVERAGE_TEARDOWN_RE` — [iOS issue 8](../../ci-workflows/ios/orchestration-jet.md#8-coverage-teardown-handshake-failure-tests-pass-nyc-00) |
 | Empty NYC / lcov | Environment or patch issue during `:test-cover` | Re-run per [running e2e](../running-e2e.md) — do not invoke the test runner directly |
 | `tests:ios:test:process-coverage` exits 1; NYC `concurrency` got `0` | Trailing NYC JS report failed after native LCOV write | Read `coverage/ios-native/lcov.info` — still the artifact; exit ≠ missing native coverage ([§ E2e iOS native](native.md#e2e-ios-native-llvm)) |
 | Codecov missing iOS native | Wrong path/name | `coverage/ios-native/lcov.info` |

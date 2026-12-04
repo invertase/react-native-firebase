@@ -36,7 +36,7 @@ About 8,000 tokens with this file and `AGENTS.md` (steps 1 to 3).
 | Exports, `plugin/build`, published types | `yarn attw:check` | [handoff checklist](../testing/validation/evidence-and-handoff.md#handoff-checklist) |
 | `test-expo` screens or compare-types configs | `yarn docs:member:check` | [evidence template](../testing/validation/evidence-and-handoff.md#validation-evidence-package) |
 
-Never ad-hoc `expo prebuild`, `xcodebuild`, `pod`, `simctl` or `cd test-expo && ...` ([forbidden](../testing/commands/forbidden.md)).
+Never ad-hoc `expo prebuild`, `xcodebuild`, `pod`, `simctl` or `cd test-expo && ...` ([forbidden](../testing/agent-command-policy.md#forbidden-always)).
 
 ## Not triggered by this diff
 

@@ -96,7 +96,7 @@ If this recurs: `yarn tests:e2e:release --only macos-app` in the run's slot env 
 
 **Native / device logs** (remove instrumentation before merge):
 
-- **macOS** — `log show --predicate 'process == "io.invertase.testing"' --last 10m --style compact`; filter `com.facebook.react.log:javascript` for bundle errors. **Blank window / Jet never connects:** often `Native module NativeRNFBTurboApp is not registered` — [NewArch-AD-2](../../new-architecture/architecture-decisions.md#newarch-ad-2--naming-nativernfbturbo--accepted) (web/macOS registry must include turbo keys). Other bundle errors → [other.md](../../ci-workflows/other.md)
+- **macOS** — `log show --predicate 'process == "io.invertase.testing"' --last 10m --style compact`; filter `com.facebook.react.log:javascript` for bundle errors. **Blank window / Jet never connects:** often `Native module NativeRNFBTurboApp is not registered` — [NewArch-AD-2](../../new-architecture/decisions/codegen-and-toolchain.md#newarch-ad-2--naming-nativernfbturbo--accepted) (web/macOS registry must include turbo keys). Other bundle errors → [other.md](../../ci-workflows/other.md)
 - **iOS** — `xcrun simctl spawn booted log stream --level debug --style compact --predicate 'process == "testing"'`; silent hangs: `sample <pid>` on `testing`. Metro redbox **`Requiring unknown module "undefined"`** → [TurboModule stale toolchain](platform-troubleshooting.md#turbomodule-stale-toolchain-blocking).
 - **Android** — `adb logcat` (filter your tags)
 

@@ -38,7 +38,7 @@ Slotted iOS devices use a **repo-neutral base name**: **`RN E2E iOS slot-N`**, w
 
 Hosts provisioned before the neutral base still hold `RNFB E2E iOS slot-N` devices (and their `-Detox` clones). Nothing in the runbook selects them, so they are inert; the only reason to remove them is reclaiming disk on a host that is about to run a slotted iOS wave.
 
-This is a **human-operator** procedure. Agents must not run it — `xcrun simctl delete` is not in the [agent command registry](../agent-command-policy.md#canonical-registry), and unregistered direct `simctl` device commands are [forbidden](../commands/forbidden.md#forbidden-always). An agent that needs the migration asks the operator to run it.
+This is a **human-operator** procedure. Agents must not run it — `xcrun simctl delete` is not in the [agent command registry](../agent-command-policy.md#canonical-registry), and unregistered direct `simctl` device commands are [forbidden](../agent-command-policy.md#forbidden-always). An agent that needs the migration asks the operator to run it.
 
 For the **one** slot `N` being migrated (shown for `N=3`):
 
