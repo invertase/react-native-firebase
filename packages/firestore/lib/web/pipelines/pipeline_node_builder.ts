@@ -16,7 +16,11 @@
  */
 
 import * as firebaseFirestorePipelines from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestorePipelines';
-import { Timestamp } from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestore';
+import {
+  Bytes,
+  Timestamp,
+  vector,
+} from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestore';
 import type { Firestore } from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestore';
 import { MAX_TIMESTAMP_SECONDS, MIN_TIMESTAMP_SECONDS } from '../../FirestoreTimestamp';
 import type { FirestorePipelineSerializedInternal } from '../../types/internal';
@@ -81,15 +85,35 @@ function isWholeNumberInRange(value: unknown, min: number, max: number): value i
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 }
 
-// Tagged maps are validated with their field path by assertSerializedTimestamps before revival.
-function reviveSerializedTimestamp(value: Record<string, unknown>): Timestamp | null {
-  if (value.__kind !== 'timestamp') {
-    return null;
+// Tagged maps are validated with their field path by assertSerializedTaggedValues before revival.
+function reviveSerializedTaggedValue(value: Record<string, unknown>): unknown {
+  switch (value.__kind) {
+    case 'timestamp':
+      return new Timestamp(value.seconds as number, value.nanoseconds as number);
+    case 'bytes':
+      return Bytes.fromBase64String(value.base64 as string);
+    case 'vector':
+      return vector(value.values as number[]);
+    default:
+      return null;
   }
-  return new Timestamp(value.seconds as number, value.nanoseconds as number);
 }
 
-function assertSerializedTimestamps(value: unknown, fieldName: string): void {
+function isFiniteNumberArray(value: unknown): value is number[] {
+  return (
+    Array.isArray(value) &&
+    value.every(entry => typeof entry === 'number' && Number.isFinite(entry))
+  );
+}
+
+// Same rules as iOS Data(base64Encoded:): the Node build of Bytes.fromBase64String accepts any string.
+const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+
+function isPaddedBase64(value: unknown): value is string {
+  return typeof value === 'string' && BASE64_PATTERN.test(value);
+}
+
+function assertSerializedTaggedValues(value: unknown, fieldName: string): void {
   const stack: Array<[unknown, string]> = [[value, fieldName]];
   while (stack.length > 0) {
     const [current, path] = stack.pop()!;
@@ -108,6 +132,18 @@ function assertSerializedTimestamps(value: unknown, fieldName: string): void {
         throw new Error(
           `pipelineExecute() expected ${path} to be a timestamp with integer seconds between ${MIN_TIMESTAMP_SECONDS} and ${MAX_TIMESTAMP_SECONDS} and integer nanoseconds between 0 and 999999999.`,
         );
+      }
+      continue;
+    }
+    if (current.__kind === 'bytes') {
+      if (!isPaddedBase64(current.base64)) {
+        throw new Error(`pipelineExecute() expected ${path} to be bytes with a base64 string.`);
+      }
+      continue;
+    }
+    if (current.__kind === 'vector') {
+      if (!isFiniteNumberArray(current.values)) {
+        throw new Error(`pipelineExecute() expected ${path} to be a vector of finite numbers.`);
       }
       continue;
     }
@@ -563,9 +599,9 @@ function reviveValueWithMode(value: unknown, mode: ReviveMode): unknown {
       continue;
     }
 
-    const timestamp = reviveSerializedTimestamp(currentValue);
-    if (timestamp) {
-      frame.resolve(timestamp);
+    const taggedValue = reviveSerializedTaggedValue(currentValue);
+    if (taggedValue) {
+      frame.resolve(taggedValue);
       continue;
     }
 
@@ -653,6 +689,6 @@ function reviveValueWithMode(value: unknown, mode: ReviveMode): unknown {
 }
 
 export function revivePipelineValue(value: unknown): unknown {
-  assertSerializedTimestamps(value, 'stage.options');
+  assertSerializedTaggedValues(value, 'stage.options');
   return reviveValueWithMode(value, 'pipeline');
 }
