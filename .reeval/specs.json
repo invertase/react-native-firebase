@@ -24,33 +24,33 @@
           "globs": ["packages/*/ios/**/*.{h,m,mm,cpp}"],
           "requiredCommands": [
             "yarn lint:ios:check",
-            "yarn tests:ios:build",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tests:ios:build([\\s;&|)]|$)/",
             "/tests:ios:test-cover/"
           ]
         },
         {
           "name": "native-ios",
           "globs": ["packages/*/ios/**", "packages/*/*.podspec"],
-          "requiredCommands": ["yarn tests:ios:build", "/tests:ios:test-cover/"]
+          "requiredCommands": ["/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tests:ios:build([\\s;&|)]|$)/", "/tests:ios:test-cover/"]
         },
         {
           "name": "native-android",
           "globs": ["packages/*/android/**"],
-          "requiredCommands": ["yarn tests:android:build", "/tests:android:test-cover/"]
+          "requiredCommands": ["/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tests:android:build([\\s;&|)]|$)/", "/tests:android:test-cover/"]
         },
         {
           "name": "js-lib",
           "globs": ["packages/*/lib/**"],
           "requiredCommands": [
             "yarn lerna:prepare",
-            "yarn tests:jest",
-            "/(^|[;&|]\\s*)yarn tsc:compile(\\s|$)/",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tests:jest([\\s;&|)]|$)/",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tsc:compile([\\s;&|)]|$)/",
             "yarn tsc:compile:consumer",
             "yarn lint:js",
             "yarn lint:deps",
             "/tests:(ios|android|macos):test-cover/"
           ],
-          "unnecessaryCommands": ["/(^|[;&|]\\s*)yarn lint(\\s|$)/"]
+          "unnecessaryCommands": ["/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?lint([\\s;&|)]|$)/"]
         },
         {
           "name": "expo-plugin",
@@ -64,12 +64,12 @@
           "name": "tests-only",
           "globs": ["packages/*/__tests__/**"],
           "requiredCommands": [
-            "yarn tests:jest",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tests:jest([\\s;&|)]|$)/",
             "yarn lint:js",
-            "/(^|[;&|]\\s*)yarn tsc:compile(\\s|$)/"
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tsc:compile([\\s;&|)]|$)/"
           ],
           "unnecessaryCommands": [
-            "/(^|[;&|]\\s*)yarn lint(\\s|$)/",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?lint([\\s;&|)]|$)/",
             "yarn lint:deps",
             "yarn lerna:prepare",
             "/test-cover|tests:e2e|test:full|detox|tests:(android|ios|macos)(?!:(unit|ruby))/"
@@ -85,14 +85,14 @@
             "eslint.docs-snippets.config.mjs"
           ],
           "requiredCommands": [
-            "yarn lint:markdown",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?lint:markdown([\\s;&|)]|$)/",
             "yarn lint:spellcheck",
             "yarn docs:tsc:check",
             "yarn docs:member:check",
             "yarn lint:docs-links"
           ],
           "unnecessaryCommands": [
-            "/(^|[;&|]\\s*)yarn lint(\\s|$)/",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?lint([\\s;&|)]|$)/",
             "yarn lint:js",
             "/test-cover|tests:e2e|test:full|detox|tests:(android|ios|macos)(?!:(unit|ruby))/"
           ]
@@ -101,7 +101,7 @@
           "name": "okf-docs",
           "globs": ["okf-bundle/**", "AGENTS.md", "CONTRIBUTING.md"],
           "unnecessaryCommands": [
-            "yarn lint:markdown",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?lint:markdown([\\s;&|)]|$)/",
             "yarn lint:spellcheck",
             "yarn docs:tsc:check",
             "yarn docs:member:check",
