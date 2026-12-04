@@ -63,7 +63,7 @@
 }
 
 - (void)testGetToken_forwardsSenderIdAndResolvesToken {
-  [UIApplication sharedApplication].registeredForRemoteNotifications = YES;
+  [FIRMessaging messaging].APNSToken = [@"apns" dataUsingEncoding:NSUTF8StringEncoding];
   FIRMessaging.retrieveFCMTokenResult = @"token-abc";
   __block id resolved = @"unset";
   __block BOOL rejected = NO;
@@ -85,7 +85,7 @@
 }
 
 - (void)testGetToken_error_rejects {
-  [UIApplication sharedApplication].registeredForRemoteNotifications = YES;
+  [FIRMessaging messaging].APNSToken = [@"apns" dataUsingEncoding:NSUTF8StringEncoding];
   FIRMessaging.retrieveFCMTokenError =
       [NSError errorWithDomain:@"test" code:1 userInfo:@{NSLocalizedDescriptionKey : @"nope"}];
   FIRMessaging.retrieveFCMTokenResult = nil;
