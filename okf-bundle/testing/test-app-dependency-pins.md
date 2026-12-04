@@ -2,8 +2,8 @@
 type: Reference
 title: Test app dependency pins
 description: Intentional version locks for the mobile (tests/) and macOS (tests-macos/) e2e apps plus the Expo example / iOS link closer and RN CLI compile fixture; codegen resolves from tests/.
-tags: [testing, dependencies, react-native-macos, cli, pins]
-timestamp: 2026-09-10T00:00:00Z
+tags: [testing, dependencies, react-native-macos, cli, pins, dependabot]
+timestamp: 2026-12-04T00:00:00Z
 ---
 
 # Test app dependency pins
@@ -65,6 +65,21 @@ Root `package.json` must **not** use blanket `resolutions` for `react-native`, `
 **iOS pods (mobile):** RN 0.88.0-rc.3 defaults `RCT_USE_PREBUILT_RNCORE` / `RCT_USE_RN_DEP` to **1** inside `use_react_native!` (unchanged from 0.86: on unless the env var is `0`). The e2e app sets both to **`0`** in [`tests/ios/Podfile`](../../tests/ios/Podfile) before requiring `react_native_pods` so third-party dynamic pods (`react-native-device-info`, `@invertase/react-native-apple-authentication`) link against source RNCore (`RCTEventEmitter`) under SPM-dynamic Firebase. That pin is **Issue 2** and stays on `tests/`. Vanilla RN CLI consumer compile (GitHub #8883) is `test-rn-bare/` plus `yarn test-rn-bare:ios:build` ([agent command policy](agent-command-policy.md)). Do **not** “fix” `test-rn-bare/` by flipping `tests/ios/Podfile`. RNFB podspec Clang / xcconfig order is **Issue 1** ([iOS RNCore podspec invariants](../ios-rncore-podspec.md)). Do not re-enable prebuilt RNCore for the e2e app without re-validating those third-party pods.
 
 **Agent / Dependabot rule:** leave these pins alone unless the change is an intentional mobile-line (e2e + Expo example + RN CLI fixture) or macOS upgrade. Reject RN / codegen / CLI bumps that only “look green” for one app while breaking the other, a tracking fixture, or codegen verify.
+
+## Dependabot ignore rules
+
+[`.github/dependabot.yml`](../../.github/dependabot.yml) ignores the pins above so Dependabot stops opening PRs that can't merge on their own. The npm entry uses `allow: dependency-type: production`, so devDependencies (`@react-native/*`, `babel-preset-expo`) get no version updates and need no rule. Each rule moves with the coordinated bump in [When pins may move](#when-pins-may-move).
+
+| Package | Ignored | Why |
+|---------|---------|-----|
+| `react-native`, `react-native-macos` | all | RN line moves with codegen regen (mobile) or as the `react-native` / `react-native-macos` pair plus patches (macOS). |
+| `@react-native-community/cli*` | major, minor | CLI version matches the RN community template for that RN line. |
+| `react` | all | Must equal the `react-native-renderer` bundled in `react-native`. On RN 0.88.0-rc.3, react 19.3.1 built but the `test-rn-bare` iOS launch smoke failed (`app window never became key`). |
+| `expo`, `expo-*` | major, minor | Expo SDK line for `test-expo`. Patches inside the SDK are fine. |
+| `react-native-worklets` | all | Exact expo-router peer. 0.13.1 failed `test-expo` on Android and iOS. |
+| `react-native-reanimated`, `-gesture-handler`, `-safe-area-context`, `-screens` | major, minor | expo-router peer set. |
+| `@react-native-async-storage/async-storage` | major | Dual pin, see [AsyncStorage](#asyncstorage-dual-pin--metro-singleton). |
+| `json` (bundler) | major | json 3 drops `quirks_mode`, which CocoaPods still passes, so Pod Install fails. See the root `Gemfile`. |
 
 ## RNFB workspace pins
 

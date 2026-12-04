@@ -16,6 +16,36 @@ updates:
       semver-patch-days: 7
     labels:
       - 'dependencies'
+    # Intentional pins for the e2e / example apps. Why each rule exists and when it may move:
+    # okf-bundle/testing/test-app-dependency-pins.md#dependabot-ignore-rules
+    # `allow` above already skips devDependencies, so only `dependencies` entries need a rule here.
+    ignore:
+      # RN line: coordinated bump with codegen.
+      - dependency-name: 'react-native'
+      - dependency-name: 'react-native-macos'
+      # CLI band follows the RN template.
+      - dependency-name: '@react-native-community/cli*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # Must match the renderer bundled in react-native exactly.
+      - dependency-name: 'react'
+      # Expo SDK line (test-expo). Patches inside the SDK are fine.
+      - dependency-name: 'expo'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'expo-*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # expo-router peer set.
+      - dependency-name: 'react-native-worklets'
+      - dependency-name: 'react-native-reanimated'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'react-native-gesture-handler'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'react-native-safe-area-context'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'react-native-screens'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # async-storage dual pin (mobile / macOS).
+      - dependency-name: '@react-native-async-storage/async-storage'
+        update-types: ['version-update:semver-major']
     groups:
       npm-minor-patch:
         update-types:
@@ -64,6 +94,10 @@ updates:
       semver-patch-days: 7
     labels:
       - 'dependencies'
+    # json 3 breaks CocoaPods (see Gemfile and the pin doc above).
+    ignore:
+      - dependency-name: 'json'
+        update-types: ['version-update:semver-major']
     groups:
       bundler-minor-patch:
         update-types:
