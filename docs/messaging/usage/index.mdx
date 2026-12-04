@@ -632,7 +632,7 @@ function HeadlessCheck({ isHeadless }) {
 AppRegistry.registerComponent('app', () => HeadlessCheck);
 ```
 
-Wire the native `isHeadless` prop in `AppDelegate` as described in [iOS Messaging Setup, Headless prop](/messaging/usage/ios-setup#headless-prop-appdelegate).
+Wire the native `isHeadless` prop in `AppDelegate` as described in [iOS Messaging Setup, Headless prop](/messaging/usage/ios-setup#headless-prop-appdelegate). If your app starts React Native from a `SceneDelegate`, follow [Headless prop (SceneDelegate)](/messaging/usage/ios-setup#headless-prop-scenedelegate) instead.
 
 - For projects that use react-native-navigation (or if you prefer not to change launch props), call `getIsHeadless` from messaging. It is exported on both platforms: meaningful on iOS; on Android it always resolves `false`:
 

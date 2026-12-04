@@ -7,7 +7,6 @@ Firestore Pipelines (`pipelines` entry) and native bridge behavior.
 ## Documents
 
 * [**Other platform — Firestore Lite**](other-platform-firestore-lite.md) — macOS/Other uses `firebase/firestore/lite` only; unsupported API list; web bridge files
-* [Coverage work queue](pipeline-coverage-work-queue.md) — ephemeral gates and `next_work_type`
 * [Pipelines implementation workflow](pipeline-implementation-workflow.md) — compare-types, serialization, coverage snapshots; extends [change authoring](../../testing/change-authoring-workflow.md)
 * [Serialization testing](serialization-testing.md) — required Jest/e2e checks per expression export
 * [Platform parity](pipeline-platform-parity.md) — drift registry, remediation, iOS unsupported map
@@ -16,7 +15,7 @@ Firestore Pipelines (`pipelines` entry) and native bridge behavior.
 
 ## Related repository files
 
-* [`packages/firestore/lib/pipelines/`](../../../packages/firestore/lib/pipelines/) — TS builders/helpers
+* [`packages/firestore/lib/pipelines/`](../../../packages/firestore/lib/pipelines) — TS builders/helpers
 * [`packages/firestore/e2e/Pipeline.e2e.js`](../../../packages/firestore/e2e/Pipeline.e2e.js) — cross-platform e2e; primary native coverage driver
 * [`packages/firestore/ios/RNFBFirestore/RNFBFirestorePipelineNodeBuilder.swift`](../../../packages/firestore/ios/RNFBFirestore/RNFBFirestorePipelineNodeBuilder.swift) — iOS expression coercion/bridge
 * [`firestore.pipelines-e2e.rules`](../../../.github/workflows/scripts/firestore.pipelines-e2e.rules) — cloud rules for `pipelines-e2e`; not emulator

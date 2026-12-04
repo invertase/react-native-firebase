@@ -8,7 +8,7 @@ timestamp: 2026-07-26T00:00:00Z
 
 # Monorepo tooling decisions (ADR)
 
-**Canonical owner of durable build-tooling decisions.** Each entry is a decision plus rationale and the rejected alternatives. Design detail lives in [prepare, cache, and watch design](prepare-and-cache.md); ephemeral rollout state lives in the [rollout work queue](work-queue.md). Those docs **link here** for the "why" — they do not restate decisions.
+**Canonical owner of durable build-tooling decisions.** Each entry is a decision plus rationale and the rejected alternatives. Design detail lives in [prepare, cache, and watch design](prepare-and-cache.md). That doc **links here** for the "why" and does not restate decisions.
 
 **Policy:** [OKF documentation and commit policy](../documentation-policy.md).
 
@@ -45,7 +45,7 @@ Adopt Nx **local computation cache** by adding an `nx.json`. Keep `lerna run` as
 
 **Why:** Lerna already routes `lerna run` through Nx; an `nx.json` unlocks caching and graph ordering with no new task runner. Local cache turns a no-op `yarn lerna:prepare` and unchanged-package installs into near-instant cache replays, and rebuilds only changed packages + dependents.
 
-**Prerequisite — update Lerna to current:** bump `lerna` to the latest release before this work; that pulls a current bundled `nx`, which (a) supports the `nx.json` keys used here (`neverConnectToCloud`, per-target `cache`/`inputs`/`outputs`, `namedInputs`) and (b) includes the `nx watch --all --initialRun` fix needed later. Tracked as [work-queue MT0.0](work-queue.md#mt00--update-lerna-to-current-prerequisite).
+**Prerequisite — update Lerna to current:** bump `lerna` to the latest release before this work; that pulls a current bundled `nx`, which (a) supports the `nx.json` keys used here (`neverConnectToCloud`, per-target `cache`/`inputs`/`outputs`, `namedInputs`) and (b) includes the `nx watch --all --initialRun` fix needed later.
 
 **No-cloud everywhere:** `neverConnectToCloud: true` blocks _connecting/setup_ only — per Nx docs it does **not** disable cloud usage at command time. The runtime guard is `NX_NO_CLOUD=true` (or `--no-cloud`), so it is applied in **both** places: on the local `lerna:prepare` entrypoint (via `cross-env`, see [MonoTool-AD-4](#monotool-ad-4--one-inlined-prepare-command-no-wrapper-script--accepted)) and in every CI job that runs Nx ([MonoTool-AD-8](#monotool-ad-8--nxcache-shared-on-ci-not-on-publish--accepted)).
 
@@ -94,7 +94,7 @@ The only prepare entrypoint stays **`yarn lerna:prepare`**. Its inline body gain
 
 **Why:** `lerna run prepare` is already a single inlined line and already routes through Nx; with [MonoTool-AD-1](#monotool-ad-1--nx-local-cache-via-the-lerna-runner-no-turborepo-no-nx-cloud--accepted) + [MonoTool-AD-3](#monotool-ad-3--build-order-via-devdependencies-not-manual-phase-scripts--accepted) it becomes cached and correctly ordered with zero new surface and zero churn to the many OKF/agent docs that reference `yarn lerna:prepare`. The `NX_NO_CLOUD=true` prefix is the runtime no-cloud guard ([MonoTool-AD-1](#monotool-ad-1--nx-local-cache-via-the-lerna-runner-no-turborepo-no-nx-cloud--accepted)). Agents keep a single canonical command; scoped prepare is removed from docs.
 
-**Ordering fallback:** the clean-tree ordering relies on `lerna run prepare` honoring the graph. Lerna's own topological `--sort` on the [MonoTool-AD-3](#monotool-ad-3--build-order-via-devdependencies-not-manual-phase-scripts--accepted) devDep edges should order `app` first regardless of Nx; the `nx.json` `dependsOn: ["^prepare"]` additionally drives the cache graph. If `lerna run` is ever found **not** to expand `^prepare`, the drop-in remedy is to make the inline body `cross-env NX_NO_CLOUD=true nx run-many -t prepare` (same entrypoint name). MT1 acceptance explicitly tests repeatable clean-tree ordering to catch this.
+**Ordering fallback:** the clean-tree ordering relies on `lerna run prepare` honoring the graph. Lerna's own topological `--sort` on the [MonoTool-AD-3](#monotool-ad-3--build-order-via-devdependencies-not-manual-phase-scripts--accepted) devDep edges should order `app` first regardless of Nx; the `nx.json` `dependsOn: ["^prepare"]` additionally drives the cache graph. If `lerna run` is ever found **not** to expand `^prepare`, the drop-in remedy is to make the inline body `cross-env NX_NO_CLOUD=true nx run-many -t prepare` (same entrypoint name). Check repeatable clean-tree ordering whenever the prepare graph changes to catch this.
 
 **Rejected:** A `scripts/rnfb-prepare.sh` wrapper — adds surface/churn for no gain over the existing inlined line.
 
@@ -159,11 +159,11 @@ CI PR/main jobs may restore/save `.nx/cache` via `actions/cache` (keyed on `yarn
 
 ## MonoTool-AD-9 — Dev watch rebuilds prepare; e2e TDD rerun is event-driven off Metro — **Deferred**
 
-**Deferred to a gap-analysis pre-phase** ([work-queue MT-WATCH](work-queue.md#mt-watch--dev-watch--e2e-rerun-gap-analysis-pre-phase--deferred)). No incremental dev-watch/hot-reload loop exists today; rather than lock a mechanism now, the direction below is recorded and the details are driven by a dedicated analysis phase that is **not on the critical path** for the cache/graph/declaration-map/lint work.
+**Deferred to a gap-analysis pre-phase.** No incremental dev-watch/hot-reload loop exists today; rather than lock a mechanism now, the direction below is recorded and the details are driven by a dedicated analysis phase that is **not on the critical path** for the cache/graph/declaration-map/lint work.
 
 **Direction:** provide a root **`dev:watch`** that uses `nx watch` to rebuild `dist/**` on `lib/**` change. For the e2e TDD loop, drive test rerun from a **Metro bundle-ready event** (HMR `update-done` / `onBundleBuilt`), not a fixed `sleep`. Because RNFB owns the Jet test runner and its HTTP control plane (port 8091), add a control action to re-run the loaded suite on that signal.
 
-**Bundling premise:** per [running e2e § Rules #3](../testing/running-e2e.md#rules) (canonical owner). The `lib → dist → Metro → rerun` chain is therefore a valid inner loop for iOS/Android/macOS **debug**.
+**Bundling premise:** per [running e2e § Rules #3](../testing/e2e/rules.md#rules) (canonical owner). The `lib → dist → Metro → rerun` chain is therefore a valid inner loop for iOS/Android/macOS **debug**.
 
 **Why (direction):** `nx watch` runs its callback sequentially after each rebuild, but that point is upstream of Metro re-bundling. The real "bundle is live in the app" signal is Metro's HMR `update-done` message (client-observable) or `onBundleBuilt` (server callback). Keying the rerun on that event makes the loop deterministic and `sleep`-free, and the **same** Metro-ready signal is the correct driver for a future Appium-based e2e rerun.
 
@@ -218,7 +218,7 @@ Disable Nx caching for any workspace `prepare` target whose script is `patch-pac
 
 Root `"prepare": "patch-package"` runs only via Yarn lifecycle (`postinstallDev` → `yarn prepare`), **not** through `lerna run` / Nx, so it needs no Nx override.
 
-**Why:** `patch-package` mutates `node_modules` after install/relink. [MonoTool-AD-11](#monotool-ad-11--scope-prepare-cache-inputs-with-a-jssource-namedinput--accepted) correctly scopes bob `prepare` inputs to `jsSource`, but the e2e apps have **no** `lib/**`, so their prepare input hash is effectively stable. Yarn then re-links unpatched packages, Nx reports a prepare **cache hit**, and `patch-package` never re-runs. On **macOS 0.78** that left `fmt.podspec` at **11.0.2** despite green root `yarn`. Mobile **0.86.2** ships fmt **12.1.0** upstream, but `tests/` still needs the same no-cache rule for its remaining patches. That breaks the agent [install / patch / fmt gate](../testing/agent-command-policy.md#install-patch-fmt-gate-blocking) when macOS patches are skipped.
+**Why:** `patch-package` mutates `node_modules` after install/relink. [MonoTool-AD-11](#monotool-ad-11--scope-prepare-cache-inputs-with-a-jssource-namedinput--accepted) correctly scopes bob `prepare` inputs to `jsSource`, but the e2e apps have **no** `lib/**`, so their prepare input hash is effectively stable. Yarn then re-links unpatched packages, Nx reports a prepare **cache hit**, and `patch-package` never re-runs. On **macOS 0.78** that left `fmt.podspec` at **11.0.2** despite green root `yarn`. Mobile **0.86.2** ships fmt **12.1.0** upstream, but `tests/` still needs the same no-cache rule for its remaining patches. That breaks the agent [install / patch / fmt gate](../testing/commands/native-build-gate.md#install-patch-fmt-gate-blocking) when macOS patches are skipped.
 
 This aligns with AD-11's spirit: **inputs must match what prepare consumes**. For bob packages that is JS source → cache. For `patch-package`, the meaningful "input" is the freshly linked `node_modules` tree (not hashable as a stable cache key) → **do not cache**.
 
@@ -238,7 +238,6 @@ Detail: [prepare-and-cache § patch-package prepare](prepare-and-cache.md#patch-
 | ---------------------------------------------- | -------------------------------------------------------------------- |
 | Design detail (cache, graph, watch, benchmark) | [prepare-and-cache.md](prepare-and-cache.md)                         |
 | Maintainer publish procedure                   | [maintainer-publish.md](maintainer-publish.md)                       |
-| Ephemeral rollout state                        | [work-queue.md](work-queue.md)                                       |
 | Agent shell commands                           | [agent command policy](../testing/agent-command-policy.md)           |
 | Change loop / gates                            | [change authoring workflow](../testing/change-authoring-workflow.md) |
 | Doc/commit policy                              | [documentation policy](../documentation-policy.md)                   |

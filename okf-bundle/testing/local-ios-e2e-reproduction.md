@@ -37,12 +37,12 @@ Until then, treat existing golden/warmed VMs built from **Xcode 26.5** / **`maco
 
 ## iOS 26.5 is not a proof path for this ratchet
 
-An **iOS 26.5** simulator runtime (or Tart images seeded with **Xcode 26.5**) may still be useful for **runtime-differential** debugging — for example Metro `localhost` vs `127.0.0.1` behaviour noted in [iOS CI workflows § issue 5](../ci-workflows/ios.md#5-metro-unresponsive-at-launch--waitforactive-hang-active-app).
+An **iOS 26.5** simulator runtime (or Tart images seeded with **Xcode 26.5**) may still be useful for **runtime-differential** debugging — for example Metro `localhost` vs `127.0.0.1` behaviour noted in [iOS CI workflows § issue 5](../ci-workflows/ios/orchestration-launch.md#5-metro-unresponsive-at-launch--waitforactive-hang-active-app).
 
 It does **not** satisfy:
 
 - CI **`configure-apple-ci.sh`** gates (stable **Xcode major 27**, default **iOS 27.0** runtime when required).
-- **`yarn test-expo:ios:launch-smoke`** / **`yarn test-rn-bare:ios:launch-smoke`** UIScene gates on the pinned **iOS 27** runtime ([agent command policy](agent-command-policy.md); [validation checklist § bare](validation-checklist.md#rn-cli-prebuilt-rncore-ios-compile-not-e2e)).
+- **`yarn test-expo:ios:launch-smoke`** / **`yarn test-rn-bare:ios:launch-smoke`** UIScene gates on the pinned **iOS 27** runtime ([agent command policy](agent-command-policy.md); [validation checklist § bare](validation/fixtures-and-e2e.md#rn-cli-prebuilt-rncore-ios-compile-not-e2e)).
 
 Do not cite “green on iOS 26.5” as closure for Xcode 27 / iOS 27 / UIScene work.
 
@@ -61,4 +61,4 @@ Manifest pins: `scripts/tart/manifests/golden-expected.json` (expected) vs `gold
 ## Related
 
 - [E2e parallel design § Tart layers](e2e-parallel-design.md#rnfb-mellifera-tart-layers) — Tart is not the RNFB e2e product
-- [Running e2e § Apple host toolchain](running-e2e.md#apple-host-toolchain-local) — local Xcode 27 + Device Hub expectations
+- [Running e2e § Apple host toolchain](e2e/prerequisites.md#apple-host-toolchain-local) — local Xcode 27 + Device Hub expectations

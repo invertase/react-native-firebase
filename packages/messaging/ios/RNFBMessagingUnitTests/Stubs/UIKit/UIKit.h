@@ -49,6 +49,10 @@ static NSString *const UIApplicationDidFinishLaunchingNotification =
     @"UIApplicationDidFinishLaunchingNotification";
 static NSString *const UIApplicationWillEnterForegroundNotification =
     @"UIApplicationWillEnterForegroundNotification";
+static NSString *const UIApplicationDidBecomeActiveNotification =
+    @"UIApplicationDidBecomeActiveNotification";
+static NSString *const UISceneWillEnterForegroundNotification =
+    @"UISceneWillEnterForegroundNotification";
 
 @interface UIView : NSObject
 @end

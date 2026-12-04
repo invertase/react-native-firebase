@@ -10,7 +10,7 @@ timestamp: 2026-08-26T00:00:00Z
 
 ## macOS e2e (`tests_e2e_other.yml`)
 
-Local macOS e2e: [running e2e § Rules](../testing/running-e2e.md#rules) only. CI pipeline below mirrors `tests_e2e_other.yml` (uses `-ci` packager variants).
+Local macOS e2e: [running e2e § Rules](../testing/e2e/rules.md#rules) only. CI pipeline below mirrors `tests_e2e_other.yml` (uses `-ci` packager variants).
 
 **Dual-app pins:** CI macOS stays on **`tests-macos/`** RN **0.78.3** + `react-native-macos@0.78.6`. Mobile Detox (`tests/`) is on RN **0.86.2** and owns codegen. See [test app dependency pins](../testing/test-app-dependency-pins.md).
 
@@ -64,7 +64,7 @@ URL: http://localhost:8081/index.bundle?platform=macos&...&inlineSourceMap=false
 
 1. **Startup race** — app opened before Metro finished bundle; native HTTP got truncated response (`-1017`), JS never loaded.
 2. **Prefetch URL mismatch** — warmed URL differed from app request, causing cache miss and second bundle build.
-3. **`localhost` vs `127.0.0.1`** — same class as [iOS AppDelegate](ios.md#operational-notes); macOS may use `::1` while Metro streams.
+3. **`localhost` vs `127.0.0.1`** — same class as [iOS AppDelegate](ios/release-and-tooling.md#operational-notes); macOS may use `::1` while Metro streams.
 
 **Mitigations in this repo**
 

@@ -165,7 +165,7 @@ Each platform has a **live** execute-time lowering path and a dormant sibling.
 
 From `tests:<platform>:test-cover` + post-processing; refresh with `bash scripts/map-pipeline-coverage-gaps.sh <label>`:
 
-Use e2e coverage to distinguish live paths from dormant lowering code; current numbers/deltas live in [work queue](pipeline-coverage-work-queue.md#current-snapshot).
+Use e2e coverage to distinguish live paths from dormant lowering code; current numbers are ephemeral and not kept here.
 
 ### Native coverage gap map
 
@@ -175,18 +175,18 @@ Live-path holes concentrate in **expression lowering** and **stage coercion**, n
 - **iOS:** stage coercion, operand modes, map passthrough success paths.
 - **TS:** runtime/validation branches reachable by direct Jest or e2e tamper tests.
 
-Quantified tables/priorities: [work queue](pipeline-coverage-work-queue.md). Script: `bash scripts/map-pipeline-coverage-gaps.sh <label>`.
+Script: `bash scripts/map-pipeline-coverage-gaps.sh <label>`.
 
 ### Native coverage — live-path gap inventory
 
-Durable inventory of where live-path holes concentrate (live status and quantified baselines belong in the [work queue](pipeline-coverage-work-queue.md), not here):
+Durable inventory of where live-path holes concentrate (live status and quantified baselines are ephemeral and not kept here):
 
 1. **E2e per live-but-untested operator/stage** in `coerceExpressionTree` (iOS) and live Android lowering, plus remaining executor error branches.
 2. **Android parsed-aggregate tail** — partially live (`coerceAliasedAggregate` from Executor); target with e2e, not deletion.
 
-Completion standard: [coverage expectations](/testing/coverage-design.md#coverage-expectations-policy) — touched sources reach 100% or an evidence-backed intractable limit; no cost/convenience deferral.
+Completion standard: [coverage expectations](/testing/code-coverage/policy.md#coverage-expectations-policy) — touched sources reach 100% or an evidence-backed intractable limit; no cost/convenience deferral.
 
-**Compare-types exports:** tracked separately from coverage expansion ([work queue](pipeline-coverage-work-queue.md)).
+**Compare-types exports:** tracked separately from coverage expansion, by `yarn compare:types` and its [justification bar](../../../.github/scripts/compare-types/README.md#justification-bar).
 
 # Integer / boolean coercion (iOS bridge)
 
@@ -217,7 +217,6 @@ Cross-platform behavior is co-equal with coverage. Differences must be documente
 |-------|----------|
 | Parity policy, drift registry | [Pipeline platform parity](pipeline-platform-parity.md) |
 | SDK unsupported-function audit (repeatable) | [Pipeline SDK support audit](pipeline-sdk-support-audit.md) |
-| Coverage + parity work queue | [pipeline-coverage-work-queue.md](pipeline-coverage-work-queue.md) |
 
 # iOS platform gaps (SDK / API)
 
@@ -225,4 +224,4 @@ Native bridge lowering gaps and SDK-only limitations are tracked in [Pipeline pl
 
 # Measuring native coverage
 
-[Running e2e tests](/testing/running-e2e.md); compare-types snapshots: [Pipeline implementation workflow](pipeline-implementation-workflow.md), [Coverage design](/testing/coverage-design.md#coverage-as-completion-signal).
+[Running e2e tests](/testing/running-e2e.md); compare-types snapshots: [Pipeline implementation workflow](pipeline-implementation-workflow.md), [Coverage design](/testing/code-coverage/policy.md#coverage-as-completion-signal).

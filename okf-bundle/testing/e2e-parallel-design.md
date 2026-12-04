@@ -8,7 +8,7 @@ timestamp: 2026-08-20T00:00:00Z
 
 # E2e parallel execution and host coordination
 
-Architecture and lifecycle for running Android, iOS, and macOS e2e in parallel (within a worktree and across worktrees). **Commands** live in [running e2e](running-e2e.md) ([slot lifecycle](running-e2e.md#slot-lifecycle), [parallel topology](running-e2e.md#parallel-e2e-topology), [infrastructure change bar](running-e2e.md#e2e-infrastructure-change-bar)); this doc explains *why* resources collide, how parameterization isolates them, and how Mellifera / Tart relate.
+Architecture and lifecycle for running Android, iOS, and macOS e2e in parallel (within a worktree and across worktrees). **Commands** live in [running e2e](running-e2e.md) ([slot lifecycle](e2e/environment.md#slot-lifecycle), [parallel topology](e2e/environment.md#parallel-e2e-topology), [infrastructure change bar](e2e/rules.md#e2e-infrastructure-change-bar)); this doc explains *why* resources collide, how parameterization isolates them, and how Mellifera / Tart relate.
 
 **Policy:** [OKF documentation and commit policy](../documentation-policy.md) — public vs ephemeral vs private; [Efficiency](../documentation-policy.md#efficiency). **Coverage:** [coverage design](coverage-design.md).
 
@@ -28,10 +28,10 @@ After the `tests-macos/` split, **iOS/Android** Metro (`yarn tests:packager:*`, 
 | **Firebase emulator suite** | auth / database / firestore / functions / storage / hub / logging | `:9099` / `:9000` / `:8080` / `:5001` / `:9199` / `:4400` / `:4500` |
 | **Emulator aux ports** | Firestore websocket, Eventarc, Cloud Tasks (Firebase Tools still binds these) | `:9150` / `:9299` / `:9499` (collide if two suites share a host) |
 | **Android** | AVD + adb serial | Serial: `TestingAVD` / `emulator-5554` (yarn tests:* pin `RNFB_ANDROID_CONSOLE_PORT=5554`). Slotted: `TestingAVD-{n}` (incl. `-0`) + console `5556+2n` (`emulator-5556/5558/5560`, …). Detox must not pick FreePortFinder **10000–20000**; check/release treat those leftover serials as BUSY / kill |
-| **iOS** | Simulator device name | Serial: `iPhone 17` (stock Detox). Slotted: exact `RN E2E iOS slot-{n}` base; patched Detox reuses it or fails when registry-taken ([running e2e § iOS slot simulators](running-e2e.md#ios-slot-simulators); [slot index](running-e2e.md#e2e-slot-index)) |
+| **iOS** | Simulator device name | Serial: `iPhone 17` (stock Detox). Slotted: exact `RN E2E iOS slot-{n}` base; patched Detox reuses it or fails when registry-taken ([running e2e § iOS slot simulators](e2e/slot-devices.md#ios-slot-simulators); [slot index](e2e/environment.md#e2e-slot-index)) |
 | **macOS** | Process / `PRODUCT_NAME` (+ derived bundle id) | `io.invertase.testing` |
-| **Coverage paths** | NYC / coverage — `tests/` (iOS/Android) and `tests-macos/` (macOS); see [coverage design § e2e TS](coverage-design.md#e2e-typescript-coverage-jet--nyc) | Fixed per worktree (same-platform parallel overwrites) |
-| **CocoaPods CDN cache** | Trunk spec CDN under `~/.cocoapods` | **Not** parameterized. Overlapping `yarn tests:ios:pod:install` can miss trunk specs (`SocketRocket (~> 0.7.1)`) while siblings succeed. Serialize Apple `pod:install` before overlapping `:build`/`:test-cover` ([running e2e § slot lifecycle](running-e2e.md#slot-lifecycle)). `:build` does not run pod install. |
+| **Coverage paths** | NYC / coverage — `tests/` (iOS/Android) and `tests-macos/` (macOS); see [coverage design § e2e TS](code-coverage/pipelines.md#e2e-typescript-coverage-jet--nyc) | Fixed per worktree (same-platform parallel overwrites) |
+| **CocoaPods CDN cache** | Trunk spec CDN under `~/.cocoapods` | **Not** parameterized. Overlapping `yarn tests:ios:pod:install` can miss trunk specs (`SocketRocket (~> 0.7.1)`) while siblings succeed. Serialize Apple `pod:install` before overlapping `:build`/`:test-cover` ([running e2e § slot lifecycle](e2e/environment.md#slot-lifecycle)). `:build` does not run pod install. |
 
 One worktree also has **one** `tests-macos/macos/build` (and iOS/Android build product tree) — not safe for two same-platform `:test-cover`s in that tree.
 
@@ -42,7 +42,7 @@ One worktree also has **one** `tests-macos/macos/build` (and iOS/Android build p
 - **Shared emulator DB** — Firestore `wipe()` and auth/storage state are global per emulator process.
 - **One derived-data / build tree per worktree** — two same-platform runs race native products and coverage files.
 - **One CocoaPods CDN cache per host** — overlapping Apple `pod:install` races trunk spec downloads; serialize `yarn tests:ios:pod:install` / `yarn tests:macos:pod:install` across worktrees. Do not disable Swift explicit modules to paper over that.
-- **OKF serial default** still assumes the table above ([running e2e § Rules #6](running-e2e.md#rules)): correct for gate closure, slow for iteration (~15m macOS + ~45–60m iOS + ~45–60m Android wall-clock if run one after another).
+- **OKF serial default** still assumes the table above ([running e2e § Rules #6](e2e/rules.md#rules)): correct for gate closure, slow for iteration (~15m macOS + ~45–60m iOS + ~45–60m Android wall-clock if run one after another).
 
 ### 3. How parameterization fixes it
 
@@ -52,7 +52,7 @@ One worktree also has **one** `tests-macos/macos/build` (and iOS/Android build p
 - **Worktree topology:** at most **`1× android ∥ 1× ios ∥ 1× macos`** per worktree (same slot index, three port blocks). Same-platform scale-out = more worktrees (`macos-slot-N` + `io.invertase.testing.sN`, not a host-global `macos-global` lock).
 - **macOS build:** `yarn tests:macos:build` uses `RNFB_MACOS_PRODUCT_NAME_SUFFIX` in the pbxproj — never pass global `PRODUCT_NAME=` on the `xcodebuild` CLI.
 
-Commands for clear → start → build → test → free: [running e2e § slot lifecycle](running-e2e.md#slot-lifecycle).
+Commands for clear → start → build → test → free: [running e2e § slot lifecycle](e2e/environment.md#slot-lifecycle).
 
 ## Goals
 
@@ -67,11 +67,11 @@ Commands for clear → start → build → test → free: [running e2e § slot l
 
 | Capability | Status | Canonical |
 |------------|--------|-----------|
-| Per-platform prefixed ports + full carry-in | **Shipped** | [running e2e § configurable env](running-e2e.md#configurable-e2e-environment) |
-| Worktree topology (`1× android ∥ 1× ios ∥ 1× macos` per tree) | **Shipped** | [parallel topology](running-e2e.md#parallel-e2e-topology) |
-| Slot env + serial `yarn tests:*` | **Shipped** — `export-slot-env` then the same commands as [running e2e § Rules](running-e2e.md#rules) | [slot lifecycle](running-e2e.md#slot-lifecycle) |
-| Concurrent macOS via `PRODUCT_NAME` | **Shipped** (e.g. `io.invertase.testing.s0`…`sN`) | [macOS process identity](running-e2e.md#macos-process-identity-concurrency) |
-| Host check/release (`yarn tests:e2e:check` / `release`) | **Shipped** — serial default; slot via env; release frees only what the run recorded and fails fast on other owners; `--all-slots` is a manual machine wipe; Mellifera maps reservations to `RNFB_*` then calls these yarn targets (no JSON feed) | [host-clear probes](running-e2e.md#host-clear-probes), [run record](running-e2e.md#run-record) |
+| Per-platform prefixed ports + full carry-in | **Shipped** | [running e2e § configurable env](e2e/environment.md#configurable-e2e-environment) |
+| Worktree topology (`1× android ∥ 1× ios ∥ 1× macos` per tree) | **Shipped** | [parallel topology](e2e/environment.md#parallel-e2e-topology) |
+| Slot env + serial `yarn tests:*` | **Shipped** — `export-slot-env` then the same commands as [running e2e § Rules](e2e/rules.md#rules) | [slot lifecycle](e2e/environment.md#slot-lifecycle) |
+| Concurrent macOS via `PRODUCT_NAME` | **Shipped** (e.g. `io.invertase.testing.s0`…`sN`) | [macOS process identity](e2e/slot-devices.md#macos-process-identity-concurrency) |
+| Host check/release (`yarn tests:e2e:check` / `release`) | **Shipped** — serial default; slot via env; release frees only what the run recorded and fails fast on other owners; `--all-slots` is a manual machine wipe; Mellifera maps reservations to `RNFB_*` then calls these yarn targets (no JSON feed) | [host-clear probes](e2e/preflight-host-clear.md#host-clear-probes), [run record](e2e/preflight-host-clear.md#run-record) |
 | Coordinator / lease queue (Mellifera) | **WIP** — co-developed out-of-tree (not part of the contention PR) | Optional local `mellifera/` when present — consumes RNFB slots; does not own the runbook ([§ layers](#rnfb-mellifera-tart-layers)) |
 
 <a id="rnfb-mellifera-tart-layers"></a>
@@ -97,12 +97,12 @@ Commands for clear → start → build → test → free: [running e2e § slot l
 
 1. **Per worktree:** max **1 Android + 1 iOS + 1 macOS** e2e run at a time.
 2. **Per host:** same-platform parallel needs **one worktree per instance**. macOS isolation key is **`PRODUCT_NAME` / process name** (`RNFB_MACOS_PRODUCT_NAME`), not a single global lock.
-3. **Firebase emulators:** parallel platform runs **must not share one emulator process** — Firestore `wipe()` and auth/storage state are global per emulator instance ([`packages/firestore/e2e/helpers.js`](../../packages/firestore/e2e/helpers.js)). Full aux-port isolation (websocket / eventarc / tasks) required — see [running e2e](running-e2e.md#configurable-e2e-environment).
+3. **Firebase emulators:** parallel platform runs **must not share one emulator process** — Firestore `wipe()` and auth/storage state are global per emulator instance ([`packages/firestore/e2e/helpers.js`](../../packages/firestore/e2e/helpers.js)). Full aux-port isolation (websocket / eventarc / tasks) required — see [running e2e](e2e/environment.md#configurable-e2e-environment).
 4. **Backward compatibility:** unset slotted env preserves serial defaults (ports `:8081` / `:8090` / …, process `io.invertase.testing`).
-5. **Local slotted e2e is the serial runbook plus slot env.** Same commands as [running e2e § Rules](running-e2e.md#rules). The **only** required difference is selecting the slot’s ports + device identities (`yarn tests:e2e:export-slot-env` / `RNFB_*`). No second workflow (no rsync, no cloning trees, no host flock, no Metro-after-build). A 3×3 wave is **9 overlapping cells** (android + ios + macos `:test-cover`, qemu included). Do not serialize Android. Tolerate CI-like latency with higher Detox/launch timeouts rather than shrinking concurrency ([running e2e § slot lifecycle](running-e2e.md#slot-lifecycle)).
+5. **Local slotted e2e is the serial runbook plus slot env.** Same commands as [running e2e § Rules](e2e/rules.md#rules). The **only** required difference is selecting the slot’s ports + device identities (`yarn tests:e2e:export-slot-env` / `RNFB_*`). No second workflow (no rsync, no cloning trees, no host flock, no Metro-after-build). A 3×3 wave is **9 overlapping cells** (android + ios + macos `:test-cover`, qemu included). Do not serialize Android. Tolerate CI-like latency with higher Detox/launch timeouts rather than shrinking concurrency ([running e2e § slot lifecycle](e2e/environment.md#slot-lifecycle)).
 6. **Each concurrent instance is a normal git checkout / git worktree.** Populate it with `git worktree add` (or clone) + `yarn` in **that** tree. Mutagen/rsync is **remote worker snapshot only** (laptop → worker) — **not** local same-Mac slot trees.
 7. **Watchman:** packager start **conditionally** `watch-del`s **this Metro project root** (skips when a sibling Metro/react-native process already owns that cwd — so android∥ios dual `tests/` packagers on distinct ports stay alive; `RNFB_METRO_FORCE_WATCHMAN_RESET=1` forces del) and always `watch-project`s an **allowlist** of trees Metro would reload. Never `watch-del` the repo root. Not a blocklist over a whole-monorepo watch. Tolerance lives in packager `/status` wait, not a parallel-only recipe.
-8. **Apple `:build` stays representative.** iOS → `tests/ios/build`; macOS → `tests-macos/macos/build`. Do not set `SWIFT_ENABLE_EXPLICIT_MODULES=NO` (or similar) for e2e. If PCM races return, isolate the **actual** shared module-cache directory with [negative + positive tests](running-e2e.md#e2e-infrastructure-change-bar).
+8. **Apple `:build` stays representative.** iOS → `tests/ios/build`; macOS → `tests-macos/macos/build`. Do not set `SWIFT_ENABLE_EXPLICIT_MODULES=NO` (or similar) for e2e. If PCM races return, isolate the **actual** shared module-cache directory with [negative + positive tests](e2e/rules.md#e2e-infrastructure-change-bar).
 
 ## Resource inventory (detail)
 
@@ -110,7 +110,7 @@ Serial defaults and conflict modes are summarized in [§ How parallel e2e works]
 
 ### Slot lifecycle
 
-The numbered recipe lives in [running e2e § slot lifecycle](running-e2e.md#slot-lifecycle). Do not duplicate those commands here. Order is the serial runbook (packager → emulator → pod → build → test-cover) after slot env is set. A cell helper, if kept, only chooses env vars then calls those commands.
+The numbered recipe lives in [running e2e § slot lifecycle](e2e/environment.md#slot-lifecycle). Do not duplicate those commands here. Order is the serial runbook (packager → emulator → pod → build → test-cover) after slot env is set. A cell helper, if kept, only chooses env vars then calls those commands.
 
 ## Resource model
 
@@ -130,7 +130,7 @@ The numbered recipe lives in [running e2e § slot lifecycle](running-e2e.md#slot
 └─────────────────────────────────────────────────────────────┘
 ```
 
-Same-platform scale-out: **N worktrees × slot 0..N-1** (e.g. `3× android + 3× ios + 3× macos`). Slot index, effective max (**min(configured, hard 7)**), setup count **1..8**, and `eval`/check/release fail-before-action: [running e2e § slot index](running-e2e.md#e2e-slot-index).
+Same-platform scale-out: **N worktrees × slot 0..N-1** (e.g. `3× android + 3× ios + 3× macos`). Slot index, effective max (**min(configured, hard 7)**), setup count **1..8**, and `eval`/check/release fail-before-action: [running e2e § slot index](e2e/environment.md#e2e-slot-index).
 
 ### Metro per worktree and per slot
 
@@ -141,7 +141,7 @@ After the `tests-macos/` split, **iOS/Android** Metro lives in `tests/` and **ma
 | Mode | Metro | When |
 |------|-------|------|
 | **Serial default** | One Metro on `:8081` **per packager root** — mobile (`tests/`) **or** macOS (`tests-macos/`), not both at once | Unslotted local iteration |
-| **Proven slotted** | **Distinct Metro listen port per platform×slot** (`RNFB_{PLATFORM}_METRO_PORT`, process-local `RCT_METRO_PORT`). A full slot that runs android/ios **and** macos starts **three** Metros: two `yarn tests:packager:jet` on `tests/` (android + ios ports) plus `yarn tests:macos:packager:jet` on `tests-macos/`. Dual `tests/` is safe because packager **skips** `watch-del` when a sibling owns that root ([running e2e § packager](running-e2e.md#packager-reset-cache-eaddrinuse)) | Parallel waves / multi-worktree — avoids babel/cache contention and matches `export-slot-env` |
+| **Proven slotted** | **Distinct Metro listen port per platform×slot** (`RNFB_{PLATFORM}_METRO_PORT`, process-local `RCT_METRO_PORT`). A full slot that runs android/ios **and** macos starts **three** Metros: two `yarn tests:packager:jet` on `tests/` (android + ios ports) plus `yarn tests:macos:packager:jet` on `tests-macos/`. Dual `tests/` is safe because packager **skips** `watch-del` when a sibling owns that root ([running e2e § packager](e2e/recovery.md#packager-reset-cache-eaddrinuse)) | Parallel waves / multi-worktree — avoids babel/cache contention and matches `export-slot-env` |
 
 Cross-worktree: two worktrees **must not** share one Metro (different `packages/**` / harness).
 
@@ -154,9 +154,9 @@ Cross-worktree: two worktrees **must not** share one Metro (different `packages/
 | **Devices / macOS process** | One AVD, one sim UDID, one `PRODUCT_NAME` per concurrent instance |
 | **Jet control HTTP** | Paired 1:1 with each Jet instance |
 
-**Port formula (proven):** `BASE = 12000 + slot×1000`; android offset `0`, ios `+100`, macos `+200`; within a platform block firestore…logging = `BLK+0..6`, metro `+7`, jet `+10`, jet-control `+11`. Emulator aux: firestore websocket / eventarc / tasks = `FS+8/+9/+12` via `yarn tests:emulator:start`. Slot 0 Metro listen: android **12007**, ios **12107**, macos **12207**. Commands: [running e2e § slot lifecycle](running-e2e.md#slot-lifecycle).
+**Port formula (proven):** `BASE = 12000 + slot×1000`; android offset `0`, ios `+100`, macos `+200`; within a platform block firestore…logging = `BLK+0..6`, metro `+7`, jet `+10`, jet-control `+11`. Emulator aux: firestore websocket / eventarc / tasks = `FS+8/+9/+12` via `yarn tests:emulator:start`. Slot 0 Metro listen: android **12007**, ios **12107**, macos **12207**. Commands: [running e2e § slot lifecycle](e2e/environment.md#slot-lifecycle).
 
-**Babel carry-in:** every Metro/Jest process for a slot must receive the **full** `RNFB_{ANDROID,IOS,MACOS}_*` set — port selection uses `Platform.*` / Detox, not `RNFB_E2E_PLATFORM` ([running e2e](running-e2e.md#configurable-e2e-environment)).
+**Babel carry-in:** every Metro/Jest process for a slot must receive the **full** `RNFB_{ANDROID,IOS,MACOS}_*` set — port selection uses `Platform.*` / Detox, not `RNFB_E2E_PLATFORM` ([running e2e](e2e/environment.md#configurable-e2e-environment)).
 
 ### Platform bundle (per host slot)
 
@@ -171,7 +171,7 @@ Each **android-slot** / **ios-slot** / **macos-slot** is a fixed **port block** 
 | iOS | `iPhone 17` | exact `.detoxrc` base `RN E2E iOS slot-{n}` (incl. `slot-0`); occupied bases fail allocation; Detox `ios.sim.debug.slot{n}` |
 | macOS | `io.invertase.testing` | **`io.invertase.testing.s{n}`** via `RNFB_MACOS_PRODUCT_NAME` |
 
-**macOS (proven):** no `macos-global` lock. Concurrent macOS = distinct `PRODUCT_NAME` (+ derived bundle id for Metro `app=`). Build uses `RNFB_MACOS_PRODUCT_NAME_SUFFIX` in pbxproj — **never** pass global `PRODUCT_NAME=` on the `xcodebuild` CLI (renames Pods / breaks linking). Details: [running e2e § macOS process identity](running-e2e.md#macos-process-identity-concurrency).
+**macOS (proven):** no `macos-global` lock. Concurrent macOS = distinct `PRODUCT_NAME` (+ derived bundle id for Metro `app=`). Build uses `RNFB_MACOS_PRODUCT_NAME_SUFFIX` in pbxproj — **never** pass global `PRODUCT_NAME=` on the `xcodebuild` CLI (renames Pods / breaks linking). Details: [running e2e § macOS process identity](e2e/slot-devices.md#macos-process-identity-concurrency).
 
 ### Worktree-internal parallelism
 
@@ -191,11 +191,11 @@ eval "$(bash scripts/e2e/export-slot-env.sh <platform> n)"   # then canonical ya
 
 ### Teardown (required)
 
-macOS `:test-cover` must not leave the test app running — a stale process on a shared Jet port breaks later Android runs ([running e2e § Android app reset](running-e2e.md#android-app-reset-blocking)).
+macOS `:test-cover` must not leave the test app running — a stale process on a shared Jet port breaks later Android runs ([running e2e § Android app reset](e2e/preflight-host-clear.md#android-app-reset-blocking)).
 
 [`tests-macos/.jetrc.js`](../../tests-macos/.jetrc.js) macOS target:
 
-- `before`: kill this run's own app pids, fail fast if a same-name app it did not start is still running, prefetch Metro bundle (`app=` = bundle id), spawn binary path from `RNFB_MACOS_PRODUCT_NAME`, and record the spawned pid ([run record](running-e2e.md#run-record)).
+- `before`: kill this run's own app pids, fail fast if a same-name app it did not start is still running, prefetch Metro bundle (`app=` = bundle id), spawn binary path from `RNFB_MACOS_PRODUCT_NAME`, and record the spawned pid ([run record](e2e/preflight-host-clear.md#run-record)).
 - `after` / exit handlers: SIGTERM then SIGKILL the pids this run spawned; never `killall` by name.
 - App stdio detached (`ignore`) so `| tee` pipes close when Jet exits.
 
@@ -403,10 +403,10 @@ Deliverables:
 |------|-------|
 | dflockd (or resleased) + coordinator | Docker-compose or brew-style one-liner for dev hosts |
 | `run-worktree-parallel.sh` | **Three Metros** when android+ios+macos are in the wave (two on `tests/` + one on `tests-macos/`), distinct listen port per platform×slot (+ Jet/emulators); sibling-safe Watchman skip-del; three `:test-cover` parallel |
-| Future coordinator client | Reserve → [slot lifecycle](running-e2e.md#slot-lifecycle) `yarn tests:*` → release (EXIT trap). Not a second e2e runbook. |
+| Future coordinator client | Reserve → [slot lifecycle](e2e/environment.md#slot-lifecycle) `yarn tests:*` → release (EXIT trap). Not a second e2e runbook. |
 | Pre-flight | Per-platform scoped probes |
 
-**Done when:** a coordinator client uses reserve/release around the [slot lifecycle](running-e2e.md#slot-lifecycle) Law; Android + iOS + macOS run concurrently on one worktree via HTTP API; `GET /v1/capacity` shows worker slots.
+**Done when:** a coordinator client uses reserve/release around the [slot lifecycle](e2e/environment.md#slot-lifecycle) Law; Android + iOS + macOS run concurrently on one worktree via HTTP API; `GET /v1/capacity` shows worker slots.
 
 ### Phase 2 — Multi-worktree + multi-slot hosts + sync
 
@@ -487,7 +487,7 @@ sequenceDiagram
   CO->>LS: release tokens
 ```
 
-Phase 1 without a coordinator: operators `eval "$(yarn tests:e2e:export-slot-env <platform> N)"` then run the same canonical `yarn tests:*` Law as serial ([running e2e § slot lifecycle](running-e2e.md#slot-lifecycle)).
+Phase 1 without a coordinator: operators `eval "$(yarn tests:e2e:export-slot-env <platform> N)"` then run the same canonical `yarn tests:*` Law as serial ([running e2e § slot lifecycle](e2e/environment.md#slot-lifecycle)).
 
 Phase 1 with coordinator uses `checkout_mode: local` and omits the sync branch.
 
@@ -522,16 +522,16 @@ See [§ Lease store](#lease-store-reuse-vs-build-scope) for the build-vs-reuse d
 
 ### Builds
 
-- **Cross-worktree Apple builds:** each tree uses its own `derivedDataPath` (`tests/ios/build` vs `tests-macos/macos/build`). Do **not** disable Swift explicit modules. If `.pcm` races return, prove the shared cache path and isolate **that** directory ([infrastructure change bar](running-e2e.md#e2e-infrastructure-change-bar)).
+- **Cross-worktree Apple builds:** each tree uses its own `derivedDataPath` (`tests/ios/build` vs `tests-macos/macos/build`). Do **not** disable Swift explicit modules. If `.pcm` races return, prove the shared cache path and isolate **that** directory ([infrastructure change bar](e2e/rules.md#e2e-infrastructure-change-bar)).
 - **Do not** run two overlapping multi-slot waves against the **same** worktrees — shared `ios/build` / `macos/build` is not multi-writer-safe.
-- **Android Gradle home:** concurrent slotted Android `:build` **shares** `~/.gradle`. Do **not** isolate `GRADLE_USER_HOME`. Historical path poisoning was **rsync**, not Gradle ([running e2e § Environment](running-e2e.md#environment)).
+- **Android Gradle home:** concurrent slotted Android `:build` **shares** `~/.gradle`. Do **not** isolate `GRADLE_USER_HOME`. Historical path poisoning was **rsync**, not Gradle ([running e2e § Environment](e2e/environment.md#environment)).
 
 ## Documentation and policy updates (by phase)
 
 | Phase | Docs |
 |-------|------|
 | 1 | [running e2e](running-e2e.md) slot lifecycle (Law); [agent command policy](agent-command-policy.md) allowlists `yarn tests:*` only |
-| 2 | This doc § coordinator CLI; [change authoring § host rule](change-authoring-workflow.md#host-rule) → per-slot |
+| 2 | This doc § coordinator CLI; [change authoring § host rule](authoring/implementation.md#host-rule) → per-slot |
 | 3 | `capacity.json` schema; operator guide for `host-status` |
 
 Work-queue rows for implementation are ephemeral — not duplicated here per [documentation policy](../documentation-policy.md).
@@ -545,13 +545,13 @@ Work-queue rows for implementation are ephemeral — not duplicated here per [do
 | Stale leases after agent crash | TTL + pid check + `cleanup-stale` |
 | Operator confusion (wrong PRODUCT_NAME / slot) | `host-status` shows leased `macos-slot-N` + product name; check names `owner=unrecorded` holders and a free slot; `--all-slots` recover is manual, at explicit user direction only |
 | Coverage merge complexity | Per-worktree artifacts; merge script optional for local dev |
-| Passing `PRODUCT_NAME=` on xcodebuild CLI | Forbidden — use suffix env only ([running e2e](running-e2e.md#macos-process-identity-concurrency)) |
+| Passing `PRODUCT_NAME=` on xcodebuild CLI | Forbidden — use suffix env only ([running e2e](e2e/slot-devices.md#macos-process-identity-concurrency)) |
 | Concurrent Apple `:build` PCM races | Isolate real module-cache dir if reproduced; never `SWIFT_ENABLE_EXPLICIT_MODULES=NO` |
 
 ## Open questions
 
 1. **AVD strategy:** **decided** — clone `TestingAVD-0`…`TestingAVD-N` for slotted runs; serial keeps `TestingAVD` (`create-android-avds.sh`).
-2. **iOS simulators:** **decided** — dedicated exact devices `RN E2E iOS slot-0`…`slot-7`, so a shared Mac can run other RN e2e stacks (Detox or Appium) against the same slots; serial keeps `iPhone 17` (`create-ios-simulators.sh`, create/reuse-only). Patched Detox reuses the exact base or fails on ownership conflict. Naming and host migration: [running e2e § iOS slot simulators](running-e2e.md#ios-slot-simulators).
+2. **iOS simulators:** **decided** — dedicated exact devices `RN E2E iOS slot-0`…`slot-7`, so a shared Mac can run other RN e2e stacks (Detox or Appium) against the same slots; serial keeps `iPhone 17` (`create-ios-simulators.sh`, create/reuse-only). Patched Detox reuses the exact base or fails on ownership conflict. Naming and host migration: [running e2e § iOS slot simulators](e2e/slot-devices.md#ios-slot-simulators).
 3. **Shared build artifacts:** single `tests/ios/build` / `tests-macos/macos/build` per worktree (serial build within tree) — confirmed OK; same-platform parallel ⇒ multiple worktrees.
 4. **Coordinator language:** Node (matches repo / mellifera) vs Go (matches dflockd) for the thin HTTP layer?
 5. **Tart:** a Mellifera-published slot **may** run inside a Tart VM; Tart is not the RNFB e2e product ([layers](#rnfb-mellifera-tart-layers)).
@@ -561,10 +561,10 @@ Work-queue rows for implementation are ephemeral — not duplicated here per [do
 
 ## Related docs
 
-* [Running e2e tests](running-e2e.md) — canonical commands, change bar, [slot lifecycle](running-e2e.md#slot-lifecycle), [slot index](running-e2e.md#e2e-slot-index)
+* [Running e2e tests](running-e2e.md) — canonical commands, change bar, [slot lifecycle](e2e/environment.md#slot-lifecycle), [slot index](e2e/environment.md#e2e-slot-index)
 * [Coverage design](coverage-design.md) — per-platform artifact policy
 * [Firebase testing project](firebase-testing-project.md) — emulator vs cloud
 * Mellifera coordinator — co-developed out-of-tree; see [§ RNFB e2e, Mellifera, and Tart](#rnfb-mellifera-tart-layers) (not shipped in the contention PR)
 * [scripts/tart/README.md](../../scripts/tart/README.md) — separate VM system
-* [Change authoring workflow § host rule](change-authoring-workflow.md#host-rule) — serial default; slotted exception via running-e2e
+* [Change authoring workflow § host rule](authoring/implementation.md#host-rule) — serial default; slotted exception via running-e2e
 * [Agent command policy](agent-command-policy.md) — allowlisted `yarn tests:*`
