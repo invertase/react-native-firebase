@@ -6,10 +6,18 @@ const path = require('path');
 const repoRoot = path.resolve(__dirname, '../../..');
 const failfastLib = path.join(repoRoot, 'scripts/e2e/lib/e2e-startup-failfast.sh');
 const startPackager = path.join(repoRoot, 'scripts/e2e/start-packager.sh');
-const runningE2e = fs.readFileSync(
+// running-e2e.md is an index; the rules it routes to live in okf-bundle/testing/e2e/*.md.
+const e2eDocsDir = path.join(repoRoot, 'okf-bundle/testing/e2e');
+const runningE2e = [
   path.join(repoRoot, 'okf-bundle/testing/running-e2e.md'),
-  'utf8',
-);
+  ...fs
+    .readdirSync(e2eDocsDir)
+    .filter(name => name.endsWith('.md'))
+    .sort()
+    .map(name => path.join(e2eDocsDir, name)),
+]
+  .map(file => fs.readFileSync(file, 'utf8'))
+  .join('\n');
 const failfastSrc = fs.readFileSync(failfastLib, 'utf8');
 const rootPkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
 
