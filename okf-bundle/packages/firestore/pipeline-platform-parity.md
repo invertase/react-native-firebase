@@ -18,7 +18,7 @@ Completion signals:
 | Outcome | Action |
 |---------|--------|
 | Same behavior on iOS, Android, macOS (JS SDK) | Required default — shared e2e assertions, no `Platform.*` branches unless macOS has no native bridge |
-| RNFB bridge gap (one platform lowers/coerces differently) | **Fix the bridge** — parity remediation ([work queue](pipeline-coverage-work-queue.md)) |
+| RNFB bridge gap (one platform lowers/coerces differently) | **Fix the bridge** — parity remediation |
 | Native SDK does not support the feature | Document here with SDK version/evidence; optional reduced e2e on that platform only |
 | macOS-only path (firebase-js-sdk, no RN bridge) | Document; use `Platform.other` skip when the test requires native-only wire shapes |
 
@@ -26,7 +26,7 @@ No permanent `Platform.android` / `Platform.ios` e2e workaround without registry
 
 # Drift registry
 
-**Status:** bridge gaps **P-005–P-012** remediated; operand-mode audit **P-034** closed. Live coordination: [work queue](pipeline-coverage-work-queue.md).
+**Status:** bridge gaps **P-005–P-012** remediated; operand-mode audit **P-034** closed.
 
 **Classification key:** `bridge` | `SDK` | `macOS-js` | `test-only` | `RNFB-JS`
 
@@ -110,7 +110,7 @@ For each **bridge** row:
 3. Run 3-platform e2e ([running-e2e.md](/testing/running-e2e.md)).
 4. Record closure in **Resolved** below.
 
-**Gate:** expand coverage only after bridge gaps + iOS guard verification close; see [work queue](pipeline-coverage-work-queue.md).
+**Gate:** expand coverage for a function only after its bridge gap is fixed and its iOS runtime guard is verified ([SDK audit § 6](pipeline-sdk-support-audit.md#6-runtime-verification-authoritative)).
 
 # Resolved
 

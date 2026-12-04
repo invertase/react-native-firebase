@@ -23,8 +23,8 @@ The workspace RN CLI prebuilt RNCore iOS **build** fixture (`test-rn-bare/`) is 
 ## Related repository files
 
 * [`packages/app/firebase_spm.rb`](../../../packages/app/firebase_spm.rb) — SPM activation, embed phase, `rnfirebase_add_spm_core_to_app_target`
-* [`packages/app/__tests__/`](../../../packages/app/__tests__/) — Ruby SPM unit tests
+* [`packages/app/__tests__/`](../../../packages/app/__tests__) — Ruby SPM unit tests
 * [`packages/app/plugin/src/ios/appDelegate.ts`](../../../packages/app/plugin/src/ios/appDelegate.ts) — Expo AppDelegate `FirebaseApp.configure()` injection
-* [`test-expo/`](../../../test-expo/) — workspace Expo example and documented-path iOS link closer (not Detox; closer is build-only)
-* [`test-rn-bare/`](../../../test-rn-bare/) — workspace RN CLI prebuilt RNCore iOS compile fixture (not Detox)
+* [`test-expo/`](../../../test-expo) — workspace Expo example and documented-path iOS link closer (not Detox; closer is build-only)
+* [`test-rn-bare/`](../../../test-rn-bare) — workspace RN CLI prebuilt RNCore iOS compile fixture (not Detox)
 * Consumer Expo linkage: [`docs/ios-spm.mdx`](../../../docs/ios-spm.mdx) (config plugins; no agent `expo prebuild` / `xcodebuild` steps)

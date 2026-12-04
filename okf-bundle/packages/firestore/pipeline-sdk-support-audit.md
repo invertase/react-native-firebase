@@ -10,7 +10,7 @@ timestamp: 2026-06-25T00:00:00Z
 
 RNFB pipeline parity depends on native bridge lowering matching pinned Firebase SDKs. This method compares RNFB exports, CHANGELOG evidence, bridge code, and runtime e2e execute probes.
 
-Related: [Platform parity](pipeline-platform-parity.md), [work queue](pipeline-coverage-work-queue.md) (live status).
+Related: [Platform parity](pipeline-platform-parity.md).
 
 **Policy:** [OKF documentation and commit policy](../../documentation-policy.md).
 
@@ -123,15 +123,15 @@ Per function:
 
 CHANGELOG + bridge audit is insufficient. Authority = RNFB execute on pinned SDK.
 
-Probe order/gates/live status: [work queue](pipeline-coverage-work-queue.md#j0--ios-runtime-guard-probes-do-first). Commands: [running-e2e.md](../../testing/running-e2e.md).
+Commands: [running-e2e.md](../../testing/running-e2e.md).
 
 **Per-function probe (iOS):**
 
 1. Branch from current main; **one function or batch at a time** when bridge work is scoped.
 2. Implement or fix native lowering; unify matching `Pipeline.e2e.js` assertions cross-platform.
-3. Close gates via the [change authoring primary loop](../../testing/change-authoring-workflow.md#primary-loop) (`documentation?` before frozen `independent-review`). Phase J e2e/harness: [work queue Phase J](pipeline-coverage-work-queue.md#phase-j-iteration-protocol-strict).
+3. Close gates via the [change authoring primary loop](../../testing/authoring/loop.md#primary-loop) (`documentation?` before frozen `independent-review`).
 4. Record outcome:
-   - **`independent-review` pass** → `sdk-supported-bridge-ok`; close parity row; `commit` after `review_gate` closed **with** [validation/coverage evidence](../../testing/validation-checklist.md#validation-evidence-package) recorded.
+   - **`independent-review` pass** → `sdk-supported-bridge-ok`; close parity row; `commit` after `review_gate` closed **with** [validation/coverage evidence](../../testing/validation/evidence-and-handoff.md#validation-evidence-package) recorded.
    - **`invalid-argument` / pipeline execute error** → capture exact message; classify `sdk-unsupported-confirmed` or `rnfb-bridge-gap` (compare native request in debug logs).
 
 Android already runs full pipelines; macOS uses JS SDK. Probes focus on **native iOS/Android** execute paths.
@@ -145,7 +145,6 @@ After probes update:
 | `RNFBFirestorePipelineNodeBuilder.swift` / Android NodeBuilder | New or fixed lowering |
 | `Pipeline.e2e.js` | Unified cross-platform assertions |
 | [pipeline-platform-parity.md](pipeline-platform-parity.md) | Bridge / SDK gap rows |
-| [pipeline-coverage-work-queue.md](pipeline-coverage-work-queue.md) | Live remediation tracker |
 
 Re-run on `@react-native-firebase/app` `sdkVersions` bump.
 
@@ -155,7 +154,7 @@ Re-run on `@react-native-firebase/app` `sdkVersions` bump.
 
 **Pins:** iOS Firestore **12.15.0**, Android BOM **34.15.0**.
 
-**Method:** steps 1–5 above; audit detail in [work queue](pipeline-coverage-work-queue.md).
+**Method:** steps 1–5 above.
 
 ## iOS CHANGELOG evidence (≤ 12.15.0)
 
@@ -172,8 +171,6 @@ Re-run on `@react-native-firebase/app` `sdkVersions` bump.
 | `substring` | **No** explicit entry | — |
 
 ## Support matrix (runtime verification)
-
-Live probes/gates: [work queue](pipeline-coverage-work-queue.md#j0--ios-runtime-guard-probes-do-first).
 
 | Function | iOS bridge | Android bridge | CHANGELOG @ 12.15 | Classification | Verification status |
 |----------|------------|----------------|-------------------|----------------|---------------------|
@@ -195,8 +192,6 @@ Live probes/gates: [work queue](pipeline-coverage-work-queue.md#j0--ios-runtime-
 | **P-001, P-005, P-010–P-012** (bridge gaps) | Unchanged — operand coercion is independent of function support matrix |
 
 ## Recommended remediation order
-
-Live order/gates: [work queue](pipeline-coverage-work-queue.md).
 
 | Step | Work |
 |------|------|

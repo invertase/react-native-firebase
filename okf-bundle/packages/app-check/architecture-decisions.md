@@ -8,7 +8,7 @@ timestamp: 2026-08-04T00:00:00Z
 
 # App Check decisions (ADR)
 
-**Canonical owner of durable architectural decisions** for `@react-native-firebase/app-check`. Procedure and ephemeral gate state live in the [iOS provider init work queue](ios-provider-init-work-queue.md). That queue **links here** for the "why" — it does not restate decisions.
+**Canonical owner of durable architectural decisions** for `@react-native-firebase/app-check`. Ephemeral procedure and gate state live in Linear project work-queue documents ([work-queue documents](../../documentation-policy.md#work-queue-documents)); they **link here** for the "why" and do not restate decisions.
 
 **Policy:** [OKF documentation and commit policy](../../documentation-policy.md).
 
@@ -91,7 +91,7 @@ Prefer a small iOS unit/host test or injectable seam proving pre-configure `crea
 
 Treat the behavior change as a **bug fix** with an explicit release note and troubleshooting docs (early token fetch before `initializeAppCheck` now errors; release builds must not exchange debug tokens). Do **not** hold for a coordinated semver major solely for this.
 
-**Why:** The old behavior was unsupported footgun behavior, not a documented API. Callers still need a clear “configure before use” story ([docs work in the queue](ios-provider-init-work-queue.md)).
+**Why:** The old behavior was unsupported footgun behavior, not a documented API. Callers still need a clear “configure before use” story.
 
 ---
 
@@ -99,7 +99,7 @@ Treat the behavior change as a **bug fix** with an explicit release note and tro
 
 While pending, token completions must use an **actionable** error that mentions configuring / `initializeAppCheck`.
 
-**Locked shape (AC0 gap-analysis):**
+**Locked shape (from gap-analysis):**
 
 | Layer | Value |
 | ----- | ----- |

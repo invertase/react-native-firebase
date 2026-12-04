@@ -5,7 +5,6 @@ Knowledge for App Check native/JS initialization, especially iOS provider-factor
 ## Documents
 
 * [Architecture decisions (ADR)](architecture-decisions.md) — `AppCheck-AD-*` (pending provider, fail-closed tokens, plugin order, deferred firebase.json pre-JS provider)
-* [iOS provider init work queue](ios-provider-init-work-queue.md) — ephemeral gates for [#9116](https://github.com/invertase/react-native-firebase/issues/9116) (pending + fail-closed fix)
 
 ## Related repository files
 

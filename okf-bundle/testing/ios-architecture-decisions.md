@@ -45,7 +45,7 @@ Prefer a tiny **in-package xcodeproj** that compiles the real production sources
 
 **Why:** Detox/Jet e2e cannot reliably drive lock-only pointer maps, unique-put collisions, `takeAll` invalidate paths, or native paths gated behind a flag the test app leaves off. Host XCTest proves those contracts without a simulator. CocoaPods `test_spec` would pull the real React/Firebase pods into the unit graph; the Detox test app is an integration host, not a package unit harness.
 
-**Do not** add a production `*Bridge` type solely so those tests can compile TurboModule collision/invalidate branches. Registry/HandleMap-style projects stay Foundation-only. TurboModule/Helper lines that only call Registry/HandleMap may stay uncovered — [coverage design](coverage-design.md#coverage-expectations-policy) (user-accepted exception).
+**Do not** add a production `*Bridge` type solely so those tests can compile TurboModule collision/invalidate branches. Registry/HandleMap-style projects stay Foundation-only. TurboModule/Helper lines that only call Registry/HandleMap may stay uncovered — [coverage design](code-coverage/policy.md#coverage-expectations-policy) (user-accepted exception).
 
 <a id="iostest-ad-1-stub-headers"></a>
 
@@ -66,7 +66,7 @@ A package whose logic lives in TurboModule or delegate files (not a separable Re
 
 Example: `RNFBMessagingUnitTests`, see [messaging index](../packages/messaging/index.md#unit-tests).
 
-**Not a substitute for area e2e:** In-package XCTest does **not** replace [platform coverage gate](running-e2e.md#platform-coverage-gate-blocking) delivery/integration e2e on platforms where the module loads.
+**Not a substitute for area e2e:** In-package XCTest does **not** replace [platform coverage gate](e2e/gates.md#platform-coverage-gate-blocking) delivery/integration e2e on platforms where the module loads.
 
 **Podspec:** Exclude `ios/*UnitTests/**/*` from package `source_files` so XCTest sources (and nested trees such as `HostStubs/`) are not compiled into the production pod. CocoaPods `FileList` uses `FNM_PATHNAME`; the shallower `ios/*UnitTests/**` glob does **not** match nested paths under the unit-test directory.
 
