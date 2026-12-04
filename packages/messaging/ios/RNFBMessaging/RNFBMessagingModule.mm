@@ -53,13 +53,9 @@ RCT_EXPORT_MODULE(NativeRNFBTurboMessaging)
                           withLaunchOptions:(NSDictionary *_Nullable)launchOptions {
   NSMutableDictionary *appProperties =
       userProps != nil ? [userProps mutableCopy] : [NSMutableDictionary dictionary];
-  appProperties[@"isHeadless"] = @([RCTConvert BOOL:@(NO)]);
-
-  if (launchOptions[UIApplicationLaunchOptionsRemoteNotificationKey]) {
-    if ([RNFBMessagingHelper isApplicationInBackground]) {
-      appProperties[@"isHeadless"] = @([RCTConvert BOOL:@(YES)]);
-    }
-  }
+  BOOL isHeadless = [[RNFBMessagingNSNotificationCenter sharedInstance]
+      isHeadlessForInitialPropsWithLaunchOptions:launchOptions];
+  appProperties[@"isHeadless"] = @([RCTConvert BOOL:@(isHeadless)]);
 
   return [NSDictionary dictionaryWithDictionary:appProperties];
 }

@@ -29,6 +29,12 @@ NS_ASSUME_NONNULL_BEGIN
 // value is updated.
 - (void)syncRootViewHeadlessProperty;
 
+// The `isHeadless` initial prop for `addCustomPropsToUserProps:withLaunchOptions:`. A remote
+// notification launch option in the background is headless. Without it, only scene detection
+// (`messaging_ios_scene_headless_detection_enabled` in an app with a scene manifest) reports a
+// background app as headless, and then also sets `isHeadless`.
+- (BOOL)isHeadlessForInitialPropsWithLaunchOptions:(NSDictionary *_Nullable)launchOptions;
+
 @end
 
 NS_ASSUME_NONNULL_END

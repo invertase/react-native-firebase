@@ -39,4 +39,4 @@ Do not change the dist-tag, package set, or publish command for that recovery ru
 | ----- | -------- |
 | Decision (short) | [MonoTool-AD-2](architecture-decisions.md#monotool-ad-2--keep-lerna-for-versioning-and-publish--accepted) |
 | API reference site maintenance | [Documentation site maintenance](../documentation-site-maintenance.md) |
-| Workflow | [`.github/workflows/publish.yml`](../../../.github/workflows/publish.yml) |
+| Workflow | [`.github/workflows/publish.yml`](../../.github/workflows/publish.yml) |

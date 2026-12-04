@@ -18,7 +18,7 @@ Pipeline-specific requirements for one `.github/scripts/compare-types/configs/fi
 |-------|----------|
 | **Change authoring loop** | [change-authoring-workflow.md](../../testing/change-authoring-workflow.md) |
 | Bridge design, subqueries, coercion | [pipelines.md](pipelines.md) |
-| Live gate snapshots | [pipeline-coverage-work-queue.md](pipeline-coverage-work-queue.md) |
+| Live gate snapshots | Linear project work-queue document ([work-queue documents](../../documentation-policy.md#work-queue-documents)) |
 | Work types, tiers, gates | [change-authoring-workflow.md](../../testing/change-authoring-workflow.md); term ids: [iteration-vocabulary.md](../../testing/iteration-vocabulary.md) |
 | E2e commands | [running-e2e.md](../../testing/running-e2e.md) |
 | Coverage policy | [coverage-design.md](../../testing/coverage-design.md) |
@@ -28,14 +28,14 @@ Pipeline-specific requirements for one `.github/scripts/compare-types/configs/fi
 
 ## Pipeline hard gates
 
-In addition to [change authoring gates](../../testing/change-authoring-workflow.md#gates):
+In addition to [change authoring gates](../../testing/authoring/gates.md#gates):
 
 | Gate | Requirement |
 |------|-------------|
 | Gap analysis | Export confirmed against firebase-js-sdk; platform support verified; semantic dependencies identified |
 | Baseline coverage | `snapshot-pipeline-coverage.sh before-<export>` stdout recorded |
 | Implementation | Public API, lowering, Jest, [serialization-testing.md](serialization-testing.md), consumer type-test, **unit-focused** e2e |
-| Review coverage | `after-<export>` snapshot; [coverage completion signal](../../testing/coverage-design.md#coverage-as-completion-signal) |
+| Review coverage | `after-<export>` snapshot; [coverage completion signal](../../testing/code-coverage/policy.md#coverage-as-completion-signal) |
 | Review e2e | Full `Pipeline.e2e.js` on macOS, iOS, Android — **area-focused** tier; no `.only` |
 | Compare-types | Remove `missingInRN` entry when RNFB shape matches firebase-js-sdk |
 
@@ -75,18 +75,18 @@ Every documented difference must clear the [compare-types justification bar](../
 - Trace patterns in `packages/firestore/lib/pipelines/`, `internal.ts`, native parsers, web bridge.
 - Implement public API matching firebase-js-sdk **exactly** (including lowercase string unions — native may normalize internally).
 - Add Jest, consumer `type-test.ts`, serialization matrix, e2e cases.
-- **Unit-focused** tier per [change authoring § implementation inner loop](../../testing/change-authoring-workflow.md#implementation-inner-loop) and [pipeline area harness](#pipeline-area-harness) below.
+- **Unit-focused** tier per [change authoring § implementation inner loop](../../testing/authoring/implementation.md#implementation-inner-loop) and [pipeline area harness](#pipeline-area-harness) below.
 
 ## Pipeline `independent-review`
 
-On a **frozen tree** — full [change authoring § independent-review](../../testing/change-authoring-workflow.md#independent-review), plus:
+On a **frozen tree** — full [change authoring § independent-review](../../testing/authoring/review-and-commit.md#independent-review), plus:
 
 - Full `Pipeline.e2e.js` e2e + coverage on all platforms; `after-<export>` snapshot.
 - Compare coverage to baseline; touched-file coverage must rise until intractable limits or plateau → refactor.
 
 ## Pipeline area harness
 
-Extends [change authoring § harness narrowing](../../testing/change-authoring-workflow.md#harness-narrowing). **How:** [running e2e § local harness overrides](../../testing/running-e2e.md#local-harness-overrides-harnessoverridesjs). Do **not** edit committed `tests/app.js` / `tests/globals.js` for module narrowing. Frozen `independent-review` is [report-only except revert `.only`](../../testing/change-authoring-workflow.md#frozen-tree).
+Extends [change authoring § harness narrowing](../../testing/authoring/implementation.md#harness-narrowing). **How:** [running e2e § local harness overrides](../../testing/e2e/narrowing.md#local-harness-overrides-harnessoverridesjs). Do **not** edit committed `tests/app.js` / `tests/globals.js` for module narrowing. Frozen `independent-review` is [report-only except revert `.only`](../../testing/authoring/review-and-commit.md#frozen-tree).
 
 **Override values** (required for `unit-focused` and `area-focused` before `:test-cover`):
 
@@ -97,20 +97,20 @@ module.exports = {
 };
 ```
 
-**Area spec:** `packages/firestore/e2e/Pipeline.e2e.js` (committed firestore `require.context` loads it). **Area-focused** / frozen review: overrides only; no `.only`; do not replace `require.context`. **Unit-focused** may optionally narrow to that spec via [running e2e § spec loading](../../testing/running-e2e.md#local-harness-overrides-harnessoverridesjs) — **never commit**; **never** on frozen `independent-review`.
+**Area spec:** `packages/firestore/e2e/Pipeline.e2e.js` (committed firestore `require.context` loads it). **Area-focused** / frozen review: overrides only; no `.only`; do not replace `require.context`. **Unit-focused** may optionally narrow to that spec via [running e2e § spec loading](../../testing/e2e/narrowing.md#local-harness-overrides-harnessoverridesjs) — **never commit**; **never** on frozen `independent-review`.
 
-**Sanity check:** [running e2e § sanity check by platform](../../testing/running-e2e.md#local-harness-overrides-harnessoverridesjs) — ~**700** firestore-only via overrides; ~**100** only if unit-focused Pipeline spec narrowing. Pass counts in the **thousands** mean full app load — stop ([running-e2e § gate](../../testing/running-e2e.md#harness-narrowing-gate-blocking)).
+**Sanity check:** [running e2e § sanity check by platform](../../testing/e2e/narrowing.md#local-harness-overrides-harnessoverridesjs) — ~**700** firestore-only via overrides; ~**100** only if unit-focused Pipeline spec narrowing. Pass counts in the **thousands** mean full app load — stop ([running-e2e § gate](../../testing/e2e/gates.md#harness-narrowing-gate-blocking)).
 
 ## Pipeline `documentation`
 
-On the same change set **before** `independent-review` — [change authoring § primary loop](../../testing/change-authoring-workflow.md#primary-loop). This work type promotes durable text; the OKF scan is the frozen review ([§ OKF bundle review](../../testing/validation-checklist.md#okf-bundle-review)).
+On the same change set **before** `independent-review` — [change authoring § primary loop](../../testing/authoring/loop.md#primary-loop). This work type promotes durable text; the OKF scan is the frozen review ([§ OKF bundle review](../../testing/validation/okf-review.md#okf-bundle-review)).
 
 **User docs**
 
 - Page or section under `docs/firestore/pipelines/`
 - Parity table row on pipelines overview
 - `docs.json` sidebar entry for new pages
-- [Validation checklist § lint and formatting](../../testing/validation-checklist.md#lint-and-formatting)
+- [Validation checklist § lint and formatting](../../testing/validation/lint.md#lint-and-formatting)
 
 **OKF bundle maintenance**
 
@@ -124,9 +124,9 @@ On the same change set **before** `independent-review` — [change authoring § 
 feat(firestore): expose pipeline <export-name>
 ```
 
-**Never stage:** `tests/harness.overrides.js`, any `.only` — [change authoring § commit](../../testing/change-authoring-workflow.md#commit).
+**Never stage:** `tests/harness.overrides.js`, any `.only` — [change authoring § commit](../../testing/authoring/review-and-commit.md#commit).
 
-Before `git commit`: [validation evidence package](../../testing/validation-checklist.md#validation-evidence-package) recorded; [coverage evidence package](../../testing/coverage-design.md#coverage-evidence-package) when lib/native bridge touched ([change authoring § commit](../../testing/change-authoring-workflow.md#commit)).
+Before `git commit`: [validation evidence package](../../testing/validation/evidence-and-handoff.md#validation-evidence-package) recorded; [coverage evidence package](../../testing/code-coverage/policy.md#coverage-evidence-package) when lib/native bridge touched ([change authoring § commit](../../testing/authoring/review-and-commit.md#commit)).
 
 ## Gotchas
 
@@ -136,4 +136,4 @@ Before `git commit`: [validation evidence package](../../testing/validation-chec
 - **Two native expression builders per platform** — edit the live path; use coverage to disambiguate ([pipelines.md § Cross-platform e2e](pipelines.md#two-expression-builders-per-platform--edit-the-live-one)).
 - iOS profraw pull can flake — retry once before treating as environment failure.
 
-Parity remediation serial rules and live probe status: [pipeline coverage work queue](pipeline-coverage-work-queue.md) (ephemeral).
+Live probe status is ephemeral and lives in the work item's Linear work-queue document.

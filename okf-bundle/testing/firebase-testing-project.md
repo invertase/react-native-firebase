@@ -52,7 +52,7 @@ flowchart TB
 
 # Where configuration lives
 
-Config root: [`.github/workflows/scripts/`](../../.github/workflows/scripts/) (`firebase.json` cwd for Firebase CLI). Emulator start: [running e2e § Rules #2](running-e2e.md#rules).
+Config root: [`.github/workflows/scripts/`](../../.github/workflows/scripts) (`firebase.json` cwd for Firebase CLI). Emulator start: [running e2e § Rules #2](e2e/rules.md#rules).
 
 | File | Purpose |
 |------|---------|
@@ -64,7 +64,7 @@ Config root: [`.github/workflows/scripts/`](../../.github/workflows/scripts/) (`
 | [`firestore.pipelines-e2e.indexes.json`](../../.github/workflows/scripts/firestore.pipelines-e2e.indexes.json) | Indexes (incl. vector) for **`pipelines-e2e`** |
 | [`database.rules`](../../.github/workflows/scripts/database.rules) | Realtime Database rules (emulator) |
 | [`storage.rules`](../../.github/workflows/scripts/storage.rules) | Storage rules (emulator) |
-| [`functions/`](../../.github/workflows/scripts/functions/) | Cloud Functions used by some e2e (e.g. Vertex AI mock) |
+| [`functions/`](../../.github/workflows/scripts/functions) | Cloud Functions used by some e2e (e.g. Vertex AI mock) |
 | [`deploy-firestore.sh`](../../.github/workflows/scripts/deploy-firestore.sh) | Deploy Firestore rules + indexes to cloud |
 | [`deploy-e2e-cloud-functions.sh`](../../.github/workflows/scripts/deploy-e2e-cloud-functions.sh) | Deploy live e2e helper callables (metrics, App Check, RC admin) |
 | [`sync-firestore-indexes.sh`](../../.github/workflows/scripts/sync-firestore-indexes.sh) | Pull indexes from cloud into repo (non-interactive) |
@@ -82,7 +82,7 @@ Runtime wiring:
 
 ## Started locally
 
-Foreground/background emulator start: [running e2e § Rules #2](running-e2e.md#rules).
+Foreground/background emulator start: [running e2e § Rules #2](e2e/rules.md#rules).
 
 Runs from `.github/workflows/scripts/`:
 
@@ -128,7 +128,7 @@ See also [Firestore Pipelines design](/packages/firestore/pipelines.md) for brid
 |---------|------------------|----------------|
 | **Installations** (`getId`, `getToken`) | **No** | Live `firebaseinstallations.googleapis.com` on shared project |
 | **Remote Config** (`fetch`, `activate`, `getValue`) | **No** | Live RC; depends on FIS token from Installations |
-| **App Check** | **No** | iOS/Android: debug tokens (no `e2eHelperSecret`). macOS custom-provider: live `fetchAppCheckTokenV2` when `e2eHelperSecret` is set; skip when absent — [running e2e § macOS App Check](running-e2e.md#macos-app-check-helper-secret) |
+| **App Check** | **No** | iOS/Android: debug tokens (no `e2eHelperSecret`). macOS custom-provider: live `fetchAppCheckTokenV2` when `e2eHelperSecret` is set; skip when absent — [running e2e § macOS App Check](e2e/narrowing.md#macos-app-check-helper-secret) |
 | **RC template admin** | **No** | Live callable `testFunctionRemoteConfigUpdateV2` |
 
 **Parallel CI load** — All e2e matrix legs (iOS debug/release, Android, macOS Other when RC/App Check modules load) share one FIS project and the same live helper callables. Duplicate namespaced + modular suites doubled token traffic; prefer **modular-only** coverage while namespaced APIs are removed (`xdescribe` v8 blocks per package).
@@ -160,7 +160,7 @@ RC cases cascade when FIS token fetch fails. Functions emulator tests may still 
 | Record quota-class Jet failure to Cloud Logging via live `e2eCloudMetricsV2` | `packages/app/e2e/cloud-metrics.js`, `tests/globals.js` |
 | On FIS/quota Jet failure, log `cloud-pressure-analysis` pointer (Cloud Logging filter + summary callable URL) — no per-run summary dump | `tests/e2e/firebase.test.js` |
 
-Attempt 2 uses the same platform-specific drain/reboot as other Jet retries (iOS simulator reboot, Android emulator reboot, etc.) — see [iOS operational notes](../ci-workflows/ios.md#operational-notes).
+Attempt 2 uses the same platform-specific drain/reboot as other Jet retries (iOS simulator reboot, Android emulator reboot, etc.) — see [iOS operational notes](../ci-workflows/ios/release-and-tooling.md#operational-notes).
 
 **Diagnosing** (any platform Detox step log):
 
@@ -199,7 +199,7 @@ Summary query needs Cloud Logging read on the functions runtime SA (`roles/loggi
 
 `fetchAppCheckTokenV2` needs its secret before deploy: `firebase functions:secrets:set E2E_HELPER_SECRET --project react-native-firebase-testing` (enables Secret Manager on first use), and the same value stored as the `E2E_HELPER_SECRET` GitHub Actions secret.
 
-**Local access / install** into gitignored `tests/harness.overrides.js` (`e2eHelperSecret`): [running e2e § macOS App Check helper secret](running-e2e.md#macos-app-check-helper-secret) (why / skip) and [agent command policy § App Check e2e helper secret](agent-command-policy.md#app-check-e2e-helper-secret) (allowlisted access + merge). Do not restate those commands here; `functions:secrets:set` remains operator/deploy only.
+**Local access / install** into gitignored `tests/harness.overrides.js` (`e2eHelperSecret`): [running e2e § macOS App Check helper secret](e2e/narrowing.md#macos-app-check-helper-secret) (why / skip) and [agent command policy § App Check e2e helper secret](commands/e2e.md#app-check-e2e-helper-secret) (allowlisted access + merge). Do not restate those commands here; `functions:secrets:set` remains operator/deploy only.
 
 **Triage** — Cloud Console → Logging, filter `jsonPayload.message="[rnfb-e2e-metrics]"`. CI Detox log on quota failure: `rg 'cloud-pressure-analysis' detox-step.log`. Retrospective aggregate: POST `e2eCloudMetricsSummaryV2` with `{"data":{"lookbackHours":24}}`.
 
@@ -212,7 +212,7 @@ Functions **e2e** callables run on the **emulator** (`:5001`). Under CI load, cl
 | **Client** (`functions.e2e.js`) | `e2eCallableTimeoutOptions()` → 120s | `{ timeout: 1000 }` only |
 | **Server** (`functions/src/*.ts`) | `E2E_TEST_FUNCTION_TIMEOUT_SECONDS` (120) via `e2eCallOptions.ts` | `sleeperV2` unchanged (intentional hang) |
 
-Restart emulator after rebuilding `functions/` — [running e2e § Rules #2](running-e2e.md#rules).
+Restart emulator after rebuilding `functions/` — [running e2e § Rules #2](e2e/rules.md#rules).
 
 # Cloud project: deploy rules and indexes
 
@@ -225,7 +225,7 @@ Firebase CLI must be authenticated for `react-native-firebase-testing`. Scripts 
 | Surface | Location |
 |---------|----------|
 | JS `firebase-tools` | Repo root `package.json`, `tests/package.json`, `.github/workflows/scripts/functions/package.json` — run `yarn` at repo root and `yarn` in `functions/` |
-| JS Firebase SDK (compare-types) | Repo root `firebase` dependency — [`.github/scripts/compare-types/`](../../.github/scripts/compare-types/) does **not** declare `firebase-tools`; it uses root `node_modules/firebase` for SDK types only |
+| JS Firebase SDK (compare-types) | Repo root `firebase` dependency — [`.github/scripts/compare-types/`](../../.github/scripts/compare-types) does **not** declare `firebase-tools`; it uses root `node_modules/firebase` for SDK types only |
 | Native test apps | `tests/android/build.gradle`, `tests/android/app/build.gradle`, `tests/ios/Podfile`, `tests-macos/macos/Podfile` |
 
 Verify CLI: `node_modules/.bin/firebase --version`.
@@ -267,7 +267,7 @@ Post-deploy verification: `./verify-firestore-indexes.sh` (optional env: `FIREST
 
 GHA e2e:
 
-1. Emulator — [running e2e § Rules #2](running-e2e.md#rules) (`tests:emulator:start-ci` in CI)
+1. Emulator — [running e2e § Rules #2](e2e/rules.md#rules) (`tests:emulator:start-ci` in CI)
 2. Build + Detox run — [running e2e](running-e2e.md) (needs network for `pipelines-e2e` cloud)
 3. Emulator cache under `~/.cache/firebase/emulators` — key/saver policy: [CI workflows index](/ci-workflows/index.md)
 

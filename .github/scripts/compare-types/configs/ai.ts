@@ -136,6 +136,12 @@ const config: PackageConfig = {
         'firebase-js-sdk per-speaker voice entry for multi-speaker TTS. RN Firebase AI has no ' +
         'multi-speaker TTS path, so this type is omitted.',
     },
+    {
+      name: 'SpeechMetadata',
+      reason:
+        'firebase-js-sdk per-TextPart speaker and vocal-style hints for multi-speaker TTS. RN ' +
+        'Firebase AI has no multi-speaker TTS path, so this type is omitted.',
+    },
   ],
   extraInRN: [
     {
@@ -213,6 +219,18 @@ const config: PackageConfig = {
       name: 'GenerativeModel',
       reason:
         'firebase-js-sdk added browser-only `initializeDeviceModel()` for Chrome on-device language models; not implemented in React Native Firebase.',
+    },
+    {
+      name: 'AIErrorCode',
+      reason:
+        'firebase-js-sdk adds `ALREADY_INITIALIZED` for getAI() calls that conflict with a cached ' +
+        'AI instance. RN Firebase getAI() does not cache instances, so it never raises this code.',
+    },
+    {
+      name: 'TextPart',
+      reason:
+        'firebase-js-sdk adds optional `speechMetadata` for multi-speaker TTS. RN Firebase AI has ' +
+        'no multi-speaker TTS path, so the field is omitted.',
     },
   ],
 };
