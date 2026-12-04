@@ -2,18 +2,18 @@ package io.invertase.firebase.messaging;
 
 public class ReactNativeFirebaseMessagingStoreHelper {
 
-  private ReactNativeFirebaseMessagingStore messagingStore;
+  // Created when the class loads: the receiver's store thread and the notification-open paths
+  // call getInstance() from different threads.
+  private static final ReactNativeFirebaseMessagingStoreHelper _instance =
+      new ReactNativeFirebaseMessagingStoreHelper();
+
+  private final ReactNativeFirebaseMessagingStore messagingStore;
 
   private ReactNativeFirebaseMessagingStoreHelper() {
     messagingStore = new ReactNativeFirebaseMessagingStoreImpl();
   }
 
-  private static ReactNativeFirebaseMessagingStoreHelper _instance;
-
   public static ReactNativeFirebaseMessagingStoreHelper getInstance() {
-    if (_instance == null) {
-      _instance = new ReactNativeFirebaseMessagingStoreHelper();
-    }
     return _instance;
   }
 

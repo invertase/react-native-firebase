@@ -26,6 +26,9 @@ public class ReactNativeFirebaseMessagingStoreImpl implements ReactNativeFirebas
   private static final int DEFAULT_MAX_SIZE_NOTIFICATIONS = 100;
   private final String DELIMITER = ",";
   private static volatile int maxNotificationSize = -1;
+  // The receiver stores messages on a background thread while opening a notification clears
+  // them on other threads. Serialize the updates to stored messages and their ID list.
+  private static final Object STORE_LOCK = new Object();
 
   private static int resolveMaxNotificationSize() {
     int maxSize = DEFAULT_MAX_SIZE_NOTIFICATIONS;
@@ -66,31 +69,33 @@ public class ReactNativeFirebaseMessagingStoreImpl implements ReactNativeFirebas
 
   @Override
   public void storeFirebaseMessage(RemoteMessage remoteMessage) {
-    UniversalFirebasePreferences preferences = UniversalFirebasePreferences.getSharedInstance();
-    int limit = getMaxNotificationSize();
-    String notificationIds = preferences.getStringValue(S_KEY_ALL_NOTIFICATION_IDS, "");
-    List<String> allNotificationList = convertToArray(notificationIds);
-    int retainedNotificationCount = limit > 0 ? limit - 1 : 0;
-    while (!allNotificationList.isEmpty()
-        && allNotificationList.size() > retainedNotificationCount) {
-      clearFirebaseMessage(allNotificationList.get(0));
-      allNotificationList.remove(0);
-    }
+    synchronized (STORE_LOCK) {
+      UniversalFirebasePreferences preferences = UniversalFirebasePreferences.getSharedInstance();
+      int limit = getMaxNotificationSize();
+      String notificationIds = preferences.getStringValue(S_KEY_ALL_NOTIFICATION_IDS, "");
+      List<String> allNotificationList = convertToArray(notificationIds);
+      int retainedNotificationCount = limit > 0 ? limit - 1 : 0;
+      while (!allNotificationList.isEmpty()
+          && allNotificationList.size() > retainedNotificationCount) {
+        clearFirebaseMessage(allNotificationList.get(0));
+        allNotificationList.remove(0);
+      }
 
-    if (limit <= 0) {
-      return;
-    }
+      if (limit <= 0) {
+        return;
+      }
 
-    try {
-      String remoteMessageString =
-          reactToJSON(remoteMessageToWritableMap(remoteMessage)).toString();
+      try {
+        String remoteMessageString =
+            reactToJSON(remoteMessageToWritableMap(remoteMessage)).toString();
 
-      notificationIds = preferences.getStringValue(S_KEY_ALL_NOTIFICATION_IDS, "");
-      preferences.setStringValue(remoteMessage.getMessageId(), remoteMessageString);
-      notificationIds += remoteMessage.getMessageId() + DELIMITER;
-      preferences.setStringValue(S_KEY_ALL_NOTIFICATION_IDS, notificationIds);
-    } catch (JSONException e) {
-      e.printStackTrace();
+        notificationIds = preferences.getStringValue(S_KEY_ALL_NOTIFICATION_IDS, "");
+        preferences.setStringValue(remoteMessage.getMessageId(), remoteMessageString);
+        notificationIds += remoteMessage.getMessageId() + DELIMITER;
+        preferences.setStringValue(S_KEY_ALL_NOTIFICATION_IDS, notificationIds);
+      } catch (JSONException e) {
+        e.printStackTrace();
+      }
     }
   }
 
@@ -124,12 +129,14 @@ public class ReactNativeFirebaseMessagingStoreImpl implements ReactNativeFirebas
 
   @Override
   public void clearFirebaseMessage(String remoteMessageId) {
-    UniversalFirebasePreferences preferences = UniversalFirebasePreferences.getSharedInstance();
-    preferences.remove(remoteMessageId).apply();
-    String notificationIds = preferences.getStringValue(S_KEY_ALL_NOTIFICATION_IDS, "");
-    if (!notificationIds.isEmpty()) {
-      notificationIds = removeRemoteMessageId(remoteMessageId, notificationIds);
-      preferences.setStringValue(S_KEY_ALL_NOTIFICATION_IDS, notificationIds);
+    synchronized (STORE_LOCK) {
+      UniversalFirebasePreferences preferences = UniversalFirebasePreferences.getSharedInstance();
+      preferences.remove(remoteMessageId).apply();
+      String notificationIds = preferences.getStringValue(S_KEY_ALL_NOTIFICATION_IDS, "");
+      if (!notificationIds.isEmpty()) {
+        notificationIds = removeRemoteMessageId(remoteMessageId, notificationIds);
+        preferences.setStringValue(S_KEY_ALL_NOTIFICATION_IDS, notificationIds);
+      }
     }
   }
 
