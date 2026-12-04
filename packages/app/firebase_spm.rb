@@ -338,11 +338,15 @@ def rnfirebase_declare_shared_google_utilities(spec, app_dir) # rubocop:disable 
 end
 
 # Shared by RNFBApp, RNFBMessaging and RNFBAnalytics so all declarers match.
+# RNFBMessaging calls GULAppDelegateSwizzler directly. It only arrives
+# transitively through FirebaseMessaging, so when another pod also declares
+# FirebaseMessaging, the shared framework RNFBMessaging links against does not
+# provide it.
 def rnfirebase_google_utilities_spm
   {
     url: 'https://github.com/google/GoogleUtilities.git',
     requirement: { kind: 'upToNextMajorVersion', minimumVersion: RNFirebaseSPM.dep_minimum('googleUtilities') },
-    products: %w[GULNetwork GULReachability GULMethodSwizzler]
+    products: %w[GULNetwork GULReachability GULMethodSwizzler GULAppDelegateSwizzler]
   }
 end
 

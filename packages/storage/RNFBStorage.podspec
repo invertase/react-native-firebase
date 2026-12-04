@@ -62,7 +62,7 @@ Pod::Spec.new do |s|
   end
 
   # Firebase dependencies
-  firebase_dependency(s, firebase_sdk_version, ['FirebaseStorage'], 'Firebase/Storage')
+  firebase_dependency(s, firebase_sdk_version, ['FirebaseStorage', 'FirebaseCore'], 'Firebase/Storage')
 
   # RNFBStorageCommon.m uses PHAsset/PHAssetResource (Photos.framework) for local
   # asset uploads. See RNFBApp.podspec for why this must be declared explicitly

@@ -79,7 +79,8 @@ if ! grep -q 'class SceneDelegate: ExpoAppSceneDelegate' "$SCENE_DELEGATE"; then
   log "ERROR: SceneDelegate is not the Expo 58 ExpoAppSceneDelegate stub"
   exit 1
 fi
-# SceneDelegate may contain the tagged Auth reCAPTCHA openURLContexts callback (Auth.auth().canHandle).
+# SceneDelegate may contain the tagged Auth reCAPTCHA openURLContexts callback, which calls
+# FIRAuth canHandleURL: through the Objective-C runtime (no FirebaseAuth link from the app target).
 # Process-global Firebase initialization must still live only in AppDelegate.
 if grep -qE 'FirebaseApp\.configure\(|\[FIRApp[[:space:]]+configure\]|FIRApp\.configure' "$SCENE_DELEGATE"; then
   log "ERROR: FirebaseApp.configure / FIRApp configure in SceneDelegate (must stay in AppDelegate)"
@@ -89,8 +90,12 @@ if ! grep -q '@react-native-firebase/auth-openURL' "$SCENE_DELEGATE"; then
   log "ERROR: missing Auth reCAPTCHA openURLContexts patch tag in SceneDelegate"
   exit 1
 fi
-if ! grep -q 'Auth\.auth()\.canHandle' "$SCENE_DELEGATE"; then
-  log "ERROR: SceneDelegate Auth patch must call Auth.auth().canHandle"
+if ! grep -q 'NSSelectorFromString("canHandleURL:")' "$SCENE_DELEGATE"; then
+  log "ERROR: SceneDelegate Auth patch must call FIRAuth canHandleURL:"
+  exit 1
+fi
+if grep -qE 'Auth\.auth\(\)|^[[:space:]]*import[[:space:]]+FirebaseAuth[[:space:]]*$' "$SCENE_DELEGATE"; then
+  log "ERROR: SceneDelegate must not import FirebaseAuth or call Auth.auth() directly (app target would link FirebaseAuth)"
   exit 1
 fi
 firebase_configure_count="$(grep -c 'FirebaseApp.configure()' "$APP_DELEGATE" || true)"
