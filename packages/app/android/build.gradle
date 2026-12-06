@@ -99,6 +99,8 @@ android {
   sourceSets {
     main {
       java.srcDirs = ['src/main/java', 'src/reactnative/java']
+      // AGP 9 built-in Kotlin only compiles .kt files from kotlin source dirs; mirror java.srcDirs.
+      kotlin.srcDirs = ['src/main/java', 'src/reactnative/java']
       java.excludes = ['**/generated/jni/**']
     }
   }
