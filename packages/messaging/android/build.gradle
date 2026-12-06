@@ -21,7 +21,11 @@ plugins {
   id "io.invertase.gradle.build" version "1.5"
 }
 
-apply plugin: "org.jetbrains.kotlin.android"
+// AGP 9+ with android.builtInKotlin=true registers the `kotlin` extension itself;
+// applying the Kotlin Gradle plugin again fails with "Cannot add extension with name 'kotlin'".
+if (project.extensions.findByName("kotlin") == null) {
+  apply plugin: "org.jetbrains.kotlin.android"
+}
 
 def appProject
 if (findProject(':@react-native-firebase_app')) {
