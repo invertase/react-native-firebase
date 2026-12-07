@@ -62,15 +62,12 @@ describe('jetExitIgnoreKill (await-exit stall vs exitPromise race)', function ()
     expect(caught.retryableAtJetLevel).toBeUndefined();
   });
 
-  it('firebase.test.js wires stall kill through killIgnoringExit (not bare killJetForLaunchRetry)', function () {
+  it('the await-exit stall guard kills through killIgnoringExit (not bare killJetForLaunchRetry)', function () {
     const src = fs.readFileSync(path.join(repoRoot, 'tests/e2e/firebase.test.js'), 'utf8');
-    const guardStart = src.indexOf('async function awaitJetExitWithStallGuard');
-    const guardEnd = src.indexOf('async function killJetForLaunchRetry');
-    expect(guardStart).toBeGreaterThan(-1);
-    expect(guardEnd).toBeGreaterThan(guardStart);
-    const guardBody = src.slice(guardStart, guardEnd);
-    expect(guardBody).toMatch(/jetSession\.killIgnoringExit\(/);
-    expect(guardBody).not.toMatch(/killJetForLaunchRetry\(/);
+    const guardSrc = fs.readFileSync(path.join(repoRoot, 'tests/e2e/jetExitStallGuard.js'), 'utf8');
+    expect(src).toMatch(/require\('\.\/jetExitStallGuard'\)/);
+    expect(guardSrc).toMatch(/jetSession\.killIgnoringExit\(/);
+    expect(guardSrc).not.toMatch(/killJetForLaunchRetry\(/);
     const sessionSrc = fs.readFileSync(path.join(repoRoot, 'tests/e2e/jetSession.js'), 'utf8');
     expect(sessionSrc).toMatch(/require\('\.\/jetExitIgnoreKill'\)/);
     expect(sessionSrc).toMatch(/async killIgnoringExit\(/);

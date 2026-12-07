@@ -52,6 +52,16 @@ APP_LOG="${RNFB_TEST_RN_BARE_LAUNCH_LOG:-${TMP_ROOT}/test-rn-bare-launch-smoke.l
 # Same stem as APP_LOG so a TMP/env override and the CI artifact path stay aligned.
 SCREENSHOT="${APP_LOG%.log}.png"
 XCODEBUILD_LOG="${RNFB_TEST_RN_BARE_LAUNCH_XCODEBUILD_LOG:-${TMP_ROOT}/test-rn-bare-launch-smoke-xcodebuild.log}"
+# SceneDelegate appends RNFB_SMOKE_* lines to tmp/rnfb-smoke-report.txt in the
+# app's data container once its scene is active and its window is key. Unlike
+# UIKit's own log lines (or simctl launch --stderr, which some CI hosts never
+# create) it does not depend on anything outside the app. A copy is kept next to
+# APP_LOG for the CI artifact.
+APP_REPORT_COPY="${APP_LOG}.report.txt"
+APP_REPORT_FILE=""
+# UIKit's key-window/sceneOfRecord lines can land just before the scene
+# activates and the app writes its report, so wait this long for it.
+APP_REPORT_GRACE_SEC="${RNFB_TEST_RN_BARE_APP_REPORT_GRACE_SEC:-10}"
 # Cap for key-window + sceneOfRecord poll after launch (replaces fixed sleep 10).
 KEY_WINDOW_WAIT_SEC="${RNFB_TEST_RN_BARE_KEY_WINDOW_WAIT_SEC:-60}"
 PODS_PBXPROJ="test-rn-bare/ios/Pods/Pods.xcodeproj/project.pbxproj"
@@ -208,22 +218,56 @@ else
 fi
 
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-APP_PID=""
+rm -f "$APP_REPORT_COPY"
+if app_data_dir="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data 2>/dev/null)" && [[ -d "$app_data_dir" ]]; then
+  APP_REPORT_FILE="${app_data_dir}/tmp/rnfb-smoke-report.txt"
+  rm -f "$APP_REPORT_FILE"
+else
+  log "WARN: simctl get_app_container ${BUNDLE_ID} data failed; the app report cannot be read"
+fi
+# simctl prints "<bundle id>: <pid>". Simulator apps are host processes, so the
+# pid also works with kill -0 and lsof on the runner.
 if [[ "$PROBE_DYNAMIC_FIREBASE" == "1" ]]; then
   # -FIRDebugEnabled turns on FirebaseCore debug logging (soft I-COR check).
   # Pass args after `--` so simctl delivers them as process argv (not as simctl flags).
-  # simctl prints "<bundle id>: <pid>".
   launch_output="$(xcrun simctl launch "$UDID" "$BUNDLE_ID" -- -FIRDebugEnabled)"
-  APP_PID="${launch_output##*: }"
 else
-  xcrun simctl launch "$UDID" "$BUNDLE_ID" >/dev/null
+  launch_output="$(xcrun simctl launch "$UDID" "$BUNDLE_ID")"
 fi
+APP_PID="${launch_output##*: }"
+LAUNCHED_AT=$SECONDS
+
+app_alive() {
+  [[ "$APP_PID" =~ ^[0-9]+$ ]] && kill -0 "$APP_PID" 2>/dev/null
+}
+
+# On some self-hosted runners `log stream` attaches late or drops the launch
+# burst: the app runs, but the stream holds none of its UIKit lines. Markers are
+# looked up in the stream and, once written, in a retrospective log show.
+RETRO_SHOW_LOG="${APP_LOG}.show.txt"
+rm -f "$RETRO_SHOW_LOG"
+launch_logs() {
+  cat "$APP_LOG" "$RETRO_SHOW_LOG" 2>/dev/null | grep -Ev '^Filtering the log data using' || true
+}
 
 # Poll for key-window + sceneOfRecord instead of a fixed sleep 10 — cold sims
 # often need longer; warm ones finish early.
 SCENE_OF_RECORD="sceneOfRecord: sceneID: sceneID:${BUNDLE_ID}-default"
+SCENE_IPS_PATTERN='UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption|NoSceneLifecycleAdoption'
+APP_REPORT_PREFIX='RNFB_SMOKE_KEY_WINDOW '
+app_report_seen() {
+  [[ -n "$APP_REPORT_FILE" ]] && grep -Fq "$APP_REPORT_PREFIX" "$APP_REPORT_FILE" 2>/dev/null
+}
+app_report_state() {
+  if [[ -n "$APP_REPORT_FILE" && -f "$APP_REPORT_FILE" ]]; then
+    printf '%s bytes: %s' "$(wc -c <"$APP_REPORT_FILE" | tr -d ' ')" "$(head -5 "$APP_REPORT_FILE" | tr '\n' '|')"
+  else
+    printf 'missing'
+  fi
+}
 key_window_seen=0
 scene_seen=0
+app_exited=0
 poll_deadline=$((SECONDS + KEY_WINDOW_WAIT_SEC))
 while (( SECONDS < poll_deadline )); do
   if grep -Fq 'Window did become application key' "$APP_LOG"; then
@@ -235,52 +279,101 @@ while (( SECONDS < poll_deadline )); do
   if [[ "$key_window_seen" -eq 1 && "$scene_seen" -eq 1 ]]; then
     break
   fi
-  scene_ips_early="$(
-    grep -Ei 'UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption|NoSceneLifecycleAdoption' "$APP_LOG" \
-      | grep -Ev '^Filtering the log data using' \
-      || true
-  )"
-  if [[ -n "$scene_ips_early" ]]; then
+  # Leave a moment for a runtime-issue line that lands right after activation.
+  if app_report_seen && (( SECONDS - LAUNCHED_AT >= 3 )); then
+    break
+  fi
+  if grep -Eiq "$SCENE_IPS_PATTERN" <<<"$(launch_logs)"; then
+    break
+  fi
+  if [[ "$APP_PID" =~ ^[0-9]+$ ]] && ! app_alive; then
+    app_exited=1
     break
   fi
   sleep 0.5
 done
+if ! app_report_seen && [[ "$app_exited" -eq 0 ]] && app_alive; then
+  report_deadline=$((SECONDS + APP_REPORT_GRACE_SEC))
+  while (( SECONDS < report_deadline )) && ! app_report_seen && app_alive; do
+    sleep 0.5
+  done
+fi
+log "app report file (${APP_REPORT_FILE:-unknown}): $(app_report_state)"
+if [[ -n "$APP_REPORT_FILE" && -f "$APP_REPORT_FILE" ]]; then
+  cp "$APP_REPORT_FILE" "$APP_REPORT_COPY" || true
+fi
 if [[ "$PROBE_DYNAMIC_FIREBASE" == "1" ]]; then
   # Map the images while the app is still running. Asserted below.
   rnfb_probe_launch_capture_loaded_images "$APP_PID"
+fi
+if ! kill -0 "$LOG_PID" 2>/dev/null; then
+  log "WARN: log stream exited before the poll ended"
 fi
 kill "$LOG_PID" 2>/dev/null || true
 wait "$LOG_PID" 2>/dev/null || true
 LOG_PID=""
 
-scene_ips="$(
-  grep -Ei 'UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption|NoSceneLifecycleAdoption' "$APP_LOG" \
-    | grep -Ev '^Filtering the log data using' \
-    || true
-)"
-if [[ -n "$scene_ips" ]]; then
-  fail "scene lifecycle runtime issue detected — see ${APP_LOG}"
+if ! grep -Fq 'Window did become application key' "$APP_LOG" || ! grep -Fq "$SCENE_OF_RECORD" "$APP_LOG"; then
+  log "log stream missed launch markers; reading them back with log show → ${RETRO_SHOW_LOG}"
+  show_minutes=$(( (SECONDS - LAUNCHED_AT) / 60 + 2 ))
+  show_status=0
+  xcrun simctl spawn "$UDID" log show --info --debug --style compact --last "${show_minutes}m" \
+    --predicate "process == \"${PROCESS_NAME}\" OR subsystem == \"com.apple.runtime-issues\" OR eventMessage CONTAINS[c] \"EvaluateRuntimeIssueForNoSceneLifecycleAdoption\"" \
+    >"$RETRO_SHOW_LOG" 2>&1 || show_status=$?
+  log "log show exit ${show_status}, $(wc -l <"$RETRO_SHOW_LOG" | tr -d ' ') lines"
 fi
-if ! grep -Fq 'Window did become application key' "$APP_LOG"; then
+
+all_launch_logs="$(launch_logs)"
+if grep -Eiq "$SCENE_IPS_PATTERN" <<<"$all_launch_logs"; then
+  fail "scene lifecycle runtime issue detected — see ${APP_LOG} and ${RETRO_SHOW_LOG}"
+fi
+
+key_window_logged=0
+scene_logged=0
+if grep -Fq 'Window did become application key' <<<"$all_launch_logs"; then
+  key_window_logged=1
+fi
+if grep -Fq "$SCENE_OF_RECORD" <<<"$all_launch_logs"; then
+  scene_logged=1
+fi
+
+app_report="$(grep -F "$APP_REPORT_PREFIX" "$APP_REPORT_COPY" 2>/dev/null | head -1 || true)"
+pass_note=""
+if [[ -n "$app_report" ]]; then
+  log "app report: ${app_report}"
+  if [[ "$app_report" != *" connectedScenes=1 "* || "$app_report" != *"sceneRole=UIWindowSceneSessionRoleApplication"* ]]; then
+    fail "expected one connected application scene with a key window, app reported: ${app_report} — see ${APP_REPORT_COPY}"
+  fi
+  pass_note="app reported a key window in its only scene"
+  if [[ "$key_window_logged" -eq 0 || "$scene_logged" -eq 0 ]]; then
+    log "note: the unified log did not keep the UIKit key-window/sceneOfRecord lines (key=${key_window_logged} scene=${scene_logged}); the app's own report is authoritative"
+  fi
+elif [[ "$key_window_logged" -eq 1 && "$scene_logged" -eq 1 ]]; then
+  log "WARN: no ${APP_REPORT_PREFIX}line in the app report ($(app_report_state)); passing on the UIKit key-window and sceneOfRecord lines"
+  pass_note="UIKit logged a key window and sceneOfRecord; no app report"
+elif [[ "$key_window_logged" -eq 1 ]]; then
+  fail "expected single-scene sceneOfRecord not observed and no app report — see ${APP_LOG} and ${APP_REPORT_COPY}"
+else
   # Before the EXIT trap terminates the app. A failed screenshot must not replace this error.
   if ! xcrun simctl io "$UDID" screenshot "$SCREENSHOT"; then
     log "WARN: screenshot failed (${SCREENSHOT})"
   else
     log "screenshot ${SCREENSHOT}"
   fi
+  exit_note=""
+  if [[ "$app_exited" -eq 1 ]] || { [[ "$APP_PID" =~ ^[0-9]+$ ]] && ! app_alive; }; then
+    exit_note=" (app process ${APP_PID:-?} exited)"
+  fi
   firebase_hint="$(
-    grep -Ei 'Firebase|FIRApp|GOOGLE_APP_ID|FirebaseApp\.configure|Configuration fails|terminated due to signal|abort\(\)' "$APP_LOG" \
-      | grep -Ev '^Filtering the log data using' \
+    grep -Ei 'Firebase|FIRApp|GOOGLE_APP_ID|FirebaseApp\.configure|Configuration fails|terminated due to signal|abort\(\)' <<<"$all_launch_logs" \
+      | grep -Fv 'com.facebook.react.log:javascript' \
       | tail -8 \
       || true
   )"
   if [[ -n "$firebase_hint" ]]; then
-    fail "app window never became key (Firebase/init crash likely) — log excerpt: ${firebase_hint} — full log: ${APP_LOG}"
+    fail "app window never became key${exit_note} (Firebase/init crash likely) — log excerpt: ${firebase_hint} — full log: ${APP_LOG}, app report: ${APP_REPORT_COPY}"
   fi
-  fail "app window never became key — see ${APP_LOG}"
-fi
-if ! grep -Fq "sceneOfRecord: sceneID: sceneID:${BUNDLE_ID}-default" "$APP_LOG"; then
-  fail "expected single-scene sceneOfRecord not observed — see ${APP_LOG}"
+  fail "app window never became key${exit_note} — see ${APP_LOG} and ${APP_REPORT_COPY}"
 fi
 
 if [[ "$PROBE_DYNAMIC_FIREBASE" == "1" ]]; then
@@ -294,12 +387,12 @@ if [[ "$PROBE_DYNAMIC_FIREBASE" == "1" ]]; then
     --predicate "process == \"${PROCESS_NAME}\" AND eventMessage CONTAINS \"I-COR\"" \
     >"$RETRO_LOG" 2>&1 || true
   log "retrospective log show (I-COR) → ${RETRO_LOG} ($(wc -l <"$RETRO_LOG" | tr -d ' ') lines)"
-  rnfb_probe_launch_assert_configure_logged "$APP_LOG"
+  rnfb_probe_launch_assert_configure_logged "$APP_LOG" "$APP_REPORT_COPY"
 fi
 
 xcrun simctl terminate "$UDID" "$BUNDLE_ID"
 if [[ "$PROBE_DYNAMIC_FIREBASE" == "1" ]]; then
-  log "PASS: iOS 27 sim launch smoke, dynamic probe (foreground scene, RNFBFirebase.framework embedded and loaded, probe configure breadcrumb observed)"
+  log "PASS: iOS 27 sim launch smoke, dynamic probe (${pass_note}; RNFBFirebase.framework embedded and loaded, probe configure breadcrumb observed)"
 else
-  log "PASS: iOS 27 sim launch smoke (foreground scene, no UIScene runtime issue)"
+  log "PASS: iOS 27 sim launch smoke (${pass_note}; no UIScene runtime issue)"
 fi
