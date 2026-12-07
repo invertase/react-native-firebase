@@ -749,13 +749,14 @@ class FirebaseSpmTest < Minitest::Test
     calls
   end
 
-  def test_gul_sibling_detection_matches_messaging_or_analytics_only
+  def test_gul_sibling_detection_matches_messaging_analytics_or_auth_only
     load_firebase_spm
 
     with_rnfb_layout { |app_dir| refute rnfirebase_gul_sharing_sibling_installed?(app_dir) }
-    with_rnfb_layout('auth') { |app_dir| refute rnfirebase_gul_sharing_sibling_installed?(app_dir) }
+    with_rnfb_layout('app-check', 'firestore') { |app_dir| refute rnfirebase_gul_sharing_sibling_installed?(app_dir) }
     with_rnfb_layout('messaging') { |app_dir| assert rnfirebase_gul_sharing_sibling_installed?(app_dir) }
     with_rnfb_layout('analytics') { |app_dir| assert rnfirebase_gul_sharing_sibling_installed?(app_dir) }
+    with_rnfb_layout('auth') { |app_dir| assert rnfirebase_gul_sharing_sibling_installed?(app_dir) }
   end
 
   def test_gul_sibling_detection_ignores_directory_without_package_json
@@ -784,11 +785,27 @@ class FirebaseSpmTest < Minitest::Test
     assert_equal %w[GULNetwork GULReachability GULMethodSwizzler], calls[0][:products]
   end
 
+  # #9537: auth without messaging/analytics (the app-check,auth,firestore graph).
+  def test_declares_shared_google_utilities_with_only_auth_installed
+    calls = capture_spm_calls
+    load_firebase_spm
+    spec = MockSpec.new
+
+    with_rnfb_layout('app-check', 'auth', 'firestore') do |app_dir|
+      assert rnfirebase_declare_shared_google_utilities(spec, app_dir)
+    end
+
+    assert_equal 1, calls.length
+    assert_same spec, calls[0][:spec]
+    assert_equal rnfirebase_google_utilities_spm[:url], calls[0][:url]
+    assert_equal %w[GULNetwork GULReachability GULMethodSwizzler], calls[0][:products]
+  end
+
   def test_skips_shared_google_utilities_without_sibling
     calls = capture_spm_calls
     load_firebase_spm
 
-    with_rnfb_layout('auth') do |app_dir|
+    with_rnfb_layout('app-check', 'firestore') do |app_dir|
       refute rnfirebase_declare_shared_google_utilities(MockSpec.new, app_dir)
     end
 
