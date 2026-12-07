@@ -23,6 +23,11 @@
   self.registeredForRemoteNotifications = NO;
 }
 
+- (UIBackgroundTaskIdentifier)beginBackgroundTaskWithExpirationHandler:(void (^)(void))handler {
+  (void)handler;
+  return 1;
+}
+
 - (void)endBackgroundTask:(UIBackgroundTaskIdentifier)identifier {
   (void)identifier;
 }

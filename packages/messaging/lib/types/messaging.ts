@@ -610,6 +610,12 @@ export interface Messaging extends ReactNativeFirebase.FirebaseModule {
    *
    * > This subscriber method is only called when the app is active (in the foreground).
    *
+   * On iOS, iOS may hold back the delivery of a `content-available` message it already displayed
+   * while the app was in the background or quit, and deliver it as the app opens. If that
+   * notification is still in Notification Center, the message goes to the background message
+   * handler instead of this listener. Otherwise it arrives here, so de-duplicate by `messageId`
+   * if you display notifications from this listener.
+   *
    * @param listener Called with a `RemoteMessage` when a new FCM payload is received from the server.
    */
   onMessage(listener: (message: RemoteMessage) => any): () => void;

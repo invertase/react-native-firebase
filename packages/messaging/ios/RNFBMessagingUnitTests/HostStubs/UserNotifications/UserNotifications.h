@@ -14,7 +14,19 @@
 
 @interface UNNotification : NSObject
 @property(nonatomic, strong) UNNotificationRequest *request;
+@property(nonatomic, copy) NSDate *date;
 - (instancetype)initWithUserInfo:(NSDictionary *)userInfo;
+@end
+
+@interface UNUserNotificationCenter : NSObject
++ (UNUserNotificationCenter *)currentNotificationCenter;
+- (void)getDeliveredNotificationsWithCompletionHandler:
+    (void (^)(NSArray<UNNotification *> *notifications))completionHandler;
+
+#pragma mark Test knobs
+
+@property(nonatomic, copy) NSArray<UNNotification *> *deliveredNotificationsForTesting;
+- (void)resetForTesting;
 @end
 
 @protocol UNUserNotificationCenterDelegate <NSObject>

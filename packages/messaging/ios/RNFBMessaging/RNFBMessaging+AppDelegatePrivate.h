@@ -32,6 +32,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) BOOL backgroundMessageHandlerSet;
 @property(nonatomic, copy) void (^completionHandler)(UIBackgroundFetchResult);
 @property(nonatomic, assign) UIBackgroundTaskIdentifier backgroundTaskId;
+// When the app last launched or entered the foreground. A delivered notification dated before
+// this was presented by iOS while the app was not in the foreground.
+@property(atomic, strong, nullable) NSDate *foregroundEntryDate;
 
 - (void)observe;
 

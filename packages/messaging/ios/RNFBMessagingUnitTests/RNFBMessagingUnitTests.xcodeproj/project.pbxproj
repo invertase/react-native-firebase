@@ -33,6 +33,8 @@
 		M1000000000000000000004C /* RNFBMessaging+NSNotificationCenter.m in Sources */ = {isa = PBXBuildFile; fileRef = M1000000000000000000004D /* RNFBMessaging+NSNotificationCenter.m */; };
 		M1000000000000000000004E /* RNFBJSONHostStub.m in Sources */ = {isa = PBXBuildFile; fileRef = M1000000000000000000004F /* RNFBJSONHostStub.m */; };
 		M10000000000000000000050 /* RNFBMessagingCollaboratorsHostStub.m in Sources */ = {isa = PBXBuildFile; fileRef = M10000000000000000000051 /* RNFBMessagingCollaboratorsHostStub.m */; };
+		M10000000000000000000056 /* RNFBMessaging+AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = M10000000000000000000057 /* RNFBMessaging+AppDelegate.m */; };
+		M10000000000000000000054 /* RNFBMessagingAppDelegateRoutingTests.m in Sources */ = {isa = PBXBuildFile; fileRef = M10000000000000000000055 /* RNFBMessagingAppDelegateRoutingTests.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -67,6 +69,8 @@
 		M1000000000000000000004D /* RNFBMessaging+NSNotificationCenter.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "RNFBMessaging+NSNotificationCenter.m"; path = "../RNFBMessaging/RNFBMessaging+NSNotificationCenter.m"; sourceTree = SOURCE_ROOT; };
 		M1000000000000000000004F /* RNFBJSONHostStub.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = RNFBJSONHostStub.m; path = HostStubs/RNFBApp/RNFBJSONHostStub.m; sourceTree = "<group>"; };
 		M10000000000000000000051 /* RNFBMessagingCollaboratorsHostStub.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = RNFBMessagingCollaboratorsHostStub.m; path = HostStubs/RNFBMessaging/RNFBMessagingCollaboratorsHostStub.m; sourceTree = "<group>"; };
+		M10000000000000000000057 /* RNFBMessaging+AppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "RNFBMessaging+AppDelegate.m"; path = "../RNFBMessaging/RNFBMessaging+AppDelegate.m"; sourceTree = SOURCE_ROOT; };
+		M10000000000000000000055 /* RNFBMessagingAppDelegateRoutingTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RNFBMessagingAppDelegateRoutingTests.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -120,6 +124,8 @@
 				M1000000000000000000004B /* RNFBMessagingHeadlessRootViewSyncTests.m */,
 				M10000000000000000000053 /* RNFBMessagingSceneHeadlessDetectionTests.m */,
 				M1000000000000000000004D /* RNFBMessaging+NSNotificationCenter.m */,
+				M10000000000000000000057 /* RNFBMessaging+AppDelegate.m */,
+				M10000000000000000000055 /* RNFBMessagingAppDelegateRoutingTests.m */,
 				M1000000000000000000004F /* RNFBJSONHostStub.m */,
 				M10000000000000000000051 /* RNFBMessagingCollaboratorsHostStub.m */,
 				M10000000000000000000049 /* UIWindowHostStub.m */,
@@ -213,6 +219,8 @@
 				M1000000000000000000004C /* RNFBMessaging+NSNotificationCenter.m in Sources */,
 				M1000000000000000000004E /* RNFBJSONHostStub.m in Sources */,
 				M10000000000000000000050 /* RNFBMessagingCollaboratorsHostStub.m in Sources */,
+				M10000000000000000000056 /* RNFBMessaging+AppDelegate.m in Sources */,
+				M10000000000000000000054 /* RNFBMessagingAppDelegateRoutingTests.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -25,6 +25,7 @@
 @import FirebaseMessaging;
 #endif
 #import <GoogleUtilities/GULAppDelegateSwizzler.h>
+#import <UserNotifications/UserNotifications.h>
 #import <objc/runtime.h>
 
 #import <RNFBApp/RNFBRCTEventEmitter.h>
@@ -231,98 +232,156 @@
   if (userInfo[@"gcm.message_id"]) {
     DLog(@"didReceiveRemoteNotification gcm.message_id was present %@", userInfo);
 
-    if ([UIApplication sharedApplication].applicationState == UIApplicationStateBackground) {
-      // Store the completion handler to call later when the JS code finishes
-      RNFBMessagingAppDelegate *sharedInstance = [RNFBMessagingAppDelegate sharedInstance];
-      sharedInstance.completionHandler = completionHandler;
+    // `self` is the host app delegate when this method was added to it as a donor in `observe`.
+    RNFBMessagingAppDelegate *sharedInstance = [RNFBMessagingAppDelegate sharedInstance];
+    UIApplicationState state = [UIApplication sharedApplication].applicationState;
+    if (state == UIApplicationStateBackground) {
+      [sharedInstance deliverToBackgroundHandler:userInfo
+                                     application:application
+                               completionHandler:completionHandler];
+    } else if (state == UIApplicationStateInactive) {
+      // iOS may hold back the content-available delivery of a push it already presented while the
+      // app was suspended or terminated, and hand it over as the app comes to the foreground.
+      [sharedInstance
+          wasPresentedBeforeForegroundEntry:userInfo
+                                 completion:^(BOOL presentedBeforeForegroundEntry) {
+                                   dispatch_async(dispatch_get_main_queue(), ^{
+                                     if (presentedBeforeForegroundEntry) {
+                                       [sharedInstance
+                                           deliverToBackgroundHandler:userInfo
+                                                          application:application
+                                                    completionHandler:completionHandler];
+                                     } else {
+                                       [sharedInstance deliverToForeground:userInfo
+                                                         completionHandler:completionHandler];
+                                     }
+                                   });
+                                 }];
+    } else {
+      [sharedInstance deliverToForeground:userInfo completionHandler:completionHandler];
+    }
+  } else {
+    completionHandler(UIBackgroundFetchResultNoData);
+  }
+}
 
-      // If app is in background state, register background task to guarantee async queues aren't
-      // frozen.
-      sharedInstance.backgroundTaskId = [application beginBackgroundTaskWithExpirationHandler:^{
-        dispatch_async(dispatch_get_main_queue(), ^{
-          if (sharedInstance.backgroundTaskId != UIBackgroundTaskInvalid) {
-            [application endBackgroundTask:sharedInstance.backgroundTaskId];
-            sharedInstance.backgroundTaskId = UIBackgroundTaskInvalid;
+- (void)deliverToForeground:(NSDictionary *)userInfo
+          completionHandler:(void (^)(UIBackgroundFetchResult result))completionHandler {
+  DLog(@"didReceiveRemoteNotification while app was in foreground");
+  [[RNFBRCTEventEmitter shared]
+      sendEventWithName:@"messaging_message_received"
+                   body:[RNFBMessagingSerializer remoteMessageUserInfoToDict:userInfo]];
+  completionHandler(UIBackgroundFetchResultNoData);
+}
+
+- (void)wasPresentedBeforeForegroundEntry:(NSDictionary *)userInfo
+                               completion:
+                                   (void (^)(BOOL presentedBeforeForegroundEntry))completion {
+  NSDate *foregroundEntryDate = self.foregroundEntryDate;
+  id messageId = userInfo[@"gcm.message_id"];
+  id aps = userInfo[@"aps"];
+  BOOL hasAlert = [aps isKindOfClass:[NSDictionary class]] && aps[@"alert"] != nil;
+  // Only a message with an alert can have been displayed.
+  if (foregroundEntryDate == nil || messageId == nil || !hasAlert) {
+    completion(NO);
+    return;
+  }
+  [[UNUserNotificationCenter currentNotificationCenter]
+      getDeliveredNotificationsWithCompletionHandler:^(NSArray<UNNotification *> *notifications) {
+        for (UNNotification *notification in notifications) {
+          if ([notification.request.content.userInfo[@"gcm.message_id"] isEqual:messageId] &&
+              [notification.date compare:foregroundEntryDate] == NSOrderedAscending) {
+            completion(YES);
+            return;
           }
-        });
+        }
+        completion(NO);
       }];
+}
 
-      dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(25 * NSEC_PER_SEC)),
-                     dispatch_get_main_queue(), ^{
-                       if (sharedInstance.completionHandler) {
-                         sharedInstance.completionHandler(UIBackgroundFetchResultNewData);
-                         sharedInstance.completionHandler = nil;
-                       }
+- (void)deliverToBackgroundHandler:(NSDictionary *)userInfo
+                       application:(UIApplication *)application
+                 completionHandler:(void (^)(UIBackgroundFetchResult result))completionHandler {
+  // Store the completion handler to call later when the JS code finishes
+  RNFBMessagingAppDelegate *sharedInstance = [RNFBMessagingAppDelegate sharedInstance];
+  sharedInstance.completionHandler = completionHandler;
 
-                       // Stop background task after the longest timeout, async queue is okay to
-                       // freeze again after handling period
-                       if (sharedInstance.backgroundTaskId != UIBackgroundTaskInvalid) {
-                         [application endBackgroundTask:sharedInstance.backgroundTaskId];
-                         sharedInstance.backgroundTaskId = UIBackgroundTaskInvalid;
-                       }
-                     });
+  // If app is in background state, register background task to guarantee async queues aren't
+  // frozen.
+  sharedInstance.backgroundTaskId = [application beginBackgroundTaskWithExpirationHandler:^{
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (sharedInstance.backgroundTaskId != UIBackgroundTaskInvalid) {
+        [application endBackgroundTask:sharedInstance.backgroundTaskId];
+        sharedInstance.backgroundTaskId = UIBackgroundTaskInvalid;
+      }
+    });
+  }];
 
-      [sharedInstance.conditionBackgroundMessageHandlerSet lock];
-      @try {
-        DLog(@"didReceiveRemoteNotification sharedInstance.backgroundMessageHandlerSet = %@",
-             sharedInstance.backgroundMessageHandlerSet ? @"YES" : @"NO");
-        if (sharedInstance.backgroundMessageHandlerSet) {
-          // Normal path, backgroundMessageHandlerSet has already been set, queue the notification
-          // for immediate delivery
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(25 * NSEC_PER_SEC)),
+                 dispatch_get_main_queue(), ^{
+                   if (sharedInstance.completionHandler) {
+                     sharedInstance.completionHandler(UIBackgroundFetchResultNewData);
+                     sharedInstance.completionHandler = nil;
+                   }
+
+                   // Stop background task after the longest timeout, async queue is okay to
+                   // freeze again after handling period
+                   if (sharedInstance.backgroundTaskId != UIBackgroundTaskInvalid) {
+                     [application endBackgroundTask:sharedInstance.backgroundTaskId];
+                     sharedInstance.backgroundTaskId = UIBackgroundTaskInvalid;
+                   }
+                 });
+
+  [sharedInstance.conditionBackgroundMessageHandlerSet lock];
+  @try {
+    DLog(@"didReceiveRemoteNotification sharedInstance.backgroundMessageHandlerSet = %@",
+         sharedInstance.backgroundMessageHandlerSet ? @"YES" : @"NO");
+    if (sharedInstance.backgroundMessageHandlerSet) {
+      // Normal path, backgroundMessageHandlerSet has already been set, queue the notification
+      // for immediate delivery
+      dispatch_async(dispatch_get_main_queue(), ^{
+        [[RNFBRCTEventEmitter shared]
+            sendEventWithName:@"messaging_message_received_background"
+                         body:[RNFBMessagingSerializer remoteMessageUserInfoToDict:userInfo]];
+      });
+      DLog(@"didReceiveRemoteNotification without waiting for backgroundMessageHandlerSet to "
+           @"be set");
+    } else {
+      // This spin needs to be on a background/concurrent queue to await the setup of
+      // backgroundMessageHandlerSet and not block the main thread
+      dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        // Reaquire the lock in this new closure
+        [sharedInstance.conditionBackgroundMessageHandlerSet lock];
+        @try {
+          // Spin/wait until backgroundMessageHandlerSet
+          // NB it is possible while this closure was being scheduled that
+          // backgroundMessageHandlerSet is already set and this loop is skipped
+          while (!sharedInstance.backgroundMessageHandlerSet) {
+            DLog(@"didReceiveRemoteNotification waiting for "
+                 @"sharedInstance.backgroundMessageHandlerSet %@",
+                 sharedInstance.backgroundMessageHandlerSet ? @"YES" : @"NO");
+            if (![sharedInstance.conditionBackgroundMessageHandlerSet
+                    waitUntilDate:[NSDate dateWithTimeIntervalSinceNow:25]]) {
+              // If after 25 seconds the client hasn't called backgroundMessageHandlerSet, give
+              // up on this notification
+              ELog(@"didReceiveRemoteNotification timed out waiting for "
+                   @"sharedInstance.backgroundMessageHandlerSet");
+              return;
+            }
+          }
           dispatch_async(dispatch_get_main_queue(), ^{
             [[RNFBRCTEventEmitter shared]
                 sendEventWithName:@"messaging_message_received_background"
                              body:[RNFBMessagingSerializer remoteMessageUserInfoToDict:userInfo]];
           });
-          DLog(@"didReceiveRemoteNotification without waiting for backgroundMessageHandlerSet to "
-               @"be set");
-        } else {
-          // This spin needs to be on a background/concurrent queue to await the setup of
-          // backgroundMessageHandlerSet and not block the main thread
-          dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-            // Reaquire the lock in this new closure
-            [sharedInstance.conditionBackgroundMessageHandlerSet lock];
-            @try {
-              // Spin/wait until backgroundMessageHandlerSet
-              // NB it is possible while this closure was being scheduled that
-              // backgroundMessageHandlerSet is already set and this loop is skipped
-              while (!sharedInstance.backgroundMessageHandlerSet) {
-                DLog(@"didReceiveRemoteNotification waiting for "
-                     @"sharedInstance.backgroundMessageHandlerSet %@",
-                     sharedInstance.backgroundMessageHandlerSet ? @"YES" : @"NO");
-                if (![sharedInstance.conditionBackgroundMessageHandlerSet
-                        waitUntilDate:[NSDate dateWithTimeIntervalSinceNow:25]]) {
-                  // If after 25 seconds the client hasn't called backgroundMessageHandlerSet, give
-                  // up on this notification
-                  ELog(@"didReceiveRemoteNotification timed out waiting for "
-                       @"sharedInstance.backgroundMessageHandlerSet");
-                  return;
-                }
-              }
-              dispatch_async(dispatch_get_main_queue(), ^{
-                [[RNFBRCTEventEmitter shared]
-                    sendEventWithName:@"messaging_message_received_background"
-                                 body:[RNFBMessagingSerializer
-                                          remoteMessageUserInfoToDict:userInfo]];
-              });
-              DLog(@"didReceiveRemoteNotification after waiting for backgroundMessageHandlerSet");
-            } @finally {
-              [sharedInstance.conditionBackgroundMessageHandlerSet unlock];
-            }
-          });
+          DLog(@"didReceiveRemoteNotification after waiting for backgroundMessageHandlerSet");
+        } @finally {
+          [sharedInstance.conditionBackgroundMessageHandlerSet unlock];
         }
-      } @finally {
-        [sharedInstance.conditionBackgroundMessageHandlerSet unlock];
-      }
-    } else {
-      DLog(@"didReceiveRemoteNotification while app was in foreground");
-      [[RNFBRCTEventEmitter shared]
-          sendEventWithName:@"messaging_message_received"
-                       body:[RNFBMessagingSerializer remoteMessageUserInfoToDict:userInfo]];
-      completionHandler(UIBackgroundFetchResultNoData);
+      });
     }
-  } else {
-    completionHandler(UIBackgroundFetchResultNoData);
+  } @finally {
+    [sharedInstance.conditionBackgroundMessageHandlerSet unlock];
   }
 }
 

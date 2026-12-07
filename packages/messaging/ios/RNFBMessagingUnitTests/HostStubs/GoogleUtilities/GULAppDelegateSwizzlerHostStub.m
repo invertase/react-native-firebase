@@ -9,4 +9,11 @@
   return [UIApplication sharedApplication];
 }
 
++ (void)registerAppDelegateInterceptor:(id<UIApplicationDelegate>)interceptor {
+  (void)interceptor;
+}
+
++ (void)proxyOriginalDelegateIncludingAPNSMethods {
+}
+
 @end

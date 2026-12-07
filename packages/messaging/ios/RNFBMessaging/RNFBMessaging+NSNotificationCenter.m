@@ -98,6 +98,7 @@
 #pragma mark Application Notifications
 
 - (void)application_onDidFinishLaunchingNotification:(nonnull NSNotification *)notification {
+  [RNFBMessagingAppDelegate sharedInstance].foregroundEntryDate = [NSDate date];
   // setup our delegates & swizzling after app finishes launching
   // these methods are idempotent so can safely be called multiple times
   [[RNFBMessagingAppDelegate sharedInstance] observe];
@@ -147,6 +148,7 @@
 }
 
 - (void)application_onDidEnterForeground {
+  [RNFBMessagingAppDelegate sharedInstance].foregroundEntryDate = [NSDate date];
   isHeadless = NO;
   if ([self isSceneHeadlessDetectionActive] && [self hasConnectedWindowScene]) {
     // each scene resets its own root views in scene_onWillEnterForeground:, so a scene that
@@ -172,6 +174,7 @@
 }
 
 - (void)scene_onWillEnterForeground:(NSNotification *)notification {
+  [RNFBMessagingAppDelegate sharedInstance].foregroundEntryDate = [NSDate date];
   if (![self isSceneHeadlessDetectionActive] ||
       ![notification.object isKindOfClass:[UIWindowScene class]]) {
     return;
