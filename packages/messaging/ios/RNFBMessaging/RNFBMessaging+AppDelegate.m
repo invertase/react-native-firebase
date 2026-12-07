@@ -35,7 +35,22 @@
 #import "RNFBMessaging+AppDelegatePrivate.h"
 #import "RNFBMessagingSerializer.h"
 
-@implementation RNFBMessagingAppDelegate
+// One background message delivery: its completion handler, background task and timeout.
+@interface RNFBMessagingBackgroundDelivery : NSObject
+@property(nonatomic, copy, nullable) void (^completionHandler)(UIBackgroundFetchResult);
+@property(nonatomic, assign) UIBackgroundTaskIdentifier backgroundTaskId;
+// Its event went to JS, so JS will call completeNotificationProcessing once for it.
+@property(nonatomic, assign) BOOL emitted;
+@end
+
+@implementation RNFBMessagingBackgroundDelivery
+@end
+
+@implementation RNFBMessagingAppDelegate {
+  NSMutableArray<RNFBMessagingBackgroundDelivery *> *_pendingBackgroundDeliveries;
+  // JS completions still to come for emitted deliveries that were already finished natively.
+  NSUInteger _orphanedJSCompletions;
+}
 
 + (instancetype)sharedInstance {
   static dispatch_once_t once;
@@ -44,6 +59,7 @@
     sharedInstance = [[RNFBMessagingAppDelegate alloc] init];
     sharedInstance.conditionBackgroundMessageHandlerSet = [[NSCondition alloc] init];
     sharedInstance.backgroundMessageHandlerSet = NO;
+    sharedInstance.backgroundDeliveryTimeout = 25;
   });
   return sharedInstance;
 }
@@ -302,35 +318,9 @@
 - (void)deliverToBackgroundHandler:(NSDictionary *)userInfo
                        application:(UIApplication *)application
                  completionHandler:(void (^)(UIBackgroundFetchResult result))completionHandler {
-  // Store the completion handler to call later when the JS code finishes
   RNFBMessagingAppDelegate *sharedInstance = [RNFBMessagingAppDelegate sharedInstance];
-  sharedInstance.completionHandler = completionHandler;
-
-  // If app is in background state, register background task to guarantee async queues aren't
-  // frozen.
-  sharedInstance.backgroundTaskId = [application beginBackgroundTaskWithExpirationHandler:^{
-    dispatch_async(dispatch_get_main_queue(), ^{
-      if (sharedInstance.backgroundTaskId != UIBackgroundTaskInvalid) {
-        [application endBackgroundTask:sharedInstance.backgroundTaskId];
-        sharedInstance.backgroundTaskId = UIBackgroundTaskInvalid;
-      }
-    });
-  }];
-
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(25 * NSEC_PER_SEC)),
-                 dispatch_get_main_queue(), ^{
-                   if (sharedInstance.completionHandler) {
-                     sharedInstance.completionHandler(UIBackgroundFetchResultNewData);
-                     sharedInstance.completionHandler = nil;
-                   }
-
-                   // Stop background task after the longest timeout, async queue is okay to
-                   // freeze again after handling period
-                   if (sharedInstance.backgroundTaskId != UIBackgroundTaskInvalid) {
-                     [application endBackgroundTask:sharedInstance.backgroundTaskId];
-                     sharedInstance.backgroundTaskId = UIBackgroundTaskInvalid;
-                   }
-                 });
+  RNFBMessagingBackgroundDelivery *delivery =
+      [sharedInstance beginBackgroundDelivery:completionHandler application:application];
 
   [sharedInstance.conditionBackgroundMessageHandlerSet lock];
   @try {
@@ -340,6 +330,7 @@
       // Normal path, backgroundMessageHandlerSet has already been set, queue the notification
       // for immediate delivery
       dispatch_async(dispatch_get_main_queue(), ^{
+        [sharedInstance markBackgroundDeliveryEmitted:delivery];
         [[RNFBRCTEventEmitter shared]
             sendEventWithName:@"messaging_message_received_background"
                          body:[RNFBMessagingSerializer remoteMessageUserInfoToDict:userInfo]];
@@ -370,6 +361,7 @@
             }
           }
           dispatch_async(dispatch_get_main_queue(), ^{
+            [sharedInstance markBackgroundDeliveryEmitted:delivery];
             [[RNFBRCTEventEmitter shared]
                 sendEventWithName:@"messaging_message_received_background"
                              body:[RNFBMessagingSerializer remoteMessageUserInfoToDict:userInfo]];
@@ -382,6 +374,86 @@
     }
   } @finally {
     [sharedInstance.conditionBackgroundMessageHandlerSet unlock];
+  }
+}
+
+- (NSUInteger)pendingBackgroundDeliveryCount {
+  return _pendingBackgroundDeliveries.count;
+}
+
+// Holds the completion handler until JS finishes the message, and keeps a background task open so
+// async queues are not frozen meanwhile. Each delivery is finished exactly once: by JS, by its own
+// timeout, or when iOS expires its background task.
+- (RNFBMessagingBackgroundDelivery *)beginBackgroundDelivery:
+                                         (void (^)(UIBackgroundFetchResult result))completionHandler
+                                                 application:(UIApplication *)application {
+  if (_pendingBackgroundDeliveries == nil) {
+    _pendingBackgroundDeliveries = [NSMutableArray array];
+  }
+  RNFBMessagingBackgroundDelivery *delivery = [[RNFBMessagingBackgroundDelivery alloc] init];
+  delivery.completionHandler = completionHandler;
+  [_pendingBackgroundDeliveries addObject:delivery];
+
+  __weak RNFBMessagingAppDelegate *weakSelf = self;
+  __weak RNFBMessagingBackgroundDelivery *weakDelivery = delivery;
+  // UIKit calls this on the main thread, and the task must end before it returns.
+  delivery.backgroundTaskId = [application beginBackgroundTaskWithExpirationHandler:^{
+    [weakSelf finishBackgroundDeliveryNatively:weakDelivery];
+  }];
+
+  dispatch_after(
+      dispatch_time(DISPATCH_TIME_NOW, (int64_t)(self.backgroundDeliveryTimeout * NSEC_PER_SEC)),
+      dispatch_get_main_queue(), ^{
+        [weakSelf finishBackgroundDeliveryNatively:weakDelivery];
+      });
+  return delivery;
+}
+
+- (void)markBackgroundDeliveryEmitted:(RNFBMessagingBackgroundDelivery *)delivery {
+  if ([_pendingBackgroundDeliveries containsObject:delivery]) {
+    delivery.emitted = YES;
+  } else {
+    // Finished by its timeout before the event went out; JS will still complete it.
+    _orphanedJSCompletions += 1;
+  }
+}
+
+- (void)completeOldestBackgroundDelivery {
+  if (_orphanedJSCompletions > 0) {
+    _orphanedJSCompletions -= 1;
+    return;
+  }
+  RNFBMessagingBackgroundDelivery *oldestEmitted = nil;
+  for (RNFBMessagingBackgroundDelivery *delivery in _pendingBackgroundDeliveries) {
+    if (delivery.emitted) {
+      oldestEmitted = delivery;
+      break;
+    }
+  }
+  [self finishBackgroundDelivery:oldestEmitted];
+}
+
+// Timeout or task expiration. If JS has the event, its completion is still to come.
+- (void)finishBackgroundDeliveryNatively:(RNFBMessagingBackgroundDelivery *)delivery {
+  if (delivery != nil && delivery.emitted &&
+      [_pendingBackgroundDeliveries containsObject:delivery]) {
+    _orphanedJSCompletions += 1;
+  }
+  [self finishBackgroundDelivery:delivery];
+}
+
+- (void)finishBackgroundDelivery:(RNFBMessagingBackgroundDelivery *)delivery {
+  if (delivery == nil || ![_pendingBackgroundDeliveries containsObject:delivery]) {
+    return;
+  }
+  [_pendingBackgroundDeliveries removeObject:delivery];
+  if (delivery.completionHandler) {
+    delivery.completionHandler(UIBackgroundFetchResultNewData);
+    delivery.completionHandler = nil;
+  }
+  if (delivery.backgroundTaskId != UIBackgroundTaskInvalid) {
+    [[UIApplication sharedApplication] endBackgroundTask:delivery.backgroundTaskId];
+    delivery.backgroundTaskId = UIBackgroundTaskInvalid;
   }
 }
 
