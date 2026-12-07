@@ -16,10 +16,11 @@
 #     facade is what calls configure (proves the app compiled the probe
 #     AppClient import; the breadcrumb below is probe-owned after that path)
 #   - RNFBFirebase.framework is mapped into the running app process (dyld loaded it)
-#   - the app logged the probe-owned RNFB_PROBE_CONFIGURE_OK breadcrumb (NSLog
-#     right after RNFBFirebaseAppClient.configure() under
-#     RNFB_DYNAMIC_FIREBASE_PROBE). That is the primary configure proof: default
-#     log level, no GUL/FIR debug mode required.
+#   - the app recorded the probe-owned RNFB_PROBE_CONFIGURE_OK breadcrumb right
+#     after RNFBFirebaseAppClient.configure() under RNFB_DYNAMIC_FIREBASE_PROBE.
+#     That is the primary configure proof. The app writes it to its smoke report
+#     file (the unified log does not always keep the NSLog copy), and the app log
+#     is checked as a fallback.
 #   - FirebaseCore's "Configuring the default app." / I-COR000001 is secondary
 #     and soft: warn + diagnostics if the breadcrumb is present but I-COR is
 #     missing (debug logging/capture flake). Missing breadcrumb fails hard.
@@ -127,10 +128,19 @@ rnfb_probe_launch_assert_framework_loaded() {
   log "dyld: RNFBFirebase.framework is mapped into the running app"
 }
 
-# rnfb_probe_launch_dump_configure_diagnostics <app-log>
+# rnfb_probe_launch_dump_configure_diagnostics <app-log> [app-report]
 # Shared diagnostics for breadcrumb hard-fail and soft I-COR miss.
 rnfb_probe_launch_dump_configure_diagnostics() {
   local app_log="$1"
+  local app_report="${2:-}"
+
+  if [[ -n "$app_report" ]]; then
+    if [[ -f "$app_report" ]]; then
+      log "  app report ${app_report}: $(tr '\n' '|' <"$app_report")"
+    else
+      log "  app report ${app_report}: missing"
+    fi
+  fi
 
   log "  bytes=$(wc -c <"$app_log" | tr -d ' ') lines=$(wc -l <"$app_log" | tr -d ' ')"
   log "  firebase-ish lines:"
@@ -140,21 +150,26 @@ rnfb_probe_launch_dump_configure_diagnostics() {
     || log "  (none)"
 }
 
-# rnfb_probe_launch_assert_configure_logged <app-log>
-# Primary: hard-assert RNFB_PROBE_CONFIGURE_OK (probe-owned NSLog after configure).
+# rnfb_probe_launch_assert_configure_logged <app-log> [app-report]
+# Primary: hard-assert RNFB_PROBE_CONFIGURE_OK (probe-owned, written after
+# configure) in the app report file, or in the app log as a fallback.
 # Secondary: soft-check FirebaseCore I-COR000001 dual-substring — warn + diagnostics
 # when the breadcrumb is present but I-COR is missing; do not fail the job.
 rnfb_probe_launch_assert_configure_logged() {
   local app_log="$1"
+  local app_report="${2:-}"
   local matches
   local breadcrumb_ok=0
   local icor_ok=0
 
   [[ -f "$app_log" ]] || fail "app log was not found: ${app_log}"
 
-  if grep -Fq "$RNFB_PROBE_LAUNCH_CONFIGURE_BREADCRUMB" "$app_log"; then
+  if [[ -n "$app_report" ]] && grep -Fq "$RNFB_PROBE_LAUNCH_CONFIGURE_BREADCRUMB" "$app_report" 2>/dev/null; then
     breadcrumb_ok=1
-    log "probe configure breadcrumb observed: ${RNFB_PROBE_LAUNCH_CONFIGURE_BREADCRUMB}"
+    log "probe configure breadcrumb observed in the app report: ${RNFB_PROBE_LAUNCH_CONFIGURE_BREADCRUMB}"
+  elif grep -Fq "$RNFB_PROBE_LAUNCH_CONFIGURE_BREADCRUMB" "$app_log"; then
+    breadcrumb_ok=1
+    log "probe configure breadcrumb observed in the app log: ${RNFB_PROBE_LAUNCH_CONFIGURE_BREADCRUMB}"
   fi
 
   if matches="$(grep -F "$RNFB_PROBE_LAUNCH_CONFIGURE_CODE" "$app_log" | grep -F "$RNFB_PROBE_LAUNCH_CONFIGURE_MARKER")"; then
@@ -170,12 +185,12 @@ rnfb_probe_launch_assert_configure_logged() {
   if [[ "$breadcrumb_ok" -eq 1 ]]; then
     # Configure ran (probe breadcrumb); missing I-COR is a debug-log/capture flake.
     log "WARN: FirebaseCore marker '${RNFB_PROBE_LAUNCH_CONFIGURE_MARKER}' (${RNFB_PROBE_LAUNCH_CONFIGURE_CODE}) missing in ${app_log}, but probe breadcrumb is present — soft (debug logging/capture); see diagnostics:"
-    rnfb_probe_launch_dump_configure_diagnostics "$app_log"
+    rnfb_probe_launch_dump_configure_diagnostics "$app_log" "$app_report"
     return 0
   fi
 
   # Breadcrumb missing: hard fail whether or not I-COR appeared.
-  log "configure breadcrumb miss — log diagnostics for ${app_log}:"
-  rnfb_probe_launch_dump_configure_diagnostics "$app_log"
-  fail "probe configure breadcrumb '${RNFB_PROBE_LAUNCH_CONFIGURE_BREADCRUMB}' missing in ${app_log}. RNFBFirebaseAppClient.configure() did not run (or NSLog was not captured); see diagnostics above and uploaded artifact."
+  log "configure breadcrumb miss — diagnostics for ${app_log}:"
+  rnfb_probe_launch_dump_configure_diagnostics "$app_log" "$app_report"
+  fail "probe configure breadcrumb '${RNFB_PROBE_LAUNCH_CONFIGURE_BREADCRUMB}' missing in ${app_report:-the app report} and ${app_log}. RNFBFirebaseAppClient.configure() did not run; see diagnostics above and uploaded artifact."
 }

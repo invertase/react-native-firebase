@@ -623,6 +623,9 @@ mocks-lookup.ts
 .nx/
 .claude/
 .codex/
+# reeval runtime data (session spool, CLI log, eval scratch); the telemetry spec is committed
+.reeval/*
+!.reeval/specs.json
 Package.Resolved
 
 # Docs snippet type-check harness (yarn docs:tsc:check) — generated
