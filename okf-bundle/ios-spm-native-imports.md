@@ -517,7 +517,14 @@ The phase:
 - copies missing frameworks from `$(BUILT_PRODUCTS_DIR)/PackageFrameworks` to
   `$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)`;
 - does not overwrite frameworks already embedded by CocoaPods;
-- removes headers/modules from copied bundles and signs them when required.
+- removes headers/modules from copied bundles;
+- signs every dynamic framework it handles when signing is enabled, whether it
+  was just copied or was already in the bundle. Signing an existing
+  destination keeps an earlier unsigned copy from failing device installs with
+  "No code signature found". The phase is always out of date, so this
+  `codesign --force` runs on every signed build and also re-signs a
+  same-named framework another phase embedded. Static frameworks are skipped
+  before both copy and sign.
 
 The hook is guarded and idempotent. If CocoaPods changes the integration point,
 `pod install` warns with the explicit
