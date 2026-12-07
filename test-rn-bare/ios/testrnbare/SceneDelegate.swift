@@ -42,7 +42,7 @@ class SceneDelegate: ReactNativeDelegate, UIWindowSceneDelegate {
     }
     if !sceneActiveReported {
       sceneActiveReported = true
-      writeSmokeLine(
+      rnfbWriteSmokeLine(
         "RNFB_SMOKE_SCENE_ACTIVE connectedScenes=\(UIApplication.shared.connectedScenes.count) "
           + "keyWindow=\(windowScene.keyWindow == nil ? 0 : 1)")
     }
@@ -79,22 +79,9 @@ class SceneDelegate: ReactNativeDelegate, UIWindowSceneDelegate {
       return
     }
     keyWindowReported = true
-    writeSmokeLine(
+    rnfbWriteSmokeLine(
       "RNFB_SMOKE_KEY_WINDOW connectedScenes=\(UIApplication.shared.connectedScenes.count) "
         + "sceneRole=\(scene.session.role.rawValue)")
-  }
-
-  private func writeSmokeLine(_ line: String) {
-    let data = Data((line + "\n").utf8)
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent(
-      "rnfb-smoke-report.txt")
-    if let handle = try? FileHandle(forWritingTo: url) {
-      handle.seekToEndOfFile()
-      handle.write(data)
-      try? handle.close()
-    } else {
-      try? data.write(to: url)
-    }
   }
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -103,6 +90,21 @@ class SceneDelegate: ReactNativeDelegate, UIWindowSceneDelegate {
 
   func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
     RCTLinkingManager.scene(scene, continue: userActivity)
+  }
+}
+
+// Appends one line to tmp/rnfb-smoke-report.txt in the app's data container,
+// which the CI launch smoke reads after launch.
+func rnfbWriteSmokeLine(_ line: String) {
+  let data = Data((line + "\n").utf8)
+  let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+    "rnfb-smoke-report.txt")
+  if let handle = try? FileHandle(forWritingTo: url) {
+    handle.seekToEndOfFile()
+    handle.write(data)
+    try? handle.close()
+  } else {
+    try? data.write(to: url)
   }
 }
 

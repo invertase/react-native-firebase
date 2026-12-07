@@ -362,6 +362,44 @@ ${body}
       expect(result.stdout).toContain('RNFBFirebaseAppClient.configure() did not run');
     });
 
+    it('passes on the breadcrumb in the app report when the log missed it', function () {
+      const file = writeLog(['unrelated line']);
+      const report = path.join(tmpDir, 'app.log.report.txt');
+      fs.writeFileSync(
+        report,
+        'RNFB_PROBE_CONFIGURE_OK\nRNFB_SMOKE_KEY_WINDOW connectedScenes=1 \n',
+      );
+      const result = runHelper(`rnfb_probe_launch_assert_configure_logged "${file}" "${report}"`);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('probe configure breadcrumb observed in the app report');
+      expect(result.stdout).toContain('soft (debug logging/capture)');
+    });
+
+    it('NEGATIVE: fails when neither the app report nor the log has the breadcrumb', function () {
+      const file = writeLog(['unrelated line', CONFIGURE_LINE]);
+      const report = path.join(tmpDir, 'app.log.report.txt');
+      fs.writeFileSync(report, 'RNFB_SMOKE_KEY_WINDOW connectedScenes=1 \n');
+      const result = runHelper(`rnfb_probe_launch_assert_configure_logged "${file}" "${report}"`);
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain(`app report ${report}: RNFB_SMOKE_KEY_WINDOW`);
+      expect(result.stdout).toContain(`missing in ${report} and ${file}`);
+    });
+
+    it('NEGATIVE: reports a missing app report file and fails without the breadcrumb', function () {
+      const file = writeLog(['unrelated line']);
+      const report = path.join(tmpDir, 'nope.report.txt');
+      const result = runHelper(`rnfb_probe_launch_assert_configure_logged "${file}" "${report}"`);
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain(`app report ${report}: missing`);
+    });
+
+    it('passes the app report copy to the configure assertion', function () {
+      const smoke = fs.readFileSync(smokeScriptPath, 'utf8');
+      expect(smoke).toContain(
+        'rnfb_probe_launch_assert_configure_logged "$APP_LOG" "$APP_REPORT_COPY"',
+      );
+    });
+
     it('fails when the log file is missing', function () {
       const result = runHelper(
         `rnfb_probe_launch_assert_configure_logged "${path.join(tmpDir, 'missing.log')}"`,

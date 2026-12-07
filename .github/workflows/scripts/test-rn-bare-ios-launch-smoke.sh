@@ -387,7 +387,7 @@ if [[ "$PROBE_DYNAMIC_FIREBASE" == "1" ]]; then
     --predicate "process == \"${PROCESS_NAME}\" AND eventMessage CONTAINS \"I-COR\"" \
     >"$RETRO_LOG" 2>&1 || true
   log "retrospective log show (I-COR) → ${RETRO_LOG} ($(wc -l <"$RETRO_LOG" | tr -d ' ') lines)"
-  rnfb_probe_launch_assert_configure_logged "$APP_LOG"
+  rnfb_probe_launch_assert_configure_logged "$APP_LOG" "$APP_REPORT_COPY"
 fi
 
 xcrun simctl terminate "$UDID" "$BUNDLE_ID"
