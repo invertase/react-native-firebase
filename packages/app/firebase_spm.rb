@@ -937,7 +937,7 @@ end
 # skipped every native target, then integrate wrote `[CP] Embed Pods
 # Frameworks` without `[RNFB] Embed Firebase SPM Frameworks` or a
 # FirebaseCore `PBXBuildFile` -- undefined `_OBJC_CLASS_$_FIRApp` from
-# AppDelegate (#9158 / CPRN-301). A committed bare-RN `ios/` folder that
+# AppDelegate (#9158). A committed bare-RN `ios/` folder that
 # already had the CP phase from a prior `pod install` could look fine at
 # `post_install` and hid this on #9164.
 #
