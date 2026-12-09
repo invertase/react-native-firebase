@@ -303,6 +303,64 @@ describe('FirestorePipeline', function () {
       data.n.should.equal(7);
     });
 
+    it('reads back Bytes and VectorValue constants as bytes and vectors', async function () {
+      const { execute, constant } = firestorePipelinesModular;
+      const { getFirestore, doc, setDoc, Bytes, vector } = firestoreModular;
+
+      const db = getFirestore(DATABASE_ID);
+      const docPath = `${COLLECTION}/${Utils.randString(12, '#aA')}`;
+      const bytes = Bytes.fromBase64String(PIPELINE_TEST_BASE64);
+      const embedding = vector([0.12, 0.34, 0.56]);
+
+      await setDoc(doc(db, docPath), { marker: true });
+
+      const snapshot = await execute(
+        db
+          .pipeline()
+          .documents([docPath])
+          .select(
+            constant(bytes).as('payload'),
+            constant(embedding).as('embedding'),
+            constant({ payload: bytes, history: [embedding] }).as('nested'),
+          ),
+      );
+
+      snapshot.results.should.have.length(1);
+      const data = snapshot.results[0].data();
+
+      data.payload.toBase64().should.equal(PIPELINE_TEST_BASE64);
+      data.embedding.toArray().should.eql([0.12, 0.34, 0.56]);
+      data.nested.payload.toBase64().should.equal(PIPELINE_TEST_BASE64);
+      data.nested.history[0].toArray().should.eql([0.12, 0.34, 0.56]);
+    });
+
+    it('compares stored bytes against a Bytes constant', async function () {
+      const { execute, constant, field } = firestorePipelinesModular;
+      const { getFirestore, doc, setDoc, Bytes } = firestoreModular;
+
+      const db = getFirestore(DATABASE_ID);
+      const docPath = `${COLLECTION}/${Utils.randString(12, '#aA')}`;
+
+      await setDoc(doc(db, docPath), { payload: Bytes.fromBase64String(PIPELINE_TEST_BASE64) });
+
+      const snapshot = await execute(
+        db
+          .pipeline()
+          .documents([docPath])
+          .select(
+            field('payload')
+              .equal(constant(Bytes.fromBase64String(PIPELINE_TEST_BASE64)))
+              .as('eq'),
+            field('payload')
+              .equal(constant(Bytes.fromBase64String('aGVsbG8=')))
+              .as('ne'),
+          ),
+      );
+
+      snapshot.results.should.have.length(1);
+      snapshot.results[0].data().should.eql({ eq: true, ne: false });
+    });
+
     it('rejects constant maps shaped like a malformed timestamp at execute', async function () {
       const { execute, constant } = firestorePipelinesModular;
       const { getFirestore, doc, setDoc } = firestoreModular;
@@ -2912,6 +2970,59 @@ describe('FirestorePipeline', function () {
         should(data.cosDist).be.approximately(1, 0.0001);
         should(data.dotDist).be.approximately(0, 0.0001);
         should(data.euclidDist).be.approximately(Math.sqrt(2), 0.0001);
+      });
+
+      it('accepts VectorValue arguments in distance functions and findNearest', async function () {
+        const { execute, field, cosineDistance, dotProduct, euclideanDistance } =
+          firestorePipelinesModular;
+        const { getFirestore, collection, doc, setDoc, vector } = firestoreModular;
+        const db = getFirestore(DATABASE_ID);
+        const coll = collection(
+          db,
+          `${COLLECTION}/${Utils.randString(12, '#aA')}/vector-value-args`,
+        );
+
+        await Promise.all([
+          setDoc(doc(coll, 'near'), { name: 'near', embedding: vector([1.0, 0.0]) }),
+          setDoc(doc(coll, 'far'), { name: 'far', embedding: vector([0.0, 1.0]) }),
+        ]);
+
+        const distances = await execute(
+          db
+            .pipeline()
+            .documents([`${coll.path}/near`])
+            .select(
+              cosineDistance(field('embedding'), vector([0.0, 1.0])).as('cosDist'),
+              dotProduct(field('embedding'), vector([0.0, 1.0])).as('dotDist'),
+              euclideanDistance(field('embedding'), vector([0.0, 1.0])).as('euclidDist'),
+              field('embedding')
+                .cosineDistance(vector([1.0, 0.0]))
+                .as('fluentCosDist'),
+            ),
+        );
+
+        distances.results.should.have.length(1);
+        const data = distances.results[0].data();
+        should(data.cosDist).be.approximately(1, 0.0001);
+        should(data.dotDist).be.approximately(0, 0.0001);
+        should(data.euclidDist).be.approximately(Math.sqrt(2), 0.0001);
+        should(data.fluentCosDist).be.approximately(0, 0.0001);
+
+        const nearest = await execute(
+          db
+            .pipeline()
+            .collection(coll)
+            .findNearest({
+              field: 'embedding',
+              vectorValue: vector([1.0, 0.0]),
+              distanceMeasure: 'euclidean',
+              limit: 1,
+            })
+            .select('name'),
+        );
+
+        nearest.results.should.have.length(1);
+        nearest.results[0].data().name.should.equal('near');
       });
 
       it('executes findNearest vector search stage', async function () {
