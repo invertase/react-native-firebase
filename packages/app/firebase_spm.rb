@@ -205,12 +205,11 @@ end
 # firebase-ios-sdk SPM products are plain `.library(...)` (automatic linkage),
 # not `.library(type: .dynamic)`. See:
 # https://github.com/firebase/firebase-ios-sdk/blob/main/Package.swift
-# Automatic products are linked statically into each consumer. RNFB SPM mode
-# therefore requires `use_frameworks! :linkage => :dynamic` so the app can
-# build and run; static pod linkage collides those per-pod copies at link time.
-# Dynamic pods avoid the link failure but still embed a private copy per pod,
-# so third-party pods cannot share one FirebaseCore/FirebaseApp with RNFB
-# under SPM.
+# Static pod linkage collides per-pod copies at link time, so RNFB SPM mode
+# requires `use_frameworks! :linkage => :dynamic`. With dynamic pods, Xcode can
+# build a product several targets declare as one shared framework; whether a
+# third-party pod then shares FirebaseCore with RNFB depends on the build
+# (okf-bundle/ios-spm-native-imports.md).
 #
 # Returns true only when `$RNFirebaseDisableSPM` has been explicitly set to `true`.
 #
@@ -655,11 +654,12 @@ end
 # firebase-ios-sdk's SPM products are automatic libraries (plain `.library(...)`,
 # not `type: .dynamic`) -- see
 # https://github.com/firebase/firebase-ios-sdk/blob/main/Package.swift -- so
-# each pod that resolves Firebase via SPM statically embeds its own copy.
-# Under static pod linkage those copies collide when the app links
-# (`duplicate symbol`). Under dynamic pod linkage the app builds, but each
-# dynamic framework still keeps a private copy (runtime class duplication /
-# split FirebaseApp registries). There is no supported combination of RNFB's
+# under static pod linkage each pod that resolves Firebase via SPM embeds its
+# own copy and those copies collide when the app links (`duplicate symbol`).
+# Under dynamic pod linkage the app builds; whether pods then share one
+# FirebaseCore depends on the build (shared in some graphs, separate copies
+# with runtime class duplication in GitHub #9140; see
+# okf-bundle/ios-spm-native-imports.md). There is no supported combination of RNFB's
 # SPM mode with static linkage; the fix is to switch to dynamic linkage.
 #
 # Raises `Pod::Informative` -- CocoaPods' own user-facing error class, which
@@ -941,7 +941,7 @@ end
 # skipped every native target, then integrate wrote `[CP] Embed Pods
 # Frameworks` without `[RNFB] Embed Firebase SPM Frameworks` or a
 # FirebaseCore `PBXBuildFile` -- undefined `_OBJC_CLASS_$_FIRApp` from
-# AppDelegate (#9158 / CPRN-301). A committed bare-RN `ios/` folder that
+# AppDelegate (#9158). A committed bare-RN `ios/` folder that
 # already had the CP phase from a prior `pod install` could look fine at
 # `post_install` and hid this on #9164.
 #

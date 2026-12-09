@@ -205,21 +205,35 @@ warns and lists every path it checked rather than failing silently.
 
 firebase-ios-sdk `Package.swift` declares products as plain `.library(...)`
 with no `type: .dynamic` (confirmed on current tags, including 12.17.0).
-Automatic SPM libraries are linked statically into each consumer.
+Automatic SPM libraries have no fixed linkage: Xcode decides, per build,
+whether a consumer links a shared framework or gets a static copy.
 
 React Native's `spm_dependency` attaches those products to **each pod target**.
-With `use_frameworks! :linkage => :dynamic` (required for RNFB SPM mode):
+With `use_frameworks! :linkage => :dynamic` (required for RNFB SPM mode), two
+`FirebaseCore` outcomes have been observed:
 
-- each dynamic pod framework embeds a private FirebaseCore (and related)
-  copy;
-- the app target may also get a `PackageFrameworks/*_PackageProduct.framework`
-  via `rnfirebase_add_spm_core_to_app_target`;
-- runtime can log duplicate `FIRApp` / related classes;
-- `FirebaseApp.configure()` in the app does not configure another pod's copy.
+- **Shared** (Firebase iOS SDK 13.1.1, Xcode 27.1): a local stand-in pod (an
+  Expo fixture with a `:path` pod whose podspec calls `spm_dependency` for
+  `FirebaseCore`, `FirebaseAuth`, `FirebaseCrashlytics`, `FirebaseMessaging` and
+  `FirebaseStorage` at RNFB's exact version, and whose source calls
+  `[FIRApp defaultApp]`). `_OBJC_CLASS_$_FIRApp` is defined only in
+  `FirebaseCore.framework`, and the stand-in, `RNFBApp`, `RNFBAuth`,
+  `RNFBCrashlytics` and `RNFBStorage` all bind `FIRApp` from it, so one
+  `FirebaseApp.configure()` serves every pod.
+- **Separate copies**
+  ([#9140](https://github.com/invertase/react-native-firebase/issues/9140),
+  Firebase iOS SDK 12.17.0, Xcode 26.2): a third-party pod that declared
+  `FirebaseCore` and `FirebaseDataConnect` (separate package, no other
+  declarer). The runtime reported `FIRApp` implemented in the shared
+  `FirebaseCore_…_PackageProduct.framework` and also in that pod and in
+  `RNFBApp.framework`, so `FirebaseCore` was not shared even though several
+  targets declared it. Which difference (Xcode, SDK, or the extra package)
+  caused it is not established.
 
 | RNFB | Other native dependency | Shared FirebaseCore? |
 | ---- | ----------------------- | -------------------- |
-| SPM  | SPM (`spm_dependency`)  | No                   |
+| SPM  | SPM, SDK 13.1.1, Xcode 27.1, same exact version, declares `FirebaseCore`, every other product also declared by RNFB | Yes: one `FirebaseCore.framework` |
+| SPM  | SPM, SDK 12.17.0, Xcode 26.2, also declares `FirebaseDataConnect` (#9140) | No: separate copies in that pod and `RNFBApp` |
 | SPM  | CocoaPods Firebase pods | No (dual resolution; other pods must not declare Firebase CocoaPods — Firebase 13+ is SPM-only) |
 
 `$RNFirebaseDisableSPM = true` / Expo `disableSPM: true` **fail** `pod install` /
@@ -230,8 +244,9 @@ SPM + static pods is rejected by `rnfirebase_fail_if_spm_static_linkage!`:
 per-pod copies collide at link time (`duplicate symbol`). Static linkage is
 not a sharing path under SPM.
 
-This is a packaging limitation of automatic SPM libraries + per-pod
-attachment, not a Data Connect-specific bug. Consumer-facing guidance:
+The duplicate-class log at launch (`Class FIRApp is implemented in both …`)
+is the reliable signal that a pod does not share `FirebaseCore`. Consumer-facing
+guidance:
 [`docs/ios-spm.mdx`](../docs/ios-spm.mdx#sharing-firebasecore-with-other-native-pods).
 Tracked from GitHub
 [#9140](https://github.com/invertase/react-native-firebase/issues/9140).
@@ -242,11 +257,11 @@ the multi-pod sharing failure.
 
 ### Products another pod also declares
 
-Observed on Xcode 27 with `use_frameworks! :linkage => :dynamic`: when two
-targets declare the same SPM product, Xcode builds it once as
-`PackageFrameworks/<Product>_…_PackageProduct.framework`, and each declarer
-links only that framework. The framework does not re-export its own
-dependencies. A pod that calls a dependency's classes directly must therefore
+Observed with Firebase iOS SDK 13.1.1, Xcode 27.1 and
+`use_frameworks! :linkage => :dynamic`: with a second pod declaring the same
+Firebase product as an RNFB pod, Xcode built the product once as
+`PackageFrameworks/<Product>_…_PackageProduct.framework` and the RNFB pod linked
+only that framework, which does not re-export its own dependencies. A pod that calls a dependency's classes directly must therefore
 declare that dependency itself, or it fails to link as soon as a second pod
 (RNFB or third-party) declares the same main product
 ([#9438](https://github.com/invertase/react-native-firebase/issues/9438)).
@@ -268,20 +283,24 @@ default SPM graph; it declares `FirebaseCore` so the guard test in
 `firebase_spm_test.rb` holds for every source file that sends a FirebaseCore
 class message.
 
-To reproduce: make a second pod declare the products (for example add
+No build fixture guards this, because the failure depends on the resolved
+package graph: whether Xcode also puts `FirebaseCore` on an RNFB pod's link line
+varies. A test-expo build with `RNFBPerf.podspec` locally declaring
 `'FirebaseAuth', 'FirebaseCrashlytics', 'FirebaseMessaging', 'FirebaseStorage'`
-to `RNFBPerf.podspec`'s `firebase_dependency` locally) and run
-`yarn test-expo:ios:link`. Leave `FirebaseFirestore` out: a shared
-`FirebaseFirestore_…_PackageProduct.framework` fails to link on its own
-(undefined `absl::` symbols), independent of RNFB. With `FirebaseCrashlytics`
-in the stand-in, the duplicate-class check reports `FirebaseSessions` classes in
-both the shared Crashlytics framework and `RNFBPerf` (which still absorbs
-FirebasePerformance); that comes from the stand-in, not from RNFB.
+failed to link `RNFBStorage` (`FIRApp`), but the same build on a later package
+resolution linked, as did generated Expo fixtures with a third-party stand-in
+pod in Release and Debug. Leave `FirebaseFirestore` out of any such
+stand-in: a shared `FirebaseFirestore_…_PackageProduct.framework` fails to link
+on its own (undefined `absl::` symbols), independent of RNFB. A stand-in pod
+must not be named `RNFB…`: `rnfirebase_restore_dynamic_linkage_after_expo_prebuilt!`
+selects pods by that prefix.
 
-This section is about linking. The sharing table under
-[Automatic SPM products and multi-pod FirebaseCore sharing](#automatic-spm-products-and-multi-pod-firebasecore-sharing)
-is about whether
-one configured `FirebaseApp` is shared at runtime.
+`firebase_spm_test.rb` guards the declarations directly: every pod whose
+Objective-C or Swift sources call a FirebaseCore class (`[FIRApp …]`,
+`FIRApp.…`, `FirebaseApp.…`, comments and `#import` lines ignored) must list
+`FirebaseCore` in its `firebase_dependency` products, and
+`rnfirebase_google_utilities_spm` must include `GULAppDelegateSwizzler` while
+`RNFBMessaging` calls it.
 
 ## Exact SPM Firebase iOS SDK version
 
@@ -318,9 +337,8 @@ Consumer-facing version pin and `-ObjC` notes:
 
 ### GoogleUtilities: explicit `spm_dependency` lets pods share one product
 
-The FirebaseCore limitation above is about *automatic* SPM products declared
-only transitively. A related but narrower case: some `GoogleUtilities`
-products (`GULNetwork`, `GULReachability`, `GULMethodSwizzler`) were only
+The FirebaseCore copies above involve *automatic* SPM products. A related but
+narrower case: some `GoogleUtilities` products (`GULNetwork`, `GULReachability`, `GULMethodSwizzler`) were only
 reachable transitively through `FirebaseAnalytics`/`FirebaseMessaging` on
 `RNFBAnalytics.podspec`/`RNFBMessaging.podspec`, and Xcode's SPM integration
 did not reliably promote them to a shared `PackageProduct.framework` in that
@@ -333,8 +351,8 @@ Declaring the same GoogleUtilities products as an explicit top-level
 own `Package.swift` lists `GULAppDelegateSwizzler`) is enough for Xcode to build
 one shared dynamic framework per product and link every consumer against it,
 instead of duplicating it per pod. This is scoped to `GoogleUtilities`
-products specifically; it does not change the `FirebaseCore` sharing table
-above.
+products specifically; `FirebaseCore` sharing is covered in
+[Automatic SPM products and multi-pod FirebaseCore sharing](#automatic-spm-products-and-multi-pod-firebasecore-sharing).
 
 `GULAppDelegateSwizzler` is the fourth product in the shared declaration.
 `RNFBMessaging` calls it directly; see

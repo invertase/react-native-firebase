@@ -906,8 +906,21 @@ class FirebaseSpmTest < Minitest::Test
   # so a class message like `[FIRApp allApps]` fails to link unless the pod
   # declares FirebaseCore itself.
 
-  FIREBASE_CORE_CLASS_MESSAGE = /\[\s*(?:FIRApp|FIRConfiguration|FIROptions)\s+[A-Za-z]/
+  FIREBASE_CORE_CLASS_MESSAGE = /
+    \[\s*(?:FIRApp|FIRConfiguration|FIROptions)\s+[A-Za-z]   # [FIRApp allApps]
+    | \b(?:FIRApp|FIRConfiguration|FIROptions)\s*\.\s*[a-z]  # FIRApp.defaultApp
+  /x
   FIREBASE_CORE_SWIFT_CALL = /\b(?:FirebaseApp|FirebaseConfiguration|FirebaseOptions)\s*\.\s*[a-z]/
+
+  # Comments and #import lines mention FIRApp without calling it
+  # (e.g. `#import "RNFBApp/RCTConvert+FIRApp.h"`, `// FIRApp.name ...`).
+  # String literals are blanked first so `@"image/*"` or a URL cannot start a comment.
+  def native_code_only(source)
+    source.gsub(/^\s*#\s*(?:import|include)\b[^\n]*/, '')
+          .gsub(/@?"(?:\\.|[^"\\\n])*"/, '""')
+          .gsub(%r{/\*.*?\*/}m, '')
+          .gsub(%r{//[^\n]*}, '')
+  end
 
   def firebase_dependency_products(podspec_source)
     match = podspec_source.match(/firebase_dependency\(\s*s,\s*firebase_sdk_version,\s*\[([^\]]*)\]/m)
@@ -923,10 +936,28 @@ class FirebaseSpmTest < Minitest::Test
       next if relative.start_with?('app/') || relative.include?('UnitTests/')
 
       pattern = path.end_with?('.swift') ? FIREBASE_CORE_SWIFT_CALL : FIREBASE_CORE_CLASS_MESSAGE
-      next unless File.read(path).match?(pattern)
+      next unless native_code_only(File.read(path)).match?(pattern)
 
       relative.split('/').first
     end.uniq.sort
+  end
+
+  def test_firebase_core_scan_ignores_comments_and_imports_but_sees_dot_syntax
+    ignored = <<~OBJC
+      #import "RNFBApp/RCTConvert+FIRApp.h"
+      // FIRApp.name is the native app name; [FIRApp allApps] is not called here
+      /* [FIRConfiguration sharedInstance] */
+    OBJC
+    called = "#{ignored}NSString *name = FIRApp.defaultApp.name;\n"
+    after_string = <<~OBJC
+      NSString *mime = @"image/*";
+      NSDictionary *apps = [FIRApp allApps];
+      NSString *url = @"http://x"; /* note */
+    OBJC
+
+    refute_match FIREBASE_CORE_CLASS_MESSAGE, native_code_only(ignored)
+    assert_match FIREBASE_CORE_CLASS_MESSAGE, native_code_only(called)
+    assert_match FIREBASE_CORE_CLASS_MESSAGE, native_code_only(after_string)
   end
 
   def test_pods_calling_firebase_core_classes_declare_firebase_core

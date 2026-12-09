@@ -221,6 +221,31 @@ describe('Config Plugin iOS Tests - sceneDelegate', () => {
       expect(modifySceneDelegate(current.replace(/\n/g, '\r\n'))).toBeNull();
     });
 
+    it('keeps a CRLF file CRLF when inserting or upgrading the block', async () => {
+      const sceneDelegate = await fs.readFile(
+        path.join(__dirname, './fixtures/SceneDelegate_sdk58.swift'),
+        { encoding: 'utf8' },
+      );
+      const crlf = (text: string) => text.replace(/\r?\n/g, '\r\n');
+      const current = modifySceneDelegate(sceneDelegate) as string;
+      const earlierBlock = `// @generated begin ${generatedTag} - expo prebuild (DO NOT MODIFY)\n// @generated end ${generatedTag}`;
+
+      const inserted = modifySceneDelegate(crlf(sceneDelegate)) as string;
+      const upgraded = modifySceneDelegate(
+        crlf(current.replace(sceneDelegateOpenUrlBlock, earlierBlock)),
+      ) as string;
+
+      expect(inserted).toBe(crlf(current));
+      expect(upgraded).toBe(crlf(current));
+      expect(inserted).not.toMatch(/[^\r]\n/);
+    });
+
+    it('logs in Debug builds when the FIRAuth lookup fails', () => {
+      expect(sceneDelegateOpenUrlBlock).toMatch(
+        /else \{\n\s*#if DEBUG\n\s*print\("\[@react-native-firebase\/auth\][^"]*"\)\n\s*#endif\n\s*return false/,
+      );
+    });
+
     it('leaves the file alone when the generated markers are not a single complete block', async () => {
       const sceneDelegate = await fs.readFile(
         path.join(__dirname, './fixtures/SceneDelegate_sdk58.swift'),

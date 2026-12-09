@@ -46,13 +46,17 @@ export const sceneDelegateOpenUrlBlock: string = `\
   }
 
   // Calls Firebase Auth's canHandleURL: through the Objective-C runtime, so the app target does
-  // not link FirebaseAuth.
+  // not link FirebaseAuth. FIRAuth, +auth and -canHandleURL: are FirebaseAuth's public Objective-C
+  // names (@objc in Auth.swift).
   private static func firebaseAuthCanHandle(_ url: URL) -> Bool {
     let canHandleURL = NSSelectorFromString("canHandleURL:")
     guard let authClass = NSClassFromString("FIRAuth") as AnyObject?,
           let auth = authClass.perform(NSSelectorFromString("auth"))?.takeUnretainedValue() as? NSObject,
           auth.responds(to: canHandleURL)
     else {
+      #if DEBUG
+      print("[@react-native-firebase/auth] FIRAuth canHandleURL: not found; Firebase Auth reCAPTCHA redirect URLs are forwarded unhandled")
+      #endif
       return false
     }
     typealias CanHandleURL = @convention(c) (AnyObject, Selector, NSURL) -> Bool
@@ -64,7 +68,7 @@ export const sceneDelegateOpenUrlBlock: string = `\
 
 // Matches the opening brace of a `SceneDelegate` class declaration so the override can be inserted
 // as the first member.
-const sceneDelegateClassMatcher = /class\s+SceneDelegate\s*:[^\n{]*\{\n/;
+const sceneDelegateClassMatcher = /class\s+SceneDelegate\s*:[^\n{]*\{\r?\n/;
 
 const escapedGeneratedTag = generatedTag.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const generatedBlockPattern = `// @generated begin ${escapedGeneratedTag}\\b[\\s\\S]*?// @generated end ${escapedGeneratedTag}`;
@@ -74,11 +78,17 @@ const firebaseAuthImportLine = /^[ \t]*import[ \t]+FirebaseAuth[ \t]*\r?\n/m;
 // Deliberately broad: a leftover import is harmless, a wrongly removed one breaks the build.
 const possibleFirebaseAuthUse = /Auth|\bUser|ActionCode|MultiFactor|TOTP/;
 
+// The block in the file's own line endings, so a CRLF file stays CRLF.
+function blockFor(contents: string): string {
+  return contents.includes('\r\n')
+    ? sceneDelegateOpenUrlBlock.replace(/\n/g, '\r\n')
+    : sceneDelegateOpenUrlBlock;
+}
+
 function upgradeEarlierBlock(contents: string, earlierBlock: string): string {
-  const upgraded = contents.replace(earlierBlock, () => sceneDelegateOpenUrlBlock);
-  const outsideBlockAndImport = upgraded
-    .replace(sceneDelegateOpenUrlBlock, '')
-    .replace(firebaseAuthImportLine, '');
+  const block = blockFor(contents);
+  const upgraded = contents.replace(earlierBlock, () => block);
+  const outsideBlockAndImport = upgraded.replace(block, '').replace(firebaseAuthImportLine, '');
   return possibleFirebaseAuthUse.test(outsideBlockAndImport)
     ? upgraded
     : upgraded.replace(firebaseAuthImportLine, '');
@@ -117,7 +127,8 @@ export function modifySceneDelegate(contents: string): string | null {
   }
 
   const insertionPoint = match.index + match[0].length;
-  return `${contents.slice(0, insertionPoint)}${sceneDelegateOpenUrlBlock}\n${contents.slice(
+  const newline = contents.includes('\r\n') ? '\r\n' : '\n';
+  return `${contents.slice(0, insertionPoint)}${blockFor(contents)}${newline}${contents.slice(
     insertionPoint,
   )}`;
 }
