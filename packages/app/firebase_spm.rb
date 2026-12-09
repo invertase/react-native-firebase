@@ -64,7 +64,7 @@ RNFIREBASE_SPM_SIGNATURE_FIX_ARTIFACT_NAMES = %w[
   openssl_grpc
 ].freeze
 
-RNFIREBASE_SPM_SIGNATURE_FIX_SLICES = %w[ios ios-simulator].freeze
+RNFIREBASE_SPM_SIGNATURE_FIX_SLICES = %w[ios ios-simulator tvos tvos-simulator macos].freeze
 
 # Encapsulates the SPM-related state that has to survive across CocoaPods'
 # per-podspec evaluation (where `firebase_dependency` runs -- see `activate!`
@@ -887,12 +887,11 @@ def rnfirebase_run_spm_user_project_hooks(installer)
     if defined?(Pod::UI)
       Pod::UI.warn '[react-native-firebase] Couldn\'t add the Firebase/Google SPM binary ' \
                    "xcframework signature workaround automatically (#{e.class}: #{e.message}). If your " \
-                   'archive fails with `"...xcframework-ios.signature" couldn\'t be copied to "Signatures" ' \
-                   'because an item with the same name already exists` (or the same error for ' \
-                   '`...xcframework-ios-simulator.signature` on a simulator archive), ' \
-                   'add a Run Script build phase to your app target that runs `rm -f ' \
-                   '"\\${CONFIGURATION_BUILD_DIR}"/<TheNameFromTheErrorMessage>.xcframework-ios.signature ' \
-                   '"\\${CONFIGURATION_BUILD_DIR}"/<TheNameFromTheErrorMessage>.xcframework-ios-simulator.signature`.'
+                   'archive fails with `"...xcframework-<slice>.signature" couldn\'t be copied to ' \
+                   '"Signatures" because an item with the same name already exists` (`<slice>` is ' \
+                   '`ios`, `ios-simulator`, `tvos`, `tvos-simulator` or `macos`), add a Run Script build ' \
+                   'phase to your app target that runs `rm -f ' \
+                   '"${CONFIGURATION_BUILD_DIR}"/<TheFileNameFromTheErrorMessage>`.'
     end
   end
   begin
@@ -1377,9 +1376,10 @@ end
 #   be copied to "Signatures" because an item with the same name already
 #   exists.
 #
-# The staged file is named after the archived slice: `-ios.signature` for a
-# device archive, `-ios-simulator.signature` for a simulator-destination
-# archive, so both are removed.
+# The staged file is named after the archived platform slice: `-ios`,
+# `-ios-simulator`, `-tvos`, `-tvos-simulator` or `-macos`. RNFB podspecs
+# declare iOS, tvOS and macOS targets, so every one of these is removed;
+# removing a slice an artifact doesn't ship is a no-op.
 #
 # This isn't specific to react-native-firebase -- the same class of bug, with
 # the same fix, has been reported for other CocoaPods+SPM binary xcframeworks

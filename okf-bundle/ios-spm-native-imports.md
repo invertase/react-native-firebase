@@ -573,10 +573,12 @@ Linear CPRN-295.
 copied to "Signatures" because an item with the same name already exists.
 ```
 
-The staged file is named after the archived slice: `-ios.signature` for a
-device archive, `-ios-simulator.signature` for a simulator-destination archive
-(`-destination "generic/platform=iOS Simulator"`, as some CI build-for-simulator
-steps use). Plain simulator `build` actions do not hit it.
+The staged file is named after the archived platform slice: `-ios.signature`
+for a device archive, `-ios-simulator.signature` for a simulator-destination
+archive (`-destination "generic/platform=iOS Simulator"`, as some CI
+build-for-simulator steps use), `-tvos.signature` for a tvOS device archive
+(`generic/platform=tvOS`), and the matching `-tvos-simulator` / `-macos`
+names for those destinations. Plain simulator `build` actions do not hit it.
 
 This is a long-standing Xcode Archive bug (present since Xcode 15, still
 reproducing on Xcode 26), not specific to react-native-firebase: a Swift
@@ -612,13 +614,15 @@ xcframework name reachable in the resolved SPM package graph
 `-resolvePackageDependencies` run, not guessed) and adds
 `[RNFB] Remove duplicate Firebase/Google SPM binary xcframework signature
 files` to application targets that already have `[CP] Embed Pods Frameworks`.
-The phase deletes each named artifact's stale `-ios.signature` and
-`-ios-simulator.signature` files from `$(CONFIGURATION_BUILD_DIR)` before
-Xcode's Archive action tries to copy them, so only one copy is ever staged
-for device and simulator archives. The phase content is rewritten in place on
-each `pod install`, so existing projects pick up slice-list changes there.
-The slice list is deliberately iOS-only (device and simulator, the slices seen
-in reported failures); extend it only when a failure names another slice.
+The phase deletes each named artifact's stale `.signature` file for every
+slice in `RNFIREBASE_SPM_SIGNATURE_FIX_SLICES` (`ios`, `ios-simulator`,
+`tvos`, `tvos-simulator`, `macos`) from `$(CONFIGURATION_BUILD_DIR)` before
+Xcode's Archive action tries to copy them, so only one copy is ever staged.
+The phase content is rewritten in place on each `pod install`, so existing
+projects pick up slice-list changes there. The list covers the platforms RNFB
+podspecs declare; removing a slice an artifact doesn't ship is a no-op. Mac
+Catalyst (`ios-maccatalyst`) is not listed; add it only when a failure names
+it.
 
 Deliberately scoped to this known artifact-name list rather than a bare
 `*.signature` glob — broad enough to cover this whole binary family without

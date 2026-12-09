@@ -247,16 +247,16 @@ time with duplicate symbols (and `pod install` rejects the combination).
 - **`spm_dependency` is unavailable:** Upgrade to React Native 0.75 or newer.
 - **SPM and CocoaPods both produce the same Firebase framework:** Remove manually
   declared Firebase pods/packages so RNFB owns Firebase dependency resolution.
-- **Archive fails with `"…xcframework-ios.signature"` (or
-  `-ios-simulator.signature`) "couldn't be copied … because an item with the
-  same name already exists":** An Xcode Archive bug with SPM binary
-  xcframeworks (not an RNFB regression). RNFB adds a build phase that removes
+- **Archive fails with `"…xcframework-ios.signature"` (or the
+  `-ios-simulator`, `-tvos`, `-tvos-simulator` or `-macos` variant) "couldn't
+  be copied … because an item with the same name already exists":** An Xcode
+  Archive bug with SPM binary xcframeworks (not an RNFB regression). RNFB adds a build phase that removes
   these files; after upgrading, re-run `pod install`. If RNFB warns it couldn't
   add the phase, add a Run Script phase on the app target:
 
   ```bash
   # Only if archive fails with xcframework-*.signature copy conflict and RNFB
-  # could not apply its automatic workaround. Use the name from the error.
-  rm -f "${CONFIGURATION_BUILD_DIR}"/<NameFromTheErrorMessage>.xcframework-ios.signature
-  rm -f "${CONFIGURATION_BUILD_DIR}"/<NameFromTheErrorMessage>.xcframework-ios-simulator.signature
+  # could not apply its automatic workaround. Use the file name from the error,
+  # for example FirebaseAnalytics.xcframework-tvos.signature.
+  rm -f "${CONFIGURATION_BUILD_DIR}"/<FileNameFromTheErrorMessage>
   ```
