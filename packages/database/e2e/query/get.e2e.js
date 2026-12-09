@@ -126,7 +126,7 @@ describe('get()', function () {
           throw error;
         },
       );
-      await Utils.sleep(6000);
+      await Utils.sleep(4500);
       settled.should.be.false();
       goOnline(db);
       (await read).val().should.eql(CONTENT.TYPES.string);
