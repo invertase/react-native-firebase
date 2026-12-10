@@ -18,7 +18,7 @@ Completion signals:
 | Outcome | Action |
 |---------|--------|
 | Same behavior on iOS, Android, macOS (JS SDK) | Required default — shared e2e assertions, no `Platform.*` branches unless macOS has no native bridge |
-| RNFB bridge gap (one platform lowers/coerces differently) | **Fix the bridge** — parity remediation ([work queue](pipeline-coverage-work-queue.md)) |
+| RNFB bridge gap (one platform lowers/coerces differently) | **Fix the bridge** — parity remediation |
 | Native SDK does not support the feature | Document here with SDK version/evidence; optional reduced e2e on that platform only |
 | macOS-only path (firebase-js-sdk, no RN bridge) | Document; use `Platform.other` skip when the test requires native-only wire shapes |
 
@@ -26,7 +26,7 @@ No permanent `Platform.android` / `Platform.ios` e2e workaround without registry
 
 # Drift registry
 
-**Status:** bridge gaps **P-005–P-012** remediated; operand-mode audit **P-034** closed. Live coordination: [work queue](pipeline-coverage-work-queue.md).
+**Status:** bridge gaps **P-005–P-012** remediated; operand-mode audit **P-034** closed.
 
 **Classification key:** `bridge` | `SDK` | `macOS-js` | `test-only` | `RNFB-JS`
 
@@ -45,7 +45,7 @@ No permanent `Platform.android` / `Platform.ios` e2e workaround without registry
 | **P-013** | iOS extended aggregate accumulators | `first`/`last`/`minimum`/`maximum` with expression args skipped on iOS only (L3740) | **Likely iOS SDK** — functions not in unsupported list; needs SDK repro; document until confirmed | L3740–3790 |
 | **P-014** | Execute `indexMode` / `rawOptions` on iOS | iOS parser rejects at native boundary | iOS SDK gap | L3796–3798 skip (iOS + macOS) |
 | **P-015** | Source `rawOptions` on iOS | iOS parser rejects `pipeline.source.rawOptions` | iOS SDK gap; Android applies `CollectionHints` | L3795–3845 (Android-only execute) |
-| **P-038** | `rawStage` timestamp **option** values on Android | `Timestamp` / `Date` passed as a `rawStage(name, params, options)` option value is rejected on Android with a validation error ("does not support timestamp raw stage option values on Android", `ReactNativeFirebaseFirestorePipelineExecutor.java` `applyPrimitiveRawStageOptions`); timestamp **params** work on all platforms | **Android SDK gap** — `firebase-firestore` 27.0.1 (BoM pinned in `packages/app/package.json` `sdkVersions.android.firebase`): public `Stage.withOption` overloads only take `String` / `boolean` / `long` / `double` / `pipeline.Field`; the `Value` overload is `protected` and `RawStage` is `final`. iOS (`Helper.sendableToExpr` → `Constant`) and firebase-js-sdk (`parseData` → `timestampValue`) accept it at the API level only — not runtime-covered: every `rawStage`-with-options e2e skips iOS/macOS (`Platform.ios || Platform.other`) under the **P-031** exception. **Theoretical today:** no documented Firestore pipeline stage takes a timestamp-valued option — firebase-js-sdk's known stage options (`force_index`, `limit`, `distance_field`, `index_field`, the search options, `index_mode`) are none timestamp-typed, the Firestore stage reference lists no timestamp option, and the only pipeline timestamp setting is request-level `read_time` (an execute option, not a stage option). Only matters if a stage gains a timestamp option; then it needs a public Timestamp-capable `withOption` in the Android SDK; no RNFB-side fix | — |
+| **P-038** | `rawStage` timestamp, bytes and vector **option** values on Android | `Timestamp` / `Date` / `Bytes` / `VectorValue` passed as a `rawStage(name, params, options)` option value is rejected on Android with a validation error ("does not support timestamp, bytes or vector raw stage option values on Android", `ReactNativeFirebaseFirestorePipelineExecutor.java` `applyPrimitiveRawStageOptions`); timestamp **params** work on all platforms | **Android SDK gap** — `firebase-firestore` 27.0.1 (BoM pinned in `packages/app/package.json` `sdkVersions.android.firebase`): public `Stage.withOption` overloads only take `String` / `boolean` / `long` / `double` / `pipeline.Field`; the `Value` overload is `protected` and `RawStage` is `final`. iOS (`Helper.sendableToExpr` → `Constant`) and firebase-js-sdk (`parseData` → `timestampValue`) accept it at the API level only — not runtime-covered: every `rawStage`-with-options e2e skips iOS/macOS (`Platform.ios || Platform.other`) under the **P-031** exception. **Theoretical today:** no documented Firestore pipeline stage takes a timestamp-valued option — firebase-js-sdk's known stage options (`force_index`, `limit`, `distance_field`, `index_field`, the search options, `index_mode`) are none timestamp-typed, the Firestore stage reference lists no timestamp option, and the only pipeline timestamp setting is request-level `read_time` (an execute option, not a stage option). No documented stage takes a bytes- or vector-valued option either: `findNearest` takes its query vector as a stage argument, not through `withOption`. Only matters if a stage gains a timestamp, bytes or vector option; then it needs a public `withOption` overload for that type in the Android SDK; no RNFB-side fix | — |
 
 ---
 
@@ -110,7 +110,7 @@ For each **bridge** row:
 3. Run 3-platform e2e ([running-e2e.md](/testing/running-e2e.md)).
 4. Record closure in **Resolved** below.
 
-**Gate:** expand coverage only after bridge gaps + iOS guard verification close; see [work queue](pipeline-coverage-work-queue.md).
+**Gate:** expand coverage for a function only after its bridge gap is fixed and its iOS runtime guard is verified ([SDK audit § 6](pipeline-sdk-support-audit.md#6-runtime-verification-authoritative)).
 
 # Resolved
 

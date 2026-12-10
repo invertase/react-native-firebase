@@ -73,11 +73,12 @@ Vector indexes live in **`firestore.pipelines-e2e.indexes.json`** only. Do **not
 
 **Recognise it:** Jest passes (single copy) but e2e fails; the value reaches native as a plain record of private fields (e.g. `{ _seconds, _nanoseconds }`) instead of the typed bridge shape.
 
-## Timestamp / `Date` wire shape
+## Timestamp / `Date` / `Bytes` / `VectorValue` wire shape
 
 * `serializeValue` (`lib/pipelines/pipeline_runtime.ts`, via `serializeTimestamp`) sends pipeline `Timestamp` values (detected per the [`instanceof` gotcha](#gotcha-no-instanceof-on-firestore-value-classes-in-pipeline-js)) and JS `Date` values as `{ __kind: 'timestamp', seconds, nanoseconds }`, with nanoseconds truncated to microseconds to match firebase-js-sdk `constant()`. Non-integer or out-of-range seconds (year 1–9999), out-of-range nanoseconds, and invalid `Date`s throw in JS before execute.
-* The iOS/Android parsers (`serializedTimestamp`, plus `reviveSerializedTimestamps` for values that bypass the expression parser such as `rawStage` params) and the web builder (`reviveSerializedTimestamp` in `lib/web/pipelines/pipeline_node_builder.ts`) rebuild the SDK `Timestamp`, re-validating the same bounds.
-* **Consequence:** the tag is not escaped. A user constant map that is itself shaped `{ __kind: 'timestamp', … }` is treated as a timestamp; with invalid `seconds`/`nanoseconds` it is rejected at execute.
+* `Bytes` is sent as `{ __kind: 'bytes', base64 }` and `VectorValue` as `{ __kind: 'vector', values }` (both detected structurally, like `Timestamp`). The `values` key is also what the native vector paths (`findNearest`, `cosineDistance`, …) read.
+* The iOS/Android parsers (`serializedTaggedValue` over `serializedTimestamp` / `serializedBytes` / `serializedVector`, plus `reviveSerializedTaggedValues` for values that bypass the expression parser such as `rawStage` params) and the web builder (`reviveSerializedTaggedValue` in `lib/web/pipelines/pipeline_node_builder.ts`) rebuild the SDK `Timestamp`, `Data` / `Blob` / `Bytes` and `VectorValue`, re-validating the timestamp bounds, the base64 string and finite vector numbers.
+* **Consequence:** the tags are not escaped. A user constant map that is itself shaped `{ __kind: 'timestamp' | 'bytes' | 'vector', … }` is treated as that type; with invalid fields it is rejected at execute.
 
 # Native layer
 
@@ -165,7 +166,7 @@ Each platform has a **live** execute-time lowering path and a dormant sibling.
 
 From `tests:<platform>:test-cover` + post-processing; refresh with `bash scripts/map-pipeline-coverage-gaps.sh <label>`:
 
-Use e2e coverage to distinguish live paths from dormant lowering code; current numbers/deltas live in [work queue](pipeline-coverage-work-queue.md#current-snapshot).
+Use e2e coverage to distinguish live paths from dormant lowering code; current numbers are ephemeral and not kept here.
 
 ### Native coverage gap map
 
@@ -175,18 +176,18 @@ Live-path holes concentrate in **expression lowering** and **stage coercion**, n
 - **iOS:** stage coercion, operand modes, map passthrough success paths.
 - **TS:** runtime/validation branches reachable by direct Jest or e2e tamper tests.
 
-Quantified tables/priorities: [work queue](pipeline-coverage-work-queue.md). Script: `bash scripts/map-pipeline-coverage-gaps.sh <label>`.
+Script: `bash scripts/map-pipeline-coverage-gaps.sh <label>`.
 
 ### Native coverage — live-path gap inventory
 
-Durable inventory of where live-path holes concentrate (live status and quantified baselines belong in the [work queue](pipeline-coverage-work-queue.md), not here):
+Durable inventory of where live-path holes concentrate (live status and quantified baselines are ephemeral and not kept here):
 
 1. **E2e per live-but-untested operator/stage** in `coerceExpressionTree` (iOS) and live Android lowering, plus remaining executor error branches.
 2. **Android parsed-aggregate tail** — partially live (`coerceAliasedAggregate` from Executor); target with e2e, not deletion.
 
-Completion standard: [coverage expectations](/testing/coverage-design.md#coverage-expectations-policy) — touched sources reach 100% or an evidence-backed intractable limit; no cost/convenience deferral.
+Completion standard: [coverage expectations](/testing/code-coverage/policy.md#coverage-expectations-policy) — touched sources reach 100% or an evidence-backed intractable limit; no cost/convenience deferral.
 
-**Compare-types exports:** tracked separately from coverage expansion ([work queue](pipeline-coverage-work-queue.md)).
+**Compare-types exports:** tracked separately from coverage expansion, by `yarn compare:types` and its [justification bar](../../../.github/scripts/compare-types/README.md#justification-bar).
 
 # Integer / boolean coercion (iOS bridge)
 
@@ -217,7 +218,6 @@ Cross-platform behavior is co-equal with coverage. Differences must be documente
 |-------|----------|
 | Parity policy, drift registry | [Pipeline platform parity](pipeline-platform-parity.md) |
 | SDK unsupported-function audit (repeatable) | [Pipeline SDK support audit](pipeline-sdk-support-audit.md) |
-| Coverage + parity work queue | [pipeline-coverage-work-queue.md](pipeline-coverage-work-queue.md) |
 
 # iOS platform gaps (SDK / API)
 
@@ -225,4 +225,4 @@ Native bridge lowering gaps and SDK-only limitations are tracked in [Pipeline pl
 
 # Measuring native coverage
 
-[Running e2e tests](/testing/running-e2e.md); compare-types snapshots: [Pipeline implementation workflow](pipeline-implementation-workflow.md), [Coverage design](/testing/coverage-design.md#coverage-as-completion-signal).
+[Running e2e tests](/testing/running-e2e.md); compare-types snapshots: [Pipeline implementation workflow](pipeline-implementation-workflow.md), [Coverage design](/testing/code-coverage/policy.md#coverage-as-completion-signal).

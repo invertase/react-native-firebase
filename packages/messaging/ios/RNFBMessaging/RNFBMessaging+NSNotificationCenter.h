@@ -24,6 +24,17 @@ NS_ASSUME_NONNULL_BEGIN
 + (_Nonnull instancetype)sharedInstance;
 @property(nonatomic) BOOL isHeadless;
 
+// Writes `isHeadless` to the `isHeadless` app property of the React root views in the app
+// delegate window and in every connected window scene. Only an existing key with a different
+// value is updated.
+- (void)syncRootViewHeadlessProperty;
+
+// The `isHeadless` initial prop for `addCustomPropsToUserProps:withLaunchOptions:`. A remote
+// notification launch option in the background is headless. Without it, only scene detection
+// (`messaging_ios_scene_headless_detection_enabled` in an app with a scene manifest) reports a
+// background app as headless, and then also sets `isHeadless`.
+- (BOOL)isHeadlessForInitialPropsWithLaunchOptions:(NSDictionary *_Nullable)launchOptions;
+
 @end
 
 NS_ASSUME_NONNULL_END

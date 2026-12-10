@@ -30,7 +30,7 @@ import functionsConfig from '../configs/functions';
 import messagingConfig from '../configs/messaging';
 import phoneNumberVerificationConfig from '../configs/phone-number-verification';
 
-const REPO_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
+export const REPO_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
 const EMPTY_SDK_PATH = path.join(__dirname, '..', 'configs', 'empty-sdk.d.ts');
 
 export interface PackageEntry {

@@ -2,17 +2,17 @@
 type: Reference
 title: Test app dependency pins
 description: Intentional version locks for the mobile (tests/) and macOS (tests-macos/) e2e apps plus the Expo example / iOS link closer and RN CLI compile fixture; codegen resolves from tests/.
-tags: [testing, dependencies, react-native-macos, cli, pins]
-timestamp: 2026-09-10T00:00:00Z
+tags: [testing, dependencies, react-native-macos, cli, pins, dependabot]
+timestamp: 2026-12-04T00:00:00Z
 ---
 
 # Test app dependency pins
 
 Canonical owner for **intentional** version locks on the e2e apps (`tests/` mobile, `tests-macos/` macOS), the Expo example / documented-path iOS link closer (`test-expo/`), the RN CLI compile fixture (`test-rn-bare/`), and how the RN/codegen toolchain is selected. Do not “helpfully” bump these via Dependabot merges or drive-by upgrades without coordinating the affected app (and codegen when mobile moves).
 
-Codegen determinism: [NewArch-AD-20](../new-architecture/architecture-decisions.md#newarch-ad-20--pin-the-rncodegen-toolchain-rn-bumps-are-coordinated-breaking-changes--accepted).
+Codegen determinism: [NewArch-AD-20](../new-architecture/decisions/codegen-and-toolchain.md#newarch-ad-20--pin-the-rncodegen-toolchain-rn-bumps-are-coordinated-breaking-changes--accepted).
 
-**Apple CI / local e2e alignment:** dedicated iOS jobs require **Xcode 27** (stable) and default simulator runtime **`iOS 27.0`** ([iOS CI workflows § Apple CI toolchain](../ci-workflows/ios.md#apple-ci-toolchain-xcode-27)); local hosts should match [running e2e § Apple host toolchain](running-e2e.md#apple-host-toolchain-local). These pins are **test-fixture only** — do not raise RNFB consumer deployment or Xcode floors in product metadata when documenting them.
+**Apple CI / local e2e alignment:** dedicated iOS jobs require **Xcode 27** (stable) and default simulator runtime **`iOS 27.0`** ([iOS CI workflows § Apple CI toolchain](../ci-workflows/ios.md#apple-ci-toolchain-xcode-27)); local hosts should match [running e2e § Apple host toolchain](e2e/prerequisites.md#apple-host-toolchain-local). These pins are **test-fixture only** — do not raise RNFB consumer deployment or Xcode floors in product metadata when documenting them.
 
 <a id="dual-app-model"></a>
 
@@ -58,13 +58,28 @@ Root `package.json` must **not** use blanket `resolutions` for `react-native`, `
 
 **CLI rationale:** mobile CLI **`20.2.0`** matches the React Native **0.88.0-rc.3** community template (`@react-native-community/template@0.88.0-rc.3-ada64d0`; the bare `0.88.0-rc.3` tag is not that template). macOS keeps the **0.78** CLI band with `react-native-macos@0.78.6`. Never add a global resolution that would pull `tests-macos` onto the mobile line.
 
-**fmt / Apple Clang:** RN **0.88.0-rc.3** ships fmt **12.1.0** upstream (no mobile `patch-package` fmt bump). macOS **0.78.3** still applies [`tests-macos/patches/react-native+0.78.3.patch`](../../tests-macos/patches/react-native+0.78.3.patch). Always verify via [install / patch / fmt gate](agent-command-policy.md#install-patch-fmt-gate-blocking).
+**fmt / Apple Clang:** RN **0.88.0-rc.3** ships fmt **12.1.0** upstream (no mobile `patch-package` fmt bump). macOS **0.78.3** still applies [`tests-macos/patches/react-native+0.78.3.patch`](../../tests-macos/patches/react-native+0.78.3.patch). Always verify via [install / patch / fmt gate](commands/native-build-gate.md#install-patch-fmt-gate-blocking).
 
 **macOS deployment target (Xcode 27):** Xcode 27 rejects `MACOSX_DEPLOYMENT_TARGET` below **12.0**. `react-native-macos` **0.78.6** podspecs still declare macOS **11.0**, and `react_native_post_install` only clamps to that floor, so a Podfile `platform` bump alone is insufficient. [`tests-macos/macos/Podfile`](../../tests-macos/macos/Podfile) therefore sets `platform :macos, '12.0'` and, in `post_install` after `react_native_post_install`, raises every pod target (including `*_privacy` resource bundles and aggregate targets) whose `MACOSX_DEPLOYMENT_TARGET` is unset or below 12.0 to **12.0**. The app project already targets **12.0**. Test fixture only — RNFB consumer React Native, Xcode, and deployment floors are unchanged. Remove the override only when `react-native-macos` moves to a line whose podspecs declare ≥ **12.0**.
 
 **iOS pods (mobile):** RN 0.88.0-rc.3 defaults `RCT_USE_PREBUILT_RNCORE` / `RCT_USE_RN_DEP` to **1** inside `use_react_native!` (unchanged from 0.86: on unless the env var is `0`). The e2e app sets both to **`0`** in [`tests/ios/Podfile`](../../tests/ios/Podfile) before requiring `react_native_pods` so third-party dynamic pods (`react-native-device-info`, `@invertase/react-native-apple-authentication`) link against source RNCore (`RCTEventEmitter`) under SPM-dynamic Firebase. That pin is **Issue 2** and stays on `tests/`. Vanilla RN CLI consumer compile (GitHub #8883) is `test-rn-bare/` plus `yarn test-rn-bare:ios:build` ([agent command policy](agent-command-policy.md)). Do **not** “fix” `test-rn-bare/` by flipping `tests/ios/Podfile`. RNFB podspec Clang / xcconfig order is **Issue 1** ([iOS RNCore podspec invariants](../ios-rncore-podspec.md)). Do not re-enable prebuilt RNCore for the e2e app without re-validating those third-party pods.
 
 **Agent / Dependabot rule:** leave these pins alone unless the change is an intentional mobile-line (e2e + Expo example + RN CLI fixture) or macOS upgrade. Reject RN / codegen / CLI bumps that only “look green” for one app while breaking the other, a tracking fixture, or codegen verify.
+
+## Dependabot ignore rules
+
+[`.github/dependabot.yml`](../../.github/dependabot.yml) ignores the pins above so Dependabot stops opening PRs that can't merge on their own. The npm entry uses `allow: dependency-type: production`, so devDependencies (`@react-native/*`, `babel-preset-expo`) get no version updates and need no rule. Each rule moves with the coordinated bump in [When pins may move](#when-pins-may-move).
+
+| Package | Ignored | Why |
+|---------|---------|-----|
+| `react-native`, `react-native-macos` | all | RN line moves with codegen regen (mobile) or as the `react-native` / `react-native-macos` pair plus patches (macOS). |
+| `@react-native-community/cli*` | major, minor | CLI version matches the RN community template for that RN line. |
+| `react` | all | Must equal the `react-native-renderer` bundled in `react-native`. On RN 0.88.0-rc.3, react 19.3.1 built but the `test-rn-bare` iOS launch smoke failed (`app window never became key`). |
+| `expo`, `expo-*` | major, minor | Expo SDK line for `test-expo`. Patches inside the SDK are fine. |
+| `react-native-worklets` | all | Exact expo-router peer. 0.13.1 failed `test-expo` on Android and iOS. |
+| `react-native-reanimated`, `-gesture-handler`, `-safe-area-context`, `-screens` | major, minor | expo-router peer set. |
+| `@react-native-async-storage/async-storage` | major | Dual pin, see [AsyncStorage](#asyncstorage-dual-pin--metro-singleton). |
+| `json` (bundler) | major | json 3 drops `quirks_mode`, which CocoaPods still passes, so Pod Install fails. See the root `Gemfile`. |
 
 ## RNFB workspace pins
 
@@ -89,7 +104,7 @@ Mobile `tests/` is on async-storage **3.x** (TurboModule `RNAsyncStorage`). macO
 1. Bump `tests/` `react-native` and matching `@react-native/*` / CLI band
 2. Bump `test-rn-bare/package.json` to the same RN / CLI / `@react-native/*` in the **same change**
 3. Bump `test-expo/package.json` `react-native` / `react` in the **same change** (Expo SDK is separate)
-4. Regenerate codegen / rebuild native per [NewArch-AD-20](../new-architecture/architecture-decisions.md#newarch-ad-20--pin-the-rncodegen-toolchain-rn-bumps-are-coordinated-breaking-changes--accepted) (`yarn codegen:all` → `scripts/codegen-package.mjs`). Codegen still resolves from **`tests/`** only.
+4. Regenerate codegen / rebuild native per [NewArch-AD-20](../new-architecture/decisions/codegen-and-toolchain.md#newarch-ad-20--pin-the-rncodegen-toolchain-rn-bumps-are-coordinated-breaking-changes--accepted) (`yarn codegen:all` → `scripts/codegen-package.mjs`). Codegen still resolves from **`tests/`** only.
 5. Keep `tests-macos/` on the `react-native-macos`-compatible pair until that stack can move
 
 **macOS (`tests-macos/`)**:
@@ -102,10 +117,10 @@ Mobile `tests/` is on async-storage **3.x** (TurboModule `RNAsyncStorage`). macO
 
 ## Related
 
-- [Running e2e § Apple host toolchain](running-e2e.md#apple-host-toolchain-local) — local Xcode 27 + iOS 27.0 + Device Hub
+- [Running e2e § Apple host toolchain](e2e/prerequisites.md#apple-host-toolchain-local) — local Xcode 27 + iOS 27.0 + Device Hub
 - [iOS CI workflows § Apple CI toolchain](../ci-workflows/ios.md#apple-ci-toolchain-xcode-27) — GHA `xcode-27` gate
-- [NewArch-AD-20](../new-architecture/architecture-decisions.md#newarch-ad-20--pin-the-rncodegen-toolchain-rn-bumps-are-coordinated-breaking-changes--accepted) — codegen reproducibility / no floating toolchain
-- [NewArch-AD-21](../new-architecture/architecture-decisions.md#newarch-ad-21--interim-ios-resultt-alias-without-full-codegen-regen--accepted) — ResultT inject **retired** on mobile 0.86 (upstream emits `ResultT`)
+- [NewArch-AD-20](../new-architecture/decisions/codegen-and-toolchain.md#newarch-ad-20--pin-the-rncodegen-toolchain-rn-bumps-are-coordinated-breaking-changes--accepted) — codegen reproducibility / no floating toolchain
+- [NewArch-AD-21](../new-architecture/decisions/codegen-and-toolchain.md#newarch-ad-21--interim-ios-resultt-alias-without-full-codegen-regen--superseded-exit-complete) — ResultT inject **retired** on mobile 0.86 (upstream emits `ResultT`)
 - [Other CI — macOS e2e](../ci-workflows/other.md) — macOS pipeline (`tests-macos/`)
 - [Agent command policy](agent-command-policy.md) — install / patch / fmt gate
 - [`tests/package.json`](../../tests/package.json) / [`tests-macos/package.json`](../../tests-macos/package.json) / [`test-expo/package.json`](../../test-expo/package.json) / [`test-rn-bare/package.json`](../../test-rn-bare/package.json) — declared pins

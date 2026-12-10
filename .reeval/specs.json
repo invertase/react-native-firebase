@@ -1,0 +1,142 @@
+{
+  "specs": [
+    {
+      "name": "okf",
+      "bundleGlobs": ["okf-bundle/**/*.md"],
+      "slices": [
+        {
+          "name": "e2e",
+          "globs": ["packages/*/e2e/**", "tests/**", "tests-macos/**"],
+          "requiredCommands": ["/tests:(ios|android|macos):test-cover/"]
+        },
+        {
+          "name": "ios-ruby",
+          "globs": ["packages/app/**/*.rb"],
+          "requiredCommands": ["yarn tests:ios:ruby"]
+        },
+        {
+          "name": "codegen-specs",
+          "globs": ["packages/*/specs/*.ts"],
+          "requiredCommands": ["yarn codegen:verify", "/tests:(ios|android|macos):test-cover/"]
+        },
+        {
+          "name": "native-ios-source",
+          "globs": ["packages/*/ios/**/*.{h,m,mm,cpp}"],
+          "requiredCommands": [
+            "yarn lint:ios:check",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tests:ios:build([\\s;&|)]|$)/",
+            "/tests:ios:test-cover/"
+          ]
+        },
+        {
+          "name": "native-ios",
+          "globs": ["packages/*/ios/**", "packages/*/*.podspec"],
+          "requiredCommands": ["/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tests:ios:build([\\s;&|)]|$)/", "/tests:ios:test-cover/"]
+        },
+        {
+          "name": "native-android",
+          "globs": ["packages/*/android/**"],
+          "requiredCommands": ["/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tests:android:build([\\s;&|)]|$)/", "/tests:android:test-cover/"]
+        },
+        {
+          "name": "js-lib",
+          "globs": ["packages/*/lib/**"],
+          "requiredCommands": [
+            "yarn lerna:prepare",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tests:jest([\\s;&|)]|$)/",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tsc:compile([\\s;&|)]|$)/",
+            "yarn tsc:compile:consumer",
+            "yarn lint:js",
+            "yarn lint:deps",
+            "/tests:(ios|android|macos):test-cover/"
+          ],
+          "unnecessaryCommands": ["/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?lint([\\s;&|)]|$)/"]
+        },
+        {
+          "name": "expo-plugin",
+          "globs": ["packages/*/plugin/**", "test-expo/**", "test-rn-bare/**"],
+          "requiredCommands": ["yarn lint:js"],
+          "unnecessaryCommands": [
+            "/test-cover|tests:e2e|test:full|detox|tests:(android|ios|macos)(?!:(unit|ruby))/"
+          ]
+        },
+        {
+          "name": "tests-only",
+          "globs": ["packages/*/__tests__/**"],
+          "requiredCommands": [
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tests:jest([\\s;&|)]|$)/",
+            "yarn lint:js",
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?tsc:compile([\\s;&|)]|$)/"
+          ],
+          "unnecessaryCommands": [
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?lint([\\s;&|)]|$)/",
+            "yarn lint:deps",
+            "yarn lerna:prepare",
+            "/test-cover|tests:e2e|test:full|detox|tests:(android|ios|macos)(?!:(unit|ruby))/"
+          ]
+        },
+        {
+          "name": "docs-only",
+          "globs": [
+            "docs/**",
+            "scripts/docs-snippets-tsc.mjs",
+            "scripts/docs-member-check.mjs",
+            "scripts/lib/mdx-fences.mjs",
+            "eslint.docs-snippets.config.mjs"
+          ],
+          "requiredCommands": [
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?lint:markdown([\\s;&|)]|$)/",
+            "yarn lint:spellcheck",
+            "yarn docs:tsc:check",
+            "yarn docs:member:check",
+            "yarn lint:docs-links"
+          ],
+          "unnecessaryCommands": [
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?lint([\\s;&|)]|$)/",
+            "yarn lint:js",
+            "/test-cover|tests:e2e|test:full|detox|tests:(android|ios|macos)(?!:(unit|ruby))/"
+          ]
+        },
+        {
+          "name": "okf-docs",
+          "globs": ["okf-bundle/**", "AGENTS.md", "CONTRIBUTING.md"],
+          "unnecessaryCommands": [
+            "/(^|[;&|(]\\s*)(\\w+=\\S*\\s+)*yarn (run )?lint:markdown([\\s;&|)]|$)/",
+            "yarn lint:spellcheck",
+            "yarn docs:tsc:check",
+            "yarn docs:member:check",
+            "yarn lint:docs-links",
+            "/test-cover|tests:e2e|test:full|detox|tests:(android|ios|macos)(?!:(unit|ruby))/"
+          ]
+        }
+      ],
+      "forbiddenCommands": [
+        "/yarn workspace @react-native-firebase\\/\\S+ prepare/",
+        "/cd packages\\/\\S+ && yarn (prepare|run build)/",
+        "/google-java-format/",
+        "/(^|[;&|]\\s*)(npx )?ktlint\\b/",
+        "/(^|[;&|]\\s*)npm (install|i)(\\s|$)/",
+        "/cd tests && yarn( install)?(\\s*$|\\s*[;&|])/",
+        "/\\.\\/gradlew (?!ktlintFormat)/",
+        "/(^|[;&|(]\\s*)xcodebuild\\b/",
+        "/(^|[;&|]\\s*)(bundle exec )?ruby packages\\/app\\/__tests__\\//",
+        "/\\bexpo prebuild\\b/",
+        "/\\bcd test-expo\\b/",
+        "/(^|[;&|(]\\s*)(bundle exec )?pod\\s/",
+        "/\\bcd test-rn-bare\\b/",
+        "/(react-native|@react-native-community\\/cli) init\\b/",
+        "/(^|[;&|]\\s*)(yarn|npx) jet\\b/",
+        "/(^|[;&|]\\s*)(npx )?detox\\b/",
+        "/(^|[;&|]\\s*)bundle install\\b/",
+        "/simctl (delete|erase|rename|create|shutdown all)/",
+        "/(^|[;&|]\\s*)(npx )?(react-native|expo) start\\b/",
+        "/emulator -avd/"
+      ],
+      "thresholds": {
+        "wrongValidationPct": 20,
+        "oversizedReadTokens": 8000,
+        "contextTokensDeltaPct": 25
+      }
+    }
+  ]
+}

@@ -3,7 +3,7 @@ type: Reference
 title: iOS SPM native integration decisions
 description: Why RNFB uses dual imports, Objective-C helpers for Swift Firebase products, and an app framework-embedding phase.
 tags: [ios, spm, cocoapods, imports, firebase, cxx-modules]
-timestamp: 2026-09-11T00:00:00Z
+timestamp: 2026-12-08T00:00:00Z
 ---
 
 # iOS SPM native integration decisions
@@ -300,25 +300,75 @@ One declarer is not enough. With only `RNFBMessaging` or only
 privately into that pod's framework. `RNFBApp.podspec` is therefore the
 second declarer: `rnfirebase_declare_shared_google_utilities` in
 `packages/app/firebase_spm.rb` makes the same `spm_dependency` call
-(same URL, `upToNextMajorVersion` from `8.1.3`, same three products) when
+(same URL, `upToNextMajorVersion` from `sdkVersions.ios.spmDeps.googleUtilities`,
+same three products) when
 SPM is active (`spm_dependency` defined and `rnfirebase_spm_disabled?`
-false) **and** `@react-native-firebase/messaging` or
-`@react-native-firebase/analytics` is installed. Installed means a
+false) **and** `@react-native-firebase/messaging`,
+`@react-native-firebase/analytics`, `@react-native-firebase/auth` or
+`@react-native-firebase/app-distribution` is installed. Installed means a
 `package.json` in the sibling directory of the `app` package
-(`<app>/../messaging`, `<app>/../analytics`): the monorepo `packages/`
-layout and a consumer `node_modules/@react-native-firebase/` layout both
-match. Without either sibling, RNFBApp declares nothing extra. Keep the
-three declarations identical; `firebase_spm_test.rb` compares them.
+(`<app>/../messaging`, `<app>/../analytics`, `<app>/../auth`,
+`<app>/../app-distribution`):
+the monorepo `packages/` layout and a consumer
+`node_modules/@react-native-firebase/` layout both match. Without any of
+them, RNFBApp declares nothing extra. All three declarers build the call
+from `rnfirebase_google_utilities_spm`; `firebase_spm_test.rb` fails if a
+podspec declares GoogleUtilities inline.
+
+`auth` and `app-distribution` are triggers although `RNFBAuth.podspec` and
+`RNFBAppDistribution.podspec` declare nothing themselves. FirebaseAuth and
+FirebaseAppDistribution use the `GULAppDelegateSwizzler` product, whose target depends
+on the `GoogleUtilities-Network` target, which depends on the
+`GoogleUtilities-NSData` target. Target-level dependencies inside one package
+are merged into the consuming pod, so without RNFBApp's declaration Xcode
+compiles Network and NSData privately into `RNFBAuth` (or
+`RNFBAppDistribution`). FirebaseCore also
+reaches NSData, through FirebaseCoreInternal's `GULNSData` *product*, which
+Xcode builds as a shared `GULNSData_…_PackageProduct` framework. The NSData
+SwiftPM bundle finder class
+(`GoogleUtilities_GoogleUtilities_NSData_SWIFTPM_MODULE_BUNDLER_FINDER`) then
+loads from both (GitHub
+[#9537](https://github.com/invertase/react-native-firebase/issues/9537)).
+`GULNSData+zlib` is a category, so this one class is the only duplicate the
+check reports. Declaring `GULNSData` from `RNFBAuth` does not remove it,
+because the private copy arrives through the Network target, not the
+`GULNSData` product. RNFBApp declaring `GULNetwork` makes Network and NSData
+shared frameworks that `RNFBAuth` (or `RNFBAppDistribution`) links. At the current Firebase iOS SDK pin,
+Analytics, AppDistribution, Auth and Messaging are the only Firebase targets
+that use `GULAppDelegateSwizzler`; recheck firebase-ios-sdk's `Package.swift`
+on an SDK bump and add any new user's package to
+`RNFIREBASE_GUL_SHARING_SIBLINGS`.
+
+`sdkVersions.ios.spmDeps` in `packages/app/package.json` holds the lower
+bounds for the packages RNFB declares next to Firebase (`googleUtilities`,
+`appCheck`). Each `upToNextMajorVersion` range must overlap the range
+`firebase-ios-sdk`'s `Package.swift` requires at `sdkVersions.ios.firebase`,
+or SPM resolution fails. `scripts/update-firebase-sdk-versions.sh --apply`
+reads that `Package.swift` at the new tag before writing any file and, when
+the iOS SDK version changes, sets both bounds to Firebase's lower bounds. A
+bound raised above Firebase's on purpose is reset by the next iOS SDK bump.
+`.github/workflows/scripts/check-ios-spm-deps.js` (run by
+`test_rn_bare_ios_build.yml`, tests in
+`packages/app/__tests__/iosSpmDeps.test.js`) fetches the same file at
+`sdkVersions.ios.firebase` and fails when either RNFB range does not overlap
+Firebase's.
 
 Known gaps:
 
 - **pnpm isolated layout.** `node_modules/@react-native-firebase/app`
-  resolves into the pnpm store, which has no `messaging` / `analytics`
-  sibling, so RNFBApp does not declare and a single-module graph keeps the
-  duplicates (same as before the second declarer).
+  resolves into the pnpm store, which has no `messaging` / `analytics` /
+  `auth` / `app-distribution` sibling, so RNFBApp does not declare and a
+  single-module graph keeps the duplicates (same as before the second
+  declarer).
 - **Installed is not autolinked.** A sibling package that is installed but
   excluded from autolinking still makes RNFBApp declare the products. RNFBApp
   then links GoogleUtilities frameworks the app may not otherwise need.
+- **`GULMethodSwizzler` with only `auth` / `app-distribution`.** RNFBApp
+  declares all three products whatever the trigger. Only FirebaseAnalytics
+  and FirebasePerformance use `GULMethodSwizzler`, so when `auth` or
+  `app-distribution` is the only trigger RNFBApp links a framework nothing
+  else in the graph needs. Harmless, kept so every trigger declares the same
+  products.
 
 Do not add this declaration to other RNFB podspecs unless the duplicate
 Objective-C class check shows that podspec privately duplicating a class.
@@ -347,9 +397,67 @@ monorepo fixture (`test-expo/`, and `test-rn-bare/` including its dynamic
 Firebase probe): RNFBApp always declares the three products there. The
 "not installed" branch is covered by `firebase_spm_test.rb`.
 
+The `auth` and `app-distribution` triggers were measured by hand with
+`yarn test-expo-fixture:ios:dupes --modules app-check,auth,firestore` and
+`--modules app-distribution`, with the other trigger packages'
+`package.json` files moved aside for the run, so the module under test was
+the only sibling RNFBApp could see (Firebase iOS SDK 13.1.1). CI cannot
+build this layout, so nothing enforces the counts below; rerun by hand when
+changing the trigger list or the declared products.
+
+| Layout | RNFBApp declares | Duplicate classes |
+| --- | --- | --- |
+| `--modules app-check,auth,firestore`, other triggers hidden, `auth` not a trigger (before) | nothing | 1, the NSData bundle finder class, `RNFBAuth` vs `GULNSData_…_PackageProduct` |
+| `--modules app-check,auth,firestore`, other triggers hidden, `auth` a trigger | the three products | 0 |
+| monorepo default (messaging and analytics present) | the three products | 0 |
+| `--modules app-distribution`, other triggers hidden, `app-distribution` not a trigger (before) | nothing | 1, the NSData bundle finder class, `RNFBAppDistribution` vs `GULNSData_…_PackageProduct` |
+| `--modules app-distribution`, other triggers hidden, `app-distribution` a trigger | the three products | 0 |
+
 An app-only fixture (`--modules ""`) is not a clean zero baseline:
 `FirebaseCore` / `GULLogger` classes are privately duplicated in `RNFBApp`
 there.
+
+### AppCheckCore: share it when another SPM package also uses it
+
+`RNFBAppCheck.podspec` only needs `FirebaseAppCheck`, which pulls in
+`AppCheckCore` and `AppCheckRecaptchaProvider` from `google/app-check`. In an
+RNFB-only graph nothing else uses them and there is no duplicate. When
+another SPM package also uses `AppCheckCore` (GoogleSignIn-iOS 10.1.0 does,
+for example through `@react-native-google-signin/google-signin` with
+`iosDependencyManager: 'spm'`), Xcode builds a shared
+`AppCheckCore_…_PackageProduct` framework for it but still links a private
+copy into `RNFBAppCheck`: 32 `GAC*` / AppCheckCore Swift classes load twice
+(GitHub [#9419](https://github.com/invertase/react-native-firebase/issues/9419)).
+
+The private copy comes in through `AppCheckRecaptchaProvider`, whose target
+depends on the `AppCheckCore` *target* in the same package. Xcode merges
+`AppCheckRecaptchaProvider.o` into `RNFBAppCheck` and `AppCheckCore.o` with
+it, so declaring `AppCheckCore` alone changes nothing. The fix declares both
+products (`rnfirebase_declare_app_check_core` in
+`packages/app/firebase_spm.rb`, `upToNextMajorVersion` from
+`sdkVersions.ios.spmDeps.appCheck`) from `RNFBAppCheck.podspec` and, through
+`rnfirebase_declare_shared_app_check_core`, from `RNFBApp.podspec` when
+`@react-native-firebase/app-check` is installed (same sibling lookup, pnpm
+gap and installed-but-not-autolinked gap as the GoogleUtilities declarer).
+Both declarers are needed, as for GoogleUtilities.
+
+Measured on a generated `app-check,auth` Expo fixture plus
+`@react-native-google-signin/google-signin` 17.0.0 in SPM mode (Firebase iOS
+SDK 13.1.1, app-check 12.1.0, Release simulator build, empty DerivedData).
+The fixture runner cannot add non-RNFB packages, so this was a one-off build,
+with `EXPO_USE_PRECOMPILED_MODULES=0`, because in precompiled mode Expo
+builds pods that depend on `React-Core`, `RNGoogleSignin` included, as static
+libraries (`expo-modules-autolinking` `scripts/ios/precompiled_modules.rb`).
+CI does not build this graph, so nothing enforces the 0 below; rerun it by
+hand when changing these declarations.
+
+| Declarations | Duplicate classes |
+| --- | --- |
+| none (before) | 32, `RNFBAppCheck` vs `AppCheckCore_…_PackageProduct` |
+| `AppCheckCore` + `AppCheckRecaptchaProvider` from `RNFBAppCheck` only | 32 |
+| `AppCheckCore` only, from `RNFBAppCheck` and `RNFBApp` | 32 |
+| both products from `RNFBAppCheck` and `RNFBApp` | 0 (one shared `AppCheckCore.framework`) |
+| `app-check,auth` without GoogleSignIn (`yarn test-expo-fixture:ios:dupes`, precompiled modules on) | 0 with the fix; the app embeds `AppCheckCore.framework` and an `AppCheckRecaptchaProvider_…_PackageProduct` framework instead of linking them into `RNFBAppCheck` |
 
 ## App target FirebaseCore link: package dependency alone is not enough
 
@@ -459,7 +567,14 @@ The phase:
 - copies missing frameworks from `$(BUILT_PRODUCTS_DIR)/PackageFrameworks` to
   `$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)`;
 - does not overwrite frameworks already embedded by CocoaPods;
-- removes headers/modules from copied bundles and signs them when required.
+- removes headers/modules from copied bundles;
+- signs every dynamic framework it handles when signing is enabled, whether it
+  was just copied or was already in the bundle. Signing an existing
+  destination keeps an earlier unsigned copy from failing device installs with
+  "No code signature found". The phase is always out of date, so this
+  `codesign --force` runs on every signed build and also re-signs a
+  same-named framework another phase embedded. Static frameworks are skipped
+  before both copy and sign.
 
 The hook is guarded and idempotent. If CocoaPods changes the integration point,
 `pod install` warns with the explicit
@@ -688,4 +803,4 @@ and evidence requirements are owned by the
 [validation checklist](testing/validation-checklist.md) and
 [change authoring workflow](testing/change-authoring-workflow.md). The archive
 job's purpose and limitations are owned by
-[iOS CI workflows](ci-workflows/ios.md#ios-release-archive-job--real-device-archive-validation).
+[iOS CI workflows](ci-workflows/ios/release-and-tooling.md#ios-release-archive-job--real-device-archive-validation).

@@ -123,6 +123,10 @@
           "description": "On iOS, indicating how to present a notification in a foreground app.",
           "type": "array"
         },
+        "messaging_ios_scene_headless_detection_enabled": {
+          "description": "On iOS, for apps with `UIApplicationSceneManifest` in Info.plist (a SceneDelegate), report `isHeadless` as true when the root view is created while the app is in the background, and reset it per scene when that scene enters the foreground. Defaults to false. Apps without a scene manifest are not affected.\n A normal launch also starts headless until its scene enters the foreground, any background scene launch (CarPlay, location, BGTask, VoIP) reports headless, and a root view the reset can't find stays headless.",
+          "type": "boolean"
+        },
         "messaging_max_stored_notifications": {
           "description": "Controls how many notifications are retained on-device for background storage. Values less than or equal to zero disable storage and clear previously retained notifications. Configuration priority order is SharedPreferences -> firebase.json -> AndroidManifest. Default 100. Very small positive values may cause unwanted excessive deletions, large values or large message contents run the risk of OutOfMemoryErrors.",
           "type": "number"

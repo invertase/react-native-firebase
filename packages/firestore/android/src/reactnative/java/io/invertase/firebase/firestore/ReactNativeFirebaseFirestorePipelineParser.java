@@ -1,10 +1,14 @@
 package io.invertase.firebase.firestore;
 
+import android.util.Base64;
 import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.ReadableMap;
 import com.facebook.react.bridge.ReadableMapKeySetIterator;
 import com.facebook.react.bridge.ReadableType;
 import com.google.firebase.Timestamp;
+import com.google.firebase.firestore.Blob;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.VectorValue;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -908,6 +912,63 @@ final class ReactNativeFirebaseFirestorePipelineParser {
     return new Timestamp(((Number) seconds).longValue(), ((Number) nanoseconds).intValue());
   }
 
+  // JS sends Bytes constants as { __kind: "bytes", base64 }.
+  static Blob serializedBytes(Map<?, ?> map, String fieldName)
+      throws ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException {
+    if (!"bytes".equals(map.get("__kind"))) {
+      return null;
+    }
+    Object base64 = map.get("base64");
+    if (base64 instanceof String) {
+      try {
+        return Blob.fromBytes(Base64.decode((String) base64, Base64.DEFAULT));
+      } catch (IllegalArgumentException ignored) {
+      }
+    }
+    throw new ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException(
+        "pipelineExecute() expected " + fieldName + " to be bytes with a base64 string.");
+  }
+
+  // JS sends VectorValue constants as { __kind: "vector", values }.
+  static VectorValue serializedVector(Map<?, ?> map, String fieldName)
+      throws ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException {
+    if (!"vector".equals(map.get("__kind"))) {
+      return null;
+    }
+    Object values = map.get("values");
+    if (values instanceof List) {
+      List<?> list = (List<?>) values;
+      double[] vector = new double[list.size()];
+      boolean valid = true;
+      for (int i = 0; i < list.size() && valid; i++) {
+        Object entry = list.get(i);
+        valid = entry instanceof Number && Double.isFinite(((Number) entry).doubleValue());
+        if (valid) {
+          vector[i] = ((Number) entry).doubleValue();
+        }
+      }
+      if (valid) {
+        return FieldValue.vector(vector);
+      }
+    }
+    throw new ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException(
+        "pipelineExecute() expected " + fieldName + " to be a vector of finite numbers.");
+  }
+
+  // Timestamp, Blob or VectorValue for a tagged map, null for any other map.
+  static Object serializedTaggedValue(Map<?, ?> map, String fieldName)
+      throws ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException {
+    Timestamp timestamp = serializedTimestamp(map, fieldName);
+    if (timestamp != null) {
+      return timestamp;
+    }
+    Blob bytes = serializedBytes(map, fieldName);
+    if (bytes != null) {
+      return bytes;
+    }
+    return serializedVector(map, fieldName);
+  }
+
   private static boolean isWholeNumberInRange(Object value, long min, long max) {
     if (!(value instanceof Number)) {
       return false;
@@ -916,12 +977,12 @@ final class ReactNativeFirebaseFirestorePipelineParser {
     return number == Math.rint(number) && number >= min && number <= max;
   }
 
-  // Values that skip the expression parser (rawStage params) still carry tagged timestamps.
+  // Values that skip the expression parser (rawStage params) still carry tagged values.
   @SuppressWarnings("unchecked")
-  static Object reviveSerializedTimestamps(Object value, String fieldName)
+  static Object reviveSerializedTaggedValues(Object value, String fieldName)
       throws ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException {
     if (value instanceof Map) {
-      Timestamp root = serializedTimestamp((Map<?, ?>) value, fieldName);
+      Object root = serializedTaggedValue((Map<?, ?>) value, fieldName);
       if (root != null) {
         return root;
       }
@@ -937,10 +998,10 @@ final class ReactNativeFirebaseFirestorePipelineParser {
         for (Map.Entry<Object, Object> entry : ((Map<Object, Object>) container).entrySet()) {
           String childField = containerField + "." + entry.getKey();
           Object child = entry.getValue();
-          Timestamp timestamp =
-              child instanceof Map ? serializedTimestamp((Map<?, ?>) child, childField) : null;
-          if (timestamp != null) {
-            entry.setValue(timestamp);
+          Object taggedValue =
+              child instanceof Map ? serializedTaggedValue((Map<?, ?>) child, childField) : null;
+          if (taggedValue != null) {
+            entry.setValue(taggedValue);
           } else if (child instanceof Map || child instanceof List) {
             stack.push(new java.util.AbstractMap.SimpleEntry<>(child, childField));
           }
@@ -950,10 +1011,10 @@ final class ReactNativeFirebaseFirestorePipelineParser {
         for (int i = 0; i < list.size(); i++) {
           String childField = containerField + "[" + i + "]";
           Object child = list.get(i);
-          Timestamp timestamp =
-              child instanceof Map ? serializedTimestamp((Map<?, ?>) child, childField) : null;
-          if (timestamp != null) {
-            list.set(i, timestamp);
+          Object taggedValue =
+              child instanceof Map ? serializedTaggedValue((Map<?, ?>) child, childField) : null;
+          if (taggedValue != null) {
+            list.set(i, taggedValue);
           } else if (child instanceof Map || child instanceof List) {
             stack.push(new java.util.AbstractMap.SimpleEntry<>(child, childField));
           }
@@ -1293,9 +1354,9 @@ final class ReactNativeFirebaseFirestorePipelineParser {
             }
           }
 
-          Timestamp timestamp = serializedTimestamp(map, fieldName);
-          if (timestamp != null) {
-            enterFrame.box.value = new ParsedPrimitiveValueNode(timestamp);
+          Object taggedValue = serializedTaggedValue(map, fieldName);
+          if (taggedValue != null) {
+            enterFrame.box.value = new ParsedPrimitiveValueNode(taggedValue);
             continue;
           }
 

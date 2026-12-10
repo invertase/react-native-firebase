@@ -27,14 +27,16 @@
 #import <RNFBApp/RNFBRCTEventEmitter.h>
 #import <RNFBApp/RNFBSharedUtils.h>
 #import <React/RCTConvert.h>
-#import <React/RCTRootView.h>
 
 #import "RNFBMessaging+AppDelegatePrivate.h"
 #import "RNFBMessaging+FIRMessagingDelegate.h"
 #import "RNFBMessaging+NSNotificationCenter.h"
 #import "RNFBMessaging+UNUserNotificationCenter.h"
+#import "RNFBMessagingHelper.h"
 
-@implementation RNFBMessagingNSNotificationCenter
+@implementation RNFBMessagingNSNotificationCenter {
+  BOOL hasBeenActive;
+}
 @synthesize isHeadless;
 + (instancetype)sharedInstance {
   static dispatch_once_t once;
@@ -66,6 +68,23 @@
                                              selector:@selector(application_onDidEnterForeground)
                                                  name:UIApplicationWillEnterForegroundNotification
                                                object:nil];
+
+    // Scene headless detection (`messaging_ios_scene_headless_detection_enabled`)
+    [[NSNotificationCenter defaultCenter] addObserver:strongSelf
+                                             selector:@selector(application_onDidBecomeActive)
+                                                 name:UIApplicationDidBecomeActiveNotification
+                                               object:nil];
+
+    [[NSNotificationCenter defaultCenter]
+        addObserver:strongSelf
+           selector:@selector(messaging_onDidReceiveRemoteNotification)
+               name:@"RNFBMessagingDidReceiveRemoteNotification"
+             object:nil];
+
+    [[NSNotificationCenter defaultCenter] addObserver:strongSelf
+                                             selector:@selector(scene_onWillEnterForeground:)
+                                                 name:UISceneWillEnterForegroundNotification
+                                               object:nil];
   });
 }
 
@@ -85,19 +104,6 @@
   [[RNFBMessagingUNUserNotificationCenter sharedInstance] observe];
   [[RNFBMessagingFIRMessagingDelegate sharedInstance] observe];
 
-  RCTRootView *rctRootView;
-  // `window` is optional on UIApplicationDelegate; scene-based apps may not implement it.
-  if ([UIApplication sharedApplication].delegate != nil &&
-      [[UIApplication sharedApplication].delegate respondsToSelector:@selector(window)] &&
-      [UIApplication sharedApplication].delegate.window != nil &&
-      [UIApplication sharedApplication].delegate.window.rootViewController != nil &&
-      [UIApplication sharedApplication].delegate.window.rootViewController.view != nil &&
-      [[UIApplication sharedApplication].delegate.window.rootViewController.view
-          isKindOfClass:[RCTRootView class]]) {
-    rctRootView =
-        (RCTRootView *)[UIApplication sharedApplication].delegate.window.rootViewController.view;
-  }
-
   if ([[RNFBJSON shared] getBooleanValue:@"messaging_ios_auto_register_for_remote_messages"
                             defaultValue:YES]) {
 #if TARGET_IPHONE_SIMULATOR && TARGET_CPU_ARM64
@@ -114,16 +120,7 @@
   if (notification.userInfo[UIApplicationLaunchOptionsRemoteNotificationKey]) {
     if ([UIApplication sharedApplication].applicationState == UIApplicationStateBackground) {
       isHeadless = YES;
-      if (rctRootView != nil) {
-        NSMutableDictionary *appPropertiesDict = rctRootView.appProperties != nil
-                                                     ? [rctRootView.appProperties mutableCopy]
-                                                     : [NSMutableDictionary dictionary];
-        if ([appPropertiesDict objectForKey:@"isHeadless"] != nil &&
-            [appPropertiesDict[@"isHeadless"] isEqual:@([RCTConvert BOOL:@(NO)])]) {
-          appPropertiesDict[@"isHeadless"] = @([RCTConvert BOOL:@(isHeadless)]);
-          rctRootView.appProperties = appPropertiesDict;
-        }
-      }
+      [self syncRootViewHeadlessProperty];
 
       // When an app launches in the background (BG mode) and is launched with the notification
       // launch option the app delegate method
@@ -141,54 +138,134 @@
 #endif
     } else {
       isHeadless = NO;
-      if (rctRootView != nil) {
-        NSMutableDictionary *appPropertiesDict = rctRootView.appProperties != nil
-                                                     ? [rctRootView.appProperties mutableCopy]
-                                                     : [NSMutableDictionary dictionary];
-        if ([appPropertiesDict objectForKey:@"isHeadless"] != nil &&
-            [appPropertiesDict[@"isHeadless"] isEqual:@([RCTConvert BOOL:@(YES)])]) {
-          appPropertiesDict[@"isHeadless"] = @([RCTConvert BOOL:@(isHeadless)]);
-          rctRootView.appProperties = appPropertiesDict;
-        }
-      }
+      [self syncRootViewHeadlessProperty];
     }
   } else {
     isHeadless = NO;
-    if (rctRootView != nil) {
-      NSMutableDictionary *appPropertiesDict = rctRootView.appProperties != nil
-                                                   ? [rctRootView.appProperties mutableCopy]
-                                                   : [NSMutableDictionary dictionary];
-      if ([appPropertiesDict objectForKey:@"isHeadless"] != nil &&
-          [appPropertiesDict[@"isHeadless"] isEqual:@([RCTConvert BOOL:@(YES)])]) {
-        appPropertiesDict[@"isHeadless"] = @([RCTConvert BOOL:@(isHeadless)]);
-        rctRootView.appProperties = appPropertiesDict;
-      }
-    }
+    [self syncRootViewHeadlessProperty];
   }
 }
 
 - (void)application_onDidEnterForeground {
   isHeadless = NO;
-  if ([UIApplication sharedApplication].delegate != nil &&
-      [[UIApplication sharedApplication].delegate respondsToSelector:@selector(window)] &&
-      [UIApplication sharedApplication].delegate.window != nil &&
-      [UIApplication sharedApplication].delegate.window.rootViewController != nil &&
-      [UIApplication sharedApplication].delegate.window.rootViewController.view != nil &&
-      [[UIApplication sharedApplication].delegate.window.rootViewController.view
-          isKindOfClass:[RCTRootView class]]) {
-    RCTRootView *rctRootView =
-        (RCTRootView *)[UIApplication sharedApplication].delegate.window.rootViewController.view;
+  if ([self isSceneHeadlessDetectionActive] && [self hasConnectedWindowScene]) {
+    // each scene resets its own root views in scene_onWillEnterForeground:, so a scene that
+    // stays in the background (another iPad window, CarPlay) keeps its value
+    return;
+  }
+  [self syncRootViewHeadlessProperty];
+}
 
-    if (rctRootView.appProperties != nil &&
-        [rctRootView.appProperties[@"isHeadless"] isEqual:@(YES)]) {
-      NSMutableDictionary *appPropertiesDict = [rctRootView.appProperties mutableCopy];
-      if ([appPropertiesDict objectForKey:@"isHeadless"] != nil &&
-          [appPropertiesDict[@"isHeadless"] isEqual:@([RCTConvert BOOL:@(YES)])]) {
-        appPropertiesDict[@"isHeadless"] = @([RCTConvert BOOL:@(isHeadless)]);
-        rctRootView.appProperties = appPropertiesDict;
-      }
+- (void)application_onDidBecomeActive {
+  hasBeenActive = YES;
+}
+
+// Scene apps get no launch options, so a push that arrives before the app was ever active is
+// the only sign that it launched the app.
+- (void)messaging_onDidReceiveRemoteNotification {
+  if (![self isSceneHeadlessDetectionActive] || hasBeenActive) {
+    return;
+  }
+  if ([UIApplication sharedApplication].applicationState == UIApplicationStateBackground) {
+    isHeadless = YES;
+  }
+}
+
+- (void)scene_onWillEnterForeground:(NSNotification *)notification {
+  if (![self isSceneHeadlessDetectionActive] ||
+      ![notification.object isKindOfClass:[UIWindowScene class]]) {
+    return;
+  }
+  isHeadless = NO;
+  [self syncRootViewHeadlessPropertyInWindows:((UIWindowScene *)notification.object).windows];
+}
+
+- (BOOL)isHeadlessForInitialPropsWithLaunchOptions:(NSDictionary *_Nullable)launchOptions {
+  if (launchOptions[UIApplicationLaunchOptionsRemoteNotificationKey]) {
+    return [RNFBMessagingHelper isApplicationInBackground];
+  }
+  // Scene apps get no launch options. UIKit connects their scene while the app is in the
+  // background, for a system launch and for a user launch alike; a user launch is reset when
+  // the scene enters the foreground. A scene that connects after the app was active joins a
+  // running JS runtime, so it leaves the shared flag alone.
+  if (![self isSceneHeadlessDetectionActive] || hasBeenActive ||
+      ![RNFBMessagingHelper isApplicationInBackground]) {
+    return NO;
+  }
+  isHeadless = YES;
+  return YES;
+}
+
+- (BOOL)isSceneHeadlessDetectionActive {
+  return [self usesSceneLifecycle] &&
+         [[RNFBJSON shared] getBooleanValue:@"messaging_ios_scene_headless_detection_enabled"
+                               defaultValue:NO];
+}
+
+- (BOOL)usesSceneLifecycle {
+  return [[NSBundle mainBundle] objectForInfoDictionaryKey:@"UIApplicationSceneManifest"] != nil;
+}
+
+- (BOOL)hasConnectedWindowScene {
+  for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+    if ([scene isKindOfClass:[UIWindowScene class]]) {
+      return YES;
     }
   }
+  return NO;
+}
+
+// RCTRootView or RCTSurfaceHostingProxyRootView (bridgeless), in the app delegate window and
+// in every connected window scene, also behind container and presented view controllers
+- (void)syncRootViewHeadlessProperty {
+  NSMutableArray<UIWindow *> *windows = [NSMutableArray array];
+  id<UIApplicationDelegate> delegate = [UIApplication sharedApplication].delegate;
+  // `window` is optional on UIApplicationDelegate; scene-based apps may not implement it.
+  if ([delegate respondsToSelector:@selector(window)] && delegate.window != nil) {
+    [windows addObject:delegate.window];
+  }
+  for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+    if ([scene isKindOfClass:[UIWindowScene class]]) {
+      [windows addObjectsFromArray:((UIWindowScene *)scene).windows];
+    }
+  }
+  [self syncRootViewHeadlessPropertyInWindows:windows];
+}
+
+- (void)syncRootViewHeadlessPropertyInWindows:(NSArray<UIWindow *> *)windows {
+  NSMutableArray<UIView *> *views = [NSMutableArray array];
+  for (UIWindow *window in windows) {
+    [self collectLoadedViewsOfViewController:window.rootViewController into:views];
+  }
+  NSNumber *value = @([RCTConvert BOOL:@(isHeadless)]);
+  for (UIView *view in views) {
+    if (![view respondsToSelector:@selector(appProperties)] ||
+        ![view respondsToSelector:@selector(setAppProperties:)]) {
+      continue;
+    }
+    NSDictionary *appProperties = [view valueForKey:@"appProperties"];
+    if (![appProperties isKindOfClass:[NSDictionary class]] ||
+        appProperties[@"isHeadless"] == nil || [appProperties[@"isHeadless"] isEqual:value]) {
+      continue;
+    }
+    NSMutableDictionary *appPropertiesDict = [appProperties mutableCopy];
+    appPropertiesDict[@"isHeadless"] = value;
+    [view setValue:appPropertiesDict forKey:@"appProperties"];
+  }
+}
+
+- (void)collectLoadedViewsOfViewController:(UIViewController *)controller
+                                      into:(NSMutableArray<UIView *> *)views {
+  if (controller == nil) {
+    return;
+  }
+  if (controller.viewIfLoaded != nil) {
+    [views addObject:controller.viewIfLoaded];
+  }
+  for (UIViewController *child in controller.childViewControllers) {
+    [self collectLoadedViewsOfViewController:child into:views];
+  }
+  [self collectLoadedViewsOfViewController:controller.presentedViewController into:views];
 }
 
 @end

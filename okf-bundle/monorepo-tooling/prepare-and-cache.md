@@ -8,7 +8,7 @@ timestamp: 2026-07-26T00:00:00Z
 
 # Prepare, cache, and watch design
 
-Durable design for RNFB monorepo build tooling. Decisions (the "what + why") are owned by [architecture-decisions.md](architecture-decisions.md); this doc holds the design detail those decisions imply. Rollout order and acceptance criteria are ephemeral — see the [rollout work queue](work-queue.md).
+Durable design for RNFB monorepo build tooling. Decisions (the "what + why") are owned by [architecture-decisions.md](architecture-decisions.md); this doc holds the design detail those decisions imply. Rollout order and acceptance criteria are ephemeral and are not kept here.
 
 **Policy:** [OKF documentation and commit policy](../documentation-policy.md). **Canonical prepare command and agent rules:** [agent command policy](../testing/agent-command-policy.md) — this doc does not redefine the entrypoint.
 
@@ -106,7 +106,7 @@ Add `nx.json`; keep the `yarn lerna:prepare` entrypoint name, with `NX_NO_CLOUD`
 
 Most packages' `prepare` is bob transpile (`lib/**` → `dist/**`) and is correctly cached under [MonoTool-AD-11](architecture-decisions.md#monotool-ad-11--scope-prepare-cache-inputs-with-a-jssource-namedinput--accepted). The **tests** and **tests-macos** workspaces are different: their `prepare` script is **`patch-package`**, which mutates that app's `node_modules/**`.
 
-- **`tests/`** (mobile RN **0.88.0-rc.3**): still runs `patch-package` for non-fmt patches (e.g. `@firebase+rules-unit-testing`, [`detox+20.51.0.patch`](../../tests/patches/detox+20.51.0.patch) — [iOS slot simulators](../testing/running-e2e.md#ios-slot-simulators)). Mobile RN ships fmt **12.1.0** upstream; there is **no** `tests/patches/react-native+*.patch` fmt bump.
+- **`tests/`** (mobile RN **0.88.0-rc.3**): still runs `patch-package` for non-fmt patches (e.g. `@firebase+rules-unit-testing`, [`detox+20.51.0.patch`](../../tests/patches/detox+20.51.0.patch) — [iOS slot simulators](../testing/e2e/slot-devices.md#ios-slot-simulators)). Mobile RN ships fmt **12.1.0** upstream; there is **no** `tests/patches/react-native+*.patch` fmt bump.
 - **`tests-macos/`** (RN **0.78.3** + `react-native-macos@0.78.6`): applies [`tests-macos/patches/react-native+0.78.3.patch`](../../tests-macos/patches/react-native+0.78.3.patch) (fmt **12.1.0**) and the macos patch.
 
 Those targets must set **`"cache": false`** on the project-level Nx `prepare` override. Reasons:
@@ -115,7 +115,7 @@ Those targets must set **`"cache": false`** on the project-level Nx `prepare` ov
 2. **Yarn re-link resets the mutation.** Root `yarn` re-links packages to unpatched content, then `lerna:prepare` runs. If Nx skips `tests:prepare` / `tests-macos:prepare`, patches are never re-applied.
 3. **Adding `patches/**` to inputs is not enough.** After a re-link the patch files are unchanged → still a cache hit → still skipped.
 
-Root `prepare` is also `patch-package`, but it runs via Yarn (`postinstallDev` → `yarn prepare`) outside Nx, so only the e2e app workspaces need the override. Agent verification of fmt after install remains mandatory: [install / patch / fmt gate](../testing/agent-command-policy.md#install-patch-fmt-gate-blocking).
+Root `prepare` is also `patch-package`, but it runs via Yarn (`postinstallDev` → `yarn prepare`) outside Nx, so only the e2e app workspaces need the override. Agent verification of fmt after install remains mandatory: [install / patch / fmt gate](../testing/commands/native-build-gate.md#install-patch-fmt-gate-blocking).
 
 ### Generated-file outputs (cache correctness)
 
@@ -160,7 +160,7 @@ Only `app` produces the native version files, so they go in an `app`-scoped targ
 
 Fixtures (`vertexai-sdk-test-data*`, gitignored) download only when AI Jest tests run.
 
-**Jest wiring:** the root [`jest.config.js`](../../../jest.config.js) is a **single flat config** (one `testMatch`, no `projects`, no `globalSetup`). A bare `globalSetup` would therefore fetch AI mocks for **every** `yarn tests:jest` run (network on all suites) — re-introducing exactly the non-determinism AD-7 removes from `prepare`. Two acceptable shapes; **gate the fetch on AI-test detection** is the lighter option:
+**Jest wiring:** the root [`jest.config.js`](../../jest.config.js) is a **single flat config** (one `testMatch`, no `projects`, no `globalSetup`). A bare `globalSetup` would therefore fetch AI mocks for **every** `yarn tests:jest` run (network on all suites) — re-introducing exactly the non-determinism AD-7 removes from `prepare`. Two acceptable shapes; **gate the fetch on AI-test detection** is the lighter option:
 
 - **Gate on AI-test detection (preferred):** a `globalSetup` that no-ops unless the current run includes `packages/ai/__tests__/**` (e.g. inspect the resolved test paths / `testPathPattern`), so non-AI runs pay nothing. No jest-config restructure.
 - **`projects` split:** convert `jest.config.js` to a `projects` array with a dedicated `ai` project carrying its own `globalSetup`. Cleaner isolation, larger change.
@@ -191,7 +191,7 @@ Enable in the shared base and the two standalone configs only ([MonoTool-AD-5](a
 "declarationMap": true
 ```
 
-bob's `typescript` (tsc) target emits `.d.ts` + `.d.ts.map` beside `dist/typescript/**`; IDE go-to-definition lands on `lib/**` source. Because each package's `files` already publishes `lib` (source) alongside `dist`, the emitted map resolves for **external** consumers too — verify by opening a published `.d.ts.map` and confirming its `sources` point at the shipped `lib/*.ts` with no absolute paths leaking (see [work-queue MT2 acceptance](work-queue.md#mt2--declaration-maps)).
+bob's `typescript` (tsc) target emits `.d.ts` + `.d.ts.map` beside `dist/typescript/**`; IDE go-to-definition lands on `lib/**` source. Because each package's `files` already publishes `lib` (source) alongside `dist`, the emitted map resolves for **external** consumers too — verify by opening a published `.d.ts.map` and confirming its `sources` point at the shipped `lib/*.ts` with no absolute paths leaking.
 
 ## Dependency-cycle linting
 
@@ -200,19 +200,20 @@ bob's `typescript` (tsc) target emits `.d.ts` + `.d.ts.map` beside `dist/typescr
 - `no-circular` — no import cycles
 - `not-to-own-dist` — **scoped** rule: `lib/**` must not import its **own** package's built output via a _relative_ `../dist/**` / `./dist/**` path. It must **not** forbid the intentional hub API `@react-native-firebase/app/dist/module/...`, which ~15 satellites import by design (mapped to type stubs via each package's tsconfig `paths`). A blanket `no lib → **/dist/**` rule would fail on the **current** tree — see [MonoTool-AD-6](architecture-decisions.md#monotool-ad-6--dependency-cycle-linting-via-dependency-cruiser-as-lintdeps--accepted).
 - graph allowlist — satellites import only `@react-native-firebase/app` (its published subpaths); `ai` → `auth`/`app-check`; `vertexai` → `ai`
+- known gaps — type-only imports bypass the graph allowlist (value imports are enforced; matches the existing `ai` / `vertexai` patterns), and a relative cross-package `../../<pkg>/dist/` import bypasses allowlist path matching (the tree uses alias imports only; `not-to-own-dist` still catches same-package relative `dist`)
 
 **Config scoping** (`.dependency-cruiser.cjs`) — required for correct, fast, false-positive-free runs:
 
 - `doNotFollow` / `exclude` for `node_modules`, `packages/*/dist/**`, `packages/*/__tests__/**`, `packages/*/e2e/**` so the built output and tests are not analysed as source.
-- `options.tsConfig` + `enhancedResolveOptions` so the `@react-native-firebase/*` path aliases resolve; otherwise cross-package edges are silently unresolved and the MT4 allowlist has nothing to enforce. Verify one real cross-package edge is actually detected (not skipped as unresolvable).
+- `options.tsConfig` + `enhancedResolveOptions` so the `@react-native-firebase/*` path aliases resolve; otherwise cross-package edges are silently unresolved and the graph allowlist has nothing to enforce. Verify one real cross-package edge is actually detected (not skipped as unresolvable).
 
-**Agent/CI wiring** (commands and gates): [validation checklist § lint](../testing/validation-checklist.md#lint-and-formatting), [change authoring § validation evidence](../testing/change-authoring-workflow.md#validation-evidence-blocking). Optional non-CI `lint:deps-report` (HTML) for debugging.
+**Agent/CI wiring** (commands and gates): [validation checklist § lint](../testing/validation/lint.md#lint-and-formatting), [change authoring § validation evidence](../testing/authoring/gates.md#validation-evidence-blocking). Optional non-CI `lint:deps-report` (HTML) for debugging.
 
 ## Developer watch and the e2e TDD hook chain — **deferred (gap-analysis pre-phase)**
 
-> **Deferred.** No incremental dev-watch / hot-reload loop exists today. The whole watch + event-driven-rerun design is deferred to a **gap-analysis pre-phase** ([work-queue MT-WATCH](work-queue.md#mt-watch--dev-watch--e2e-rerun-gap-analysis-pre-phase--deferred)) that produces detailed, verified analysis before any implementation. The prepare/cache/graph/declaration-map/lint work below and above does **not** depend on it. The command sketches here are **inputs to that analysis, not accepted commands** — they carry known defects called out inline.
+> **Deferred.** No incremental dev-watch / hot-reload loop exists today. The whole watch + event-driven-rerun design is deferred to a **gap-analysis pre-phase** that produces detailed, verified analysis before any implementation. The prepare/cache/graph/declaration-map/lint work below and above does **not** depend on it. The command sketches here are **inputs to that analysis, not accepted commands** — they carry known defects called out inline.
 
-**Bundling premise:** per [running e2e § Rules #3](../testing/running-e2e.md#rules) (canonical owner). The inner loop is therefore `lib` edit → `dist` rebuild → Metro re-bundle → test rerun ([MonoTool-AD-9](architecture-decisions.md#monotool-ad-9--dev-watch-rebuilds-prepare-e2e-tdd-rerun-is-event-driven-off-metro--deferred)).
+**Bundling premise:** per [running e2e § Rules #3](../testing/e2e/rules.md#rules) (canonical owner). The inner loop is therefore `lib` edit → `dist` rebuild → Metro re-bundle → test rerun ([MonoTool-AD-9](architecture-decisions.md#monotool-ad-9--dev-watch-rebuilds-prepare-e2e-tdd-rerun-is-event-driven-off-metro--deferred)).
 
 ### Tier A — prepare watch + unit TDD (sketch, to be validated)
 
@@ -224,7 +225,7 @@ nx watch --all -- nx run-many -t prepare -p $NX_PROJECT_NAME
 
 - Watches `packages/*/lib/**`; incremental bob rebuild into `dist/`.
 - **Command caveats to resolve in the pre-phase:**
-  - `--all --initialRun` was a **no-op bug** fixed only Aug-2025 (nx PR #32282); pin/verify the bundled nx version (updating Lerna to current pulls a current nx — see [work-queue prerequisite](work-queue.md#mt00--update-lerna-to-current-prerequisite)). Do the first pass explicitly with `nx run-many -t prepare` instead of trusting `--initialRun`.
+  - `--all --initialRun` was a **no-op bug** fixed only Aug-2025 (nx PR #32282); pin/verify the bundled nx version (updating Lerna to current pulls a current nx). Do the first pass explicitly with `nx run-many -t prepare` instead of trusting `--initialRun`.
   - `$NX_PROJECT_NAME` is **comma-joined** when several projects change in one watch batch, so `nx run <a,b>:prepare` is invalid — use `nx run-many -t prepare -p $NX_PROJECT_NAME`.
 - Unit TDD: `yarn tests:jest --watch -- packages/<pkg>/__tests__/<file>.test.ts` (same-package imports resolve to `../lib`; cross-package needs upstream `dist`).
 
@@ -238,7 +239,7 @@ The post-nx-rebuild point is **upstream** of Metro finishing its bundle, so do n
 | `onBundleBuilt` callback            | Metro `createConnectMiddleware`                      | Server-side "bundle finished"             |
 | App-side reload hook                | RNFB owns Jet; the in-app client can emit "reloaded" | In-process, precise                       |
 
-Chain: `lib` edit → `nx watch` rebuilds `dist` → Metro re-bundles → **`update-done`** → host `POST`s a re-run action to the Jet control plane (HTTP on `JET_REMOTE_PORT + 1`, default **8091**; see [running e2e § test-runner orchestration](../testing/running-e2e.md#test-runner-host-orchestration-log-triage-only)) → Jet re-executes the loaded (narrowed) mocha suite in-app.
+Chain: `lib` edit → `nx watch` rebuilds `dist` → Metro re-bundles → **`update-done`** → host `POST`s a re-run action to the Jet control plane (HTTP on `JET_REMOTE_PORT + 1`, default **8091**; see [running e2e § test-runner orchestration](../testing/e2e/run-loop.md#test-runner-host-orchestration-log-triage-only)) → Jet re-executes the loaded (narrowed) mocha suite in-app.
 
 RNFB owns Jet, so a `POST /rerun` control action is feasible alongside the existing `/launch-ready` / `/orchestrate-state` endpoints. Native/codegen/spec changes still require `:build`; fast-rerun may need to bypass the coverage-teardown handshake. The **same** Metro bundle-ready signal is the correct driver for a future Appium-based e2e rerun — Appium drives UI, not bundling, so Metro remains the shared "bundle ready" source regardless of runner.
 
@@ -253,12 +254,11 @@ A macOS shell script (`scripts/benchmark-prepare.sh`) records median-of-3 timing
 | C   | No-op rebuild       | after B; no edits                                                              | `yarn lerna:prepare` |
 | D   | Single-package edit | after B; touch one `packages/firestore/lib/*` file                             | `yarn lerna:prepare` |
 
-Record pre-Nx baselines (B/C/D before `nx.json`) and post-Nx numbers; C and D are where the local cache shows. A macOS-only script is representative for CI too: **most RNFB CI runs on macOS runners**, so a local macOS median is a valid proof of the CI gain (no separate Linux capture needed). Results live in the ephemeral [rollout work queue](work-queue.md) / a benchmarks note, not in this durable doc.
+Record pre-Nx baselines (B/C/D before `nx.json`) and post-Nx numbers; C and D are where the local cache shows. A macOS-only script is representative for CI too: **most RNFB CI runs on macOS runners**, so a local macOS median is a valid proof of the CI gain (no separate Linux capture needed). Results live in an ephemeral work-queue document or a benchmarks note, not in this durable doc.
 
 ## Related docs
 
 | Topic                             | Document                                                                                             |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Decisions + rejected alternatives | [architecture-decisions.md](architecture-decisions.md)                                               |
-| Rollout phases, gates, acceptance | [work-queue.md](work-queue.md)                                                                       |
 | Canonical prepare/e2e commands    | [agent command policy](../testing/agent-command-policy.md), [running e2e](../testing/running-e2e.md) |
