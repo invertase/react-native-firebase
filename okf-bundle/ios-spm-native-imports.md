@@ -3,7 +3,7 @@ type: Reference
 title: iOS SPM native integration decisions
 description: Why RNFB uses dual imports, Objective-C helpers for Swift Firebase products, and an app framework-embedding phase.
 tags: [ios, spm, cocoapods, imports, firebase, cxx-modules]
-timestamp: 2026-11-18T00:00:00Z
+timestamp: 2026-12-08T00:00:00Z
 ---
 
 # iOS SPM native integration decisions
@@ -303,14 +303,41 @@ second declarer: `rnfirebase_declare_shared_google_utilities` in
 (same URL, `upToNextMajorVersion` from `sdkVersions.ios.spmDeps.googleUtilities`,
 same three products) when
 SPM is active (`spm_dependency` defined and `rnfirebase_spm_disabled?`
-false) **and** `@react-native-firebase/messaging` or
-`@react-native-firebase/analytics` is installed. Installed means a
+false) **and** `@react-native-firebase/messaging`,
+`@react-native-firebase/analytics`, `@react-native-firebase/auth` or
+`@react-native-firebase/app-distribution` is installed. Installed means a
 `package.json` in the sibling directory of the `app` package
-(`<app>/../messaging`, `<app>/../analytics`): the monorepo `packages/`
-layout and a consumer `node_modules/@react-native-firebase/` layout both
-match. Without either sibling, RNFBApp declares nothing extra. All three
-declarers build the call from `rnfirebase_google_utilities_spm`;
-`firebase_spm_test.rb` fails if a podspec declares GoogleUtilities inline.
+(`<app>/../messaging`, `<app>/../analytics`, `<app>/../auth`,
+`<app>/../app-distribution`):
+the monorepo `packages/` layout and a consumer
+`node_modules/@react-native-firebase/` layout both match. Without any of
+them, RNFBApp declares nothing extra. All three declarers build the call
+from `rnfirebase_google_utilities_spm`; `firebase_spm_test.rb` fails if a
+podspec declares GoogleUtilities inline.
+
+`auth` and `app-distribution` are triggers although `RNFBAuth.podspec` and
+`RNFBAppDistribution.podspec` declare nothing themselves. FirebaseAuth and
+FirebaseAppDistribution use the `GULAppDelegateSwizzler` product, whose target depends
+on the `GoogleUtilities-Network` target, which depends on the
+`GoogleUtilities-NSData` target. Target-level dependencies inside one package
+are merged into the consuming pod, so without RNFBApp's declaration Xcode
+compiles Network and NSData privately into `RNFBAuth` (or
+`RNFBAppDistribution`). FirebaseCore also
+reaches NSData, through FirebaseCoreInternal's `GULNSData` *product*, which
+Xcode builds as a shared `GULNSData_…_PackageProduct` framework. The NSData
+SwiftPM bundle finder class
+(`GoogleUtilities_GoogleUtilities_NSData_SWIFTPM_MODULE_BUNDLER_FINDER`) then
+loads from both (GitHub
+[#9537](https://github.com/invertase/react-native-firebase/issues/9537)).
+`GULNSData+zlib` is a category, so this one class is the only duplicate the
+check reports. Declaring `GULNSData` from `RNFBAuth` does not remove it,
+because the private copy arrives through the Network target, not the
+`GULNSData` product. RNFBApp declaring `GULNetwork` makes Network and NSData
+shared frameworks that `RNFBAuth` (or `RNFBAppDistribution`) links. At the current Firebase iOS SDK pin,
+Analytics, AppDistribution, Auth and Messaging are the only Firebase targets
+that use `GULAppDelegateSwizzler`; recheck firebase-ios-sdk's `Package.swift`
+on an SDK bump and add any new user's package to
+`RNFIREBASE_GUL_SHARING_SIBLINGS`.
 
 `sdkVersions.ios.spmDeps` in `packages/app/package.json` holds the lower
 bounds for the packages RNFB declares next to Firebase (`googleUtilities`,
@@ -329,12 +356,19 @@ Firebase's.
 Known gaps:
 
 - **pnpm isolated layout.** `node_modules/@react-native-firebase/app`
-  resolves into the pnpm store, which has no `messaging` / `analytics`
-  sibling, so RNFBApp does not declare and a single-module graph keeps the
-  duplicates (same as before the second declarer).
+  resolves into the pnpm store, which has no `messaging` / `analytics` /
+  `auth` / `app-distribution` sibling, so RNFBApp does not declare and a
+  single-module graph keeps the duplicates (same as before the second
+  declarer).
 - **Installed is not autolinked.** A sibling package that is installed but
   excluded from autolinking still makes RNFBApp declare the products. RNFBApp
   then links GoogleUtilities frameworks the app may not otherwise need.
+- **`GULMethodSwizzler` with only `auth` / `app-distribution`.** RNFBApp
+  declares all three products whatever the trigger. Only FirebaseAnalytics
+  and FirebasePerformance use `GULMethodSwizzler`, so when `auth` or
+  `app-distribution` is the only trigger RNFBApp links a framework nothing
+  else in the graph needs. Harmless, kept so every trigger declares the same
+  products.
 
 Do not add this declaration to other RNFB podspecs unless the duplicate
 Objective-C class check shows that podspec privately duplicating a class.
@@ -362,6 +396,22 @@ only exercise the "sibling installed" branch. The same holds for every
 monorepo fixture (`test-expo/`, and `test-rn-bare/` including its dynamic
 Firebase probe): RNFBApp always declares the three products there. The
 "not installed" branch is covered by `firebase_spm_test.rb`.
+
+The `auth` and `app-distribution` triggers were measured by hand with
+`yarn test-expo-fixture:ios:dupes --modules app-check,auth,firestore` and
+`--modules app-distribution`, with the other trigger packages'
+`package.json` files moved aside for the run, so the module under test was
+the only sibling RNFBApp could see (Firebase iOS SDK 13.1.1). CI cannot
+build this layout, so nothing enforces the counts below; rerun by hand when
+changing the trigger list or the declared products.
+
+| Layout | RNFBApp declares | Duplicate classes |
+| --- | --- | --- |
+| `--modules app-check,auth,firestore`, other triggers hidden, `auth` not a trigger (before) | nothing | 1, the NSData bundle finder class, `RNFBAuth` vs `GULNSData_…_PackageProduct` |
+| `--modules app-check,auth,firestore`, other triggers hidden, `auth` a trigger | the three products | 0 |
+| monorepo default (messaging and analytics present) | the three products | 0 |
+| `--modules app-distribution`, other triggers hidden, `app-distribution` not a trigger (before) | nothing | 1, the NSData bundle finder class, `RNFBAppDistribution` vs `GULNSData_…_PackageProduct` |
+| `--modules app-distribution`, other triggers hidden, `app-distribution` a trigger | the three products | 0 |
 
 An app-only fixture (`--modules ""`) is not a clean zero baseline:
 `FirebaseCore` / `GULLogger` classes are privately duplicated in `RNFBApp`

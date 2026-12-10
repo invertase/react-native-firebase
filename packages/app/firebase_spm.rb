@@ -314,12 +314,17 @@ def rnfirebase_spm_package_requirement(version)
   { kind: 'exactVersion', version: version }
 end
 
-RNFIREBASE_GUL_SHARING_SIBLINGS = %w[messaging analytics].freeze
+RNFIREBASE_GUL_SHARING_SIBLINGS = %w[messaging analytics auth app-distribution].freeze
 
 # RNFBMessaging and RNFBAnalytics declare these GoogleUtilities products
 # directly. With only one of them in the graph Xcode still compiles the
 # classes privately into that pod's framework; a second declarer (RNFBApp)
 # makes Xcode build one shared framework per product instead.
+# RNFBAuth and RNFBAppDistribution declare nothing, but FirebaseAuth and
+# FirebaseAppDistribution reach the Network and NSData targets through
+# GULAppDelegateSwizzler. Without RNFBApp's declaration they are merged into
+# that pod while FirebaseCoreInternal links a shared GULNSData framework, so
+# the NSData bundle finder class loads twice (#9537).
 def rnfirebase_gul_sharing_sibling_installed?(app_dir)
   RNFIREBASE_GUL_SHARING_SIBLINGS.any? do |name|
     File.exist?(File.join(app_dir, '..', name, 'package.json'))
