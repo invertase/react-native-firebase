@@ -783,7 +783,7 @@ class FirebaseSpmTest < Minitest::Test
     assert_equal 'https://github.com/google/GoogleUtilities.git', calls[0][:url]
     expected = { kind: 'upToNextMajorVersion', minimumVersion: spm_dep_pin('googleUtilities') }
     assert_equal expected, calls[0][:requirement]
-    assert_equal %w[GULNetwork GULReachability GULMethodSwizzler], calls[0][:products]
+    assert_equal %w[GULNetwork GULReachability GULMethodSwizzler GULAppDelegateSwizzler], calls[0][:products]
   end
 
   # #9537: auth without messaging/analytics (the app-check,auth,firestore graph).
@@ -931,6 +931,89 @@ class FirebaseSpmTest < Minitest::Test
 
     assert_includes app, 'rnfirebase_declare_shared_app_check_core(s, __dir__)'
     assert_includes app_check, 'rnfirebase_declare_app_check_core(s)'
+  end
+
+  # ── FirebaseCore declared by pods that call FirebaseCore classes ──
+  #
+  # When another pod declares the same Firebase product, Xcode links the pod
+  # against one shared package framework that does not re-export FirebaseCore,
+  # so a class message like `[FIRApp allApps]` fails to link unless the pod
+  # declares FirebaseCore itself.
+
+  FIREBASE_CORE_CLASS_MESSAGE = /
+    \[\s*(?:FIRApp|FIRConfiguration|FIROptions)\s+[A-Za-z]   # [FIRApp allApps]
+    | \b(?:FIRApp|FIRConfiguration|FIROptions)\s*\.\s*[a-z]  # FIRApp.defaultApp
+  /x
+  FIREBASE_CORE_SWIFT_CALL = /\b(?:FirebaseApp|FirebaseConfiguration|FirebaseOptions)\s*\.\s*[a-z]/
+
+  # Comments and #import lines mention FIRApp without calling it
+  # (e.g. `#import "RNFBApp/RCTConvert+FIRApp.h"`, `// FIRApp.name ...`).
+  # String literals are blanked first so `@"image/*"` or a URL cannot start a comment.
+  def native_code_only(source)
+    source.gsub(/^\s*#\s*(?:import|include)\b[^\n]*/, '')
+          .gsub(/@?"(?:\\.|[^"\\\n])*"/, '""')
+          .gsub(%r{/\*.*?\*/}m, '')
+          .gsub(%r{//[^\n]*}, '')
+  end
+
+  def firebase_dependency_products(podspec_source)
+    match = podspec_source.match(/firebase_dependency\(\s*s,\s*firebase_sdk_version,\s*\[([^\]]*)\]/m)
+    return [] unless match
+
+    match[1].scan(/'([^']+)'/).flatten
+  end
+
+  def pods_calling_firebase_core_classes
+    packages_dir = File.expand_path(File.join(__dir__, '..', '..'))
+    Dir.glob(File.join(packages_dir, '*', 'ios', '**', '*.{m,mm,swift}')).filter_map do |path|
+      relative = path.delete_prefix("#{packages_dir}/")
+      next if relative.start_with?('app/') || relative.include?('UnitTests/')
+
+      pattern = path.end_with?('.swift') ? FIREBASE_CORE_SWIFT_CALL : FIREBASE_CORE_CLASS_MESSAGE
+      next unless native_code_only(File.read(path)).match?(pattern)
+
+      relative.split('/').first
+    end.uniq.sort
+  end
+
+  def test_firebase_core_scan_ignores_comments_and_imports_but_sees_dot_syntax
+    ignored = <<~OBJC
+      #import "RNFBApp/RCTConvert+FIRApp.h"
+      // FIRApp.name is the native app name; [FIRApp allApps] is not called here
+      /* [FIRConfiguration sharedInstance] */
+    OBJC
+    called = "#{ignored}NSString *name = FIRApp.defaultApp.name;\n"
+    after_string = <<~OBJC
+      NSString *mime = @"image/*";
+      NSDictionary *apps = [FIRApp allApps];
+      NSString *url = @"http://x"; /* note */
+    OBJC
+
+    refute_match FIREBASE_CORE_CLASS_MESSAGE, native_code_only(ignored)
+    assert_match FIREBASE_CORE_CLASS_MESSAGE, native_code_only(called)
+    assert_match FIREBASE_CORE_CLASS_MESSAGE, native_code_only(after_string)
+  end
+
+  def test_pods_calling_firebase_core_classes_declare_firebase_core
+    callers = pods_calling_firebase_core_classes
+
+    assert_includes callers, 'auth', 'class-message scan found no known caller'
+
+    callers.each do |package|
+      podspec = Dir.glob(File.join(__dir__, '..', '..', package, 'RNFB*.podspec')).first
+      refute_nil podspec, "#{package} calls FirebaseCore classes but has no RNFB*.podspec"
+      products = firebase_dependency_products(File.read(podspec))
+
+      assert_includes products, 'FirebaseCore', "#{File.basename(podspec)} calls FirebaseCore classes"
+    end
+  end
+
+  def test_shared_google_utilities_declares_app_delegate_swizzler_for_messaging
+    load_firebase_spm
+    messaging_sources = Dir.glob(File.join(__dir__, '..', '..', 'messaging', 'ios', 'RNFBMessaging', '*.{m,mm}'))
+
+    assert(messaging_sources.any? { |path| File.read(path).match?(/\[\s*GULAppDelegateSwizzler\s+[A-Za-z]/) })
+    assert_includes rnfirebase_google_utilities_spm[:products], 'GULAppDelegateSwizzler'
   end
 
   # ── URL from package.json ──

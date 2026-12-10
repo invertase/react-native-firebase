@@ -1,8 +1,7 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`Config Plugin iOS Tests - sceneDelegate patching inserts Auth.auth().canHandle openURLContexts override into the SDK 58 SceneDelegate 1`] = `
+exports[`Config Plugin iOS Tests - sceneDelegate patching inserts a runtime canHandleURL: openURLContexts override into the SDK 58 SceneDelegate 1`] = `
 "internal import Expo
-import FirebaseAuth
 
 @objc(SceneDelegate)
 class SceneDelegate: ExpoAppSceneDelegate {
@@ -11,11 +10,30 @@ class SceneDelegate: ExpoAppSceneDelegate {
   // Cold-start scene connection is intentionally not patched (see sceneDelegateWarmPathContract).
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     // Let Firebase Auth handle owned URLs (reCAPTCHA); forward the rest to Expo / RCTLinkingManager.
-    let forwardedContexts = Set(URLContexts.filter { !Auth.auth().canHandle($0.url) })
+    let forwardedContexts = Set(URLContexts.filter { !Self.firebaseAuthCanHandle($0.url) })
     guard !forwardedContexts.isEmpty else {
       return
     }
     super.scene(scene, openURLContexts: forwardedContexts)
+  }
+
+  // Calls Firebase Auth's canHandleURL: through the Objective-C runtime, so the app target does
+  // not link FirebaseAuth. FIRAuth, +auth and -canHandleURL: are FirebaseAuth's public Objective-C
+  // names (@objc in Auth.swift).
+  private static func firebaseAuthCanHandle(_ url: URL) -> Bool {
+    let canHandleURL = NSSelectorFromString("canHandleURL:")
+    guard let authClass = NSClassFromString("FIRAuth") as AnyObject?,
+          let auth = authClass.perform(NSSelectorFromString("auth"))?.takeUnretainedValue() as? NSObject,
+          auth.responds(to: canHandleURL)
+    else {
+      #if DEBUG
+      print("[@react-native-firebase/auth] FIRAuth canHandleURL: not found; Firebase Auth reCAPTCHA redirect URLs are forwarded unhandled")
+      #endif
+      return false
+    }
+    typealias CanHandleURL = @convention(c) (AnyObject, Selector, NSURL) -> Bool
+    let canHandle = unsafeBitCast(auth.method(for: canHandleURL), to: CanHandleURL.self)
+    return canHandle(auth, canHandleURL, url as NSURL)
   }
 // @generated end @react-native-firebase/auth-openURL
   // Extension point for config plugins.

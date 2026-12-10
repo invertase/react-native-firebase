@@ -45,8 +45,8 @@ Do not use RNFB's SPM mode with `use_frameworks! :linkage => :static`.
 A Podfile with no `use_frameworks!` line (or `use_frameworks! false`) is static
 linkage too — that is the stock React Native / bare Expo default.
 firebase-ios-sdk SPM products are automatic libraries (plain `.library(...)`,
-not `type: .dynamic`), so each pod that depends on them embeds its own copy.
-With static pod linkage those copies collide at link time as duplicate-symbol
+not `type: .dynamic`). With static pod linkage each pod that depends on them
+links its own copy, and those copies collide at link time as duplicate-symbol
 errors. `pod install` fails fast for that combination instead of surfacing the
 linker failure later. Dynamic linkage is required for SPM mode to build and
 run; see [Sharing FirebaseCore with other native pods](#sharing-firebasecore-with-other-native-pods)
@@ -191,17 +191,34 @@ does not contain `[RNFB] Embed Firebase SPM Frameworks`.
 ## Sharing FirebaseCore with other native pods
 
 React Native attaches SPM products to each pod target via `spm_dependency`.
-Because firebase-ios-sdk products are automatic libraries, each dynamic pod
-framework that depends on Firebase embeds its own copy of `FirebaseCore`.
-`FirebaseApp.configure()` in the app configures only the copy that target
-links. Another pod's copy is never configured, so `FirebaseApp.app()` can
-return `nil` there (and Auth can silently look signed-out even when RNFB JS
-Auth has a user).
+Whether another native module links the same `FirebaseCore` as RNFB, or embeds
+its own copy, depends on the build:
 
-| RNFB | Other native dependency | Shared FirebaseCore?                     |
-| ---- | ----------------------- | ---------------------------------------- |
-| SPM  | SPM (`spm_dependency`)  | No: each dynamic pod embeds its own copy |
-| SPM  | CocoaPods Firebase pods | No: dual resolution                      |
+- With Firebase iOS SDK 13.1.1 and Xcode 27.1, a third-party module that
+  declares `FirebaseCore` through `spm_dependency`, at the same exact SDK
+  version, and whose other Firebase products are all also declared by RNFB
+  pods, links the same `FirebaseCore.framework` as RNFB. There is one `FIRApp`
+  class, and `FirebaseApp.configure()` in the app configures the app that
+  module sees.
+- In [#9140](https://github.com/invertase/react-native-firebase/issues/9140)
+  (Firebase iOS SDK 12.17.0, Xcode 26.2, a module that also declared
+  `FirebaseDataConnect`), that module and `RNFBApp` each embedded their own
+  `FirebaseCore`. `FirebaseApp.configure()` then configures only one copy, so
+  `FirebaseApp.app()` can return `nil` in that module (and Auth can look
+  signed-out even when RNFB JS Auth has a user).
+
+If the app logs `Class FIRApp is implemented in both …` at launch, the modules
+listed do not share one `FirebaseCore`.
+
+A third-party module must also declare every Firebase product it calls
+directly, `FirebaseCore` included: declaring only `FirebaseAuth` and calling
+`FirebaseApp` can fail to link with an undefined `_OBJC_CLASS_$_FIRApp`.
+
+| RNFB | Other native dependency                                                                                             | Shared FirebaseCore?                             |
+| ---- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| SPM  | SPM, SDK 13.1.1, Xcode 27.1, same exact version, declares `FirebaseCore`, every other product also declared by RNFB | Yes: one `FirebaseCore.framework`                |
+| SPM  | SPM, SDK 12.17.0, Xcode 26.2, also declares `FirebaseDataConnect` (#9140)                                           | No: separate copies in that module and `RNFBApp` |
+| SPM  | CocoaPods Firebase pods                                                                                             | No: dual resolution                              |
 
 CocoaPods Firebase is no longer available for Firebase 13+. If a third-party
 native module must share one configured `FirebaseApp` with RNFB, that module
@@ -230,9 +247,17 @@ time with duplicate symbols (and `pod install` rejects the combination).
     `npx expo prebuild`. Only if you maintain `ios/` by hand (no prebuild), set
     `"ios.useFrameworks": "dynamic"` in `ios/Podfile.properties.json` instead.
 - **`FirebaseApp.app()` is `nil` / Auth looks signed-out inside another native
-  pod, or runtime logs duplicate `FIRApp` classes:** SPM mode cannot share one
-  `FirebaseCore` across dynamic pod frameworks. See
+  pod, or runtime logs duplicate `FIRApp` classes:** the pods named in the
+  duplicate-class log each have their own `FirebaseCore` copy. Compare the
+  module's setup with the configurations that are known to share (same exact
+  SDK version via SPM, `FirebaseCore` declared, every other product also
+  declared by RNFB). See
   [Sharing FirebaseCore with other native pods](#sharing-firebasecore-with-other-native-pods).
+- **Undefined `_OBJC_CLASS_$_FIRApp` (or another Firebase class) when linking a
+  pod, after adding a native module that also uses Firebase:** a pod calls a
+  Firebase product it does not declare. RNFB declares what its pods call; a
+  third-party pod must declare `FirebaseCore` and every other product it calls.
+  See [Sharing FirebaseCore with other native pods](#sharing-firebasecore-with-other-native-pods).
 - **Google Sign-In / App Check SPM resolve failures:** See
   [Google Sign-In caveat](#google-sign-in-caveat).
 - **`FirebaseCoreInternal`/`FirebaseSharedSwift` cannot be resolved, or a
