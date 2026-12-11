@@ -63,6 +63,7 @@ static NSMutableDictionary *sCustomValues;
 static NSString *sUserIDValue;
 static NSUInteger sDeleteUnsentReportsCallCount;
 static NSUInteger sSendUnsentReportsCallCount;
+static NSNumber *sCollectionEnabledValue;
 static FIRExceptionModel *sLastRecordedExceptionModel;
 static NSMutableArray<FIRExceptionModel *> *sSavedExceptionModels;
 static void (^sOnExceptionModelSaved)(FIRExceptionModel *);
@@ -151,6 +152,14 @@ static atomic_uint_fast64_t sSaveGeneration;
   sSendUnsentReportsCallCount = sendUnsentReportsCallCount;
 }
 
++ (NSNumber *)collectionEnabledValue {
+  return sCollectionEnabledValue;
+}
+
++ (void)setCollectionEnabledValue:(NSNumber *)collectionEnabledValue {
+  sCollectionEnabledValue = [collectionEnabledValue copy];
+}
+
 + (FIRExceptionModel *)lastRecordedExceptionModel {
   return sLastRecordedExceptionModel;
 }
@@ -197,6 +206,7 @@ static atomic_uint_fast64_t sSaveGeneration;
   sUserIDValue = nil;
   sDeleteUnsentReportsCallCount = 0;
   sSendUnsentReportsCallCount = 0;
+  sCollectionEnabledValue = nil;
   sLastRecordedExceptionModel = nil;
   [sSavedExceptionModels removeAllObjects];
   sOnExceptionModelSaved = nil;
@@ -215,6 +225,10 @@ static atomic_uint_fast64_t sSaveGeneration;
 
 - (void)deleteUnsentReports {
   sDeleteUnsentReportsCallCount += 1;
+}
+
+- (void)setCrashlyticsCollectionEnabled:(BOOL)enabled {
+  sCollectionEnabledValue = @(enabled);
 }
 
 - (BOOL)didCrashDuringPreviousExecution {
