@@ -10,11 +10,18 @@ import com.google.firebase.messaging.RemoteMessage;
 import io.invertase.firebase.app.ReactNativeFirebaseApp;
 import io.invertase.firebase.common.ReactNativeFirebaseEventEmitter;
 import io.invertase.firebase.common.SharedUtils;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class ReactNativeFirebaseMessagingReceiver extends BroadcastReceiver {
   private static final String TAG = "RNFirebaseMsgReceiver";
   static final RNFBMessagingNotificationRegistry<RemoteMessage> notifications =
       new RNFBMessagingNotificationRegistry<>();
+  // onReceive runs on the main thread, often right after a push has started the app in the
+  // background. Storing the message there (serializing it, and waiting for the SharedPreferences
+  // file to load) can outlast the broadcast timeout, and Android then kills the app with an ANR.
+  // Store on one background thread instead, so messages are stored in arrival order.
+  private static final ExecutorService storeExecutor = Executors.newSingleThreadExecutor();
 
   @Override
   public void onReceive(Context context, Intent intent) {
@@ -43,21 +50,25 @@ public class ReactNativeFirebaseMessagingReceiver extends BroadcastReceiver {
       return;
     }
     RemoteMessage remoteMessage = new RemoteMessage(intent.getExtras());
-    ReactNativeFirebaseEventEmitter emitter = ReactNativeFirebaseEventEmitter.getSharedInstance();
 
     // Add a RemoteMessage if the message contains a notification payload.
     // Last-wins upsert (matches prior HashMap.put and storeFirebaseMessage overwrite).
     if (remoteMessage.getNotification() != null) {
+      // Initialize RemoteMessage's unsynchronized data cache before sharing the message.
+      remoteMessage.getData();
       notifications.putReplacing(remoteMessage.getMessageId(), remoteMessage);
-      ReactNativeFirebaseMessagingStoreHelper.getInstance()
-          .getMessagingStore()
-          .storeFirebaseMessage(remoteMessage);
+      storeExecutor.execute(
+          () ->
+              ReactNativeFirebaseMessagingStoreHelper.getInstance()
+                  .getMessagingStore()
+                  .storeFirebaseMessage(remoteMessage));
     }
 
     //  |-> ---------------------
     //      App in Foreground
     //   ------------------------
     if (SharedUtils.isAppInForeground(context)) {
+      ReactNativeFirebaseEventEmitter emitter = ReactNativeFirebaseEventEmitter.getSharedInstance();
       emitter.sendEvent(
           ReactNativeFirebaseMessagingSerializer.remoteMessageToEvent(remoteMessage, false));
       return;
