@@ -37,6 +37,12 @@
 		D20000000000000000000042 /* RNFBFirestoreListenerRegistryStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000043 /* RNFBFirestoreListenerRegistryStorageTests.swift */; };
 		D20000000000000000000050 /* RNFBFirestoreTransactionRegistryStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000051 /* RNFBFirestoreTransactionRegistryStorage.swift */; };
 		D20000000000000000000052 /* RNFBFirestoreTransactionRegistryStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000053 /* RNFBFirestoreTransactionRegistryStorageTests.swift */; };
+		D20000000000000000000101 /* RNFBFirestoreSerialize.m in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000110 /* RNFBFirestoreSerialize.m */; };
+		D20000000000000000000102 /* RNFBFirestoreSerializeTests.m in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000112 /* RNFBFirestoreSerializeTests.m */; };
+		D20000000000000000000103 /* FIRFirestoreHostStub.m in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000071 /* FIRFirestoreHostStub.m */; };
+		D20000000000000000000104 /* RNFBPreferencesHostStub.m in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000079 /* RNFBPreferencesHostStub.m */; };
+		D20000000000000000000105 /* RNFBFirestoreCommonHostStub.m in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000081 /* RNFBFirestoreCommonHostStub.m */; };
+		D20000000000000000000106 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D20000000000000000000014 /* XCTest.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -80,6 +86,10 @@
 		D20000000000000000000043 /* RNFBFirestoreListenerRegistryStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RNFBFirestoreListenerRegistryStorageTests.swift; sourceTree = "<group>"; };
 		D20000000000000000000051 /* RNFBFirestoreTransactionRegistryStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RNFBFirestoreTransactionRegistryStorage.swift; path = ../RNFBFirestore/RNFBFirestoreTransactionRegistryStorage.swift; sourceTree = SOURCE_ROOT; };
 		D20000000000000000000053 /* RNFBFirestoreTransactionRegistryStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RNFBFirestoreTransactionRegistryStorageTests.swift; sourceTree = "<group>"; };
+		D20000000000000000000110 /* RNFBFirestoreSerialize.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = RNFBFirestoreSerialize.m; path = ../RNFBFirestore/RNFBFirestoreSerialize.m; sourceTree = SOURCE_ROOT; };
+		D20000000000000000000111 /* RNFBFirestoreSerialize.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = RNFBFirestoreSerialize.h; path = ../RNFBFirestore/RNFBFirestoreSerialize.h; sourceTree = SOURCE_ROOT; };
+		D20000000000000000000112 /* RNFBFirestoreSerializeTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RNFBFirestoreSerializeTests.m; sourceTree = "<group>"; };
+		D20000000000000000000113 /* RNFBFirestoreSerializeUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RNFBFirestoreSerializeUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -88,6 +98,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				D20000000000000000000015 /* XCTest.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D20000000000000000000120 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D20000000000000000000106 /* XCTest.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -106,6 +124,7 @@
 			isa = PBXGroup;
 			children = (
 				D20000000000000000000003 /* RNFBFirestoreUnitTests.xctest */,
+				D20000000000000000000113 /* RNFBFirestoreSerializeUnitTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -151,6 +170,9 @@
 				D20000000000000000000095 /* RNFBFirestoreCollectionModuleHelperHostStubTests.m */,
 				D20000000000000000000097 /* RNFBFirestoreDocumentModuleHelperHostStubTests.m */,
 				D20000000000000000000033 /* RNFBFirestoreTransactionAttemptTests.m */,
+				D20000000000000000000110 /* RNFBFirestoreSerialize.m */,
+				D20000000000000000000111 /* RNFBFirestoreSerialize.h */,
+				D20000000000000000000112 /* RNFBFirestoreSerializeTests.m */,
 			);
 			name = Sources;
 			sourceTree = "<group>";
@@ -174,6 +196,22 @@
 			productReference = D20000000000000000000003 /* RNFBFirestoreUnitTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		D20000000000000000000130 /* RNFBFirestoreSerializeUnitTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D20000000000000000000140 /* Build configuration list for PBXNativeTarget "RNFBFirestoreSerializeUnitTests" */;
+			buildPhases = (
+				D20000000000000000000121 /* Sources */,
+				D20000000000000000000120 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RNFBFirestoreSerializeUnitTests;
+			productName = RNFBFirestoreSerializeUnitTests;
+			productReference = D20000000000000000000113 /* RNFBFirestoreSerializeUnitTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -185,6 +223,9 @@
 				ORGANIZATIONNAME = Invertase;
 				TargetAttributes = {
 					D20000000000000000000002 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					D20000000000000000000130 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -203,6 +244,7 @@
 			projectRoot = "";
 			targets = (
 				D20000000000000000000002 /* RNFBFirestoreUnitTests */,
+				D20000000000000000000130 /* RNFBFirestoreSerializeUnitTests */,
 			);
 		};
 /* End PBXProject section */
@@ -241,6 +283,18 @@
 				D20000000000000000000094 /* RNFBFirestoreCollectionModuleHelperHostStubTests.m in Sources */,
 				D20000000000000000000096 /* RNFBFirestoreDocumentModuleHelperHostStubTests.m in Sources */,
 				D20000000000000000000034 /* RNFBFirestoreTransactionAttemptTests.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D20000000000000000000121 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D20000000000000000000101 /* RNFBFirestoreSerialize.m in Sources */,
+				D20000000000000000000102 /* RNFBFirestoreSerializeTests.m in Sources */,
+				D20000000000000000000103 /* FIRFirestoreHostStub.m in Sources */,
+				D20000000000000000000104 /* RNFBPreferencesHostStub.m in Sources */,
+				D20000000000000000000105 /* RNFBFirestoreCommonHostStub.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -350,6 +404,71 @@
 			};
 			name = Release;
 		};
+		D20000000000000000000141 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_CODE_COVERAGE = YES;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				DEFINES_MODULE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/HostStubs",
+					"$(SRCROOT)/../RNFBFirestore",
+					"$(SRCROOT)/../../../app/ios",
+					"$(SRCROOT)/../../../app/ios/RNFBApp",
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				OTHER_CFLAGS = (
+					"-fprofile-instr-generate",
+					"-fcoverage-mapping",
+				);
+				OTHER_LDFLAGS = (
+					"-fprofile-instr-generate",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.invertase.firebase.RNFBFirestoreSerializeUnitTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Debug;
+		};
+		D20000000000000000000142 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_CODE_COVERAGE = YES;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				DEFINES_MODULE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/HostStubs",
+					"$(SRCROOT)/../RNFBFirestore",
+					"$(SRCROOT)/../../../app/ios",
+					"$(SRCROOT)/../../../app/ios/RNFBApp",
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.invertase.firebase.RNFBFirestoreSerializeUnitTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -367,6 +486,15 @@
 			buildConfigurations = (
 				D20000000000000000000010 /* Debug */,
 				D20000000000000000000011 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D20000000000000000000140 /* Build configuration list for PBXNativeTarget "RNFBFirestoreSerializeUnitTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D20000000000000000000141 /* Debug */,
+				D20000000000000000000142 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

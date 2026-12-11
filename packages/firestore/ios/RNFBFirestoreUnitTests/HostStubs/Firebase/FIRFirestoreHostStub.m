@@ -153,13 +153,103 @@ static FIRAggregateQuerySnapshot *sAggregationSnapshot;
 }
 @end
 
-@implementation FIRQuerySnapshot
+@implementation FIRSnapshotMetadata
+@end
+
+@implementation FIRDocumentSnapshot
+- (instancetype)init {
+  self = [super init];
+  if (self) {
+    _metadata = [[FIRSnapshotMetadata alloc] init];
+  }
+  return self;
+}
+
+- (nullable NSDictionary<NSString *, id> *)dataWithServerTimestampBehavior:
+    (FIRServerTimestampBehavior)behavior {
+  (void)behavior;
+  _dataReadCount++;
+  return self.stubData;
+}
 @end
 
 @implementation FIRDocumentChange
 @end
 
-@implementation FIRDocumentSnapshot
+@implementation FIRQuerySnapshot
+- (instancetype)init {
+  self = [super init];
+  if (self) {
+    _metadata = [[FIRSnapshotMetadata alloc] init];
+    _documents = @[];
+    _documentChanges = @[];
+  }
+  return self;
+}
+
+- (NSArray<FIRDocumentChange *> *)documentChangesWithIncludeMetadataChanges:
+    (BOOL)includeMetadataChanges {
+  if (includeMetadataChanges && self.metadataDocumentChanges != nil) {
+    return self.metadataDocumentChanges;
+  }
+  return self.documentChanges;
+}
+@end
+
+@implementation FIRGeoPoint
+- (instancetype)initWithLatitude:(double)latitude longitude:(double)longitude {
+  self = [super init];
+  if (self) {
+    _latitude = latitude;
+    _longitude = longitude;
+  }
+  return self;
+}
+@end
+
+@implementation FIRTimestamp
+- (instancetype)initWithSeconds:(int64_t)seconds nanoseconds:(int32_t)nanoseconds {
+  self = [super init];
+  if (self) {
+    _seconds = seconds;
+    _nanoseconds = nanoseconds;
+  }
+  return self;
+}
+@end
+
+@implementation FIRVectorValue
+@end
+
+@implementation FIRFieldPath
++ (instancetype)documentID {
+  return [[FIRFieldPath alloc] init];
+}
+@end
+
+@implementation FIRFieldValue
++ (instancetype)fieldValueForServerTimestamp {
+  return [[FIRFieldValue alloc] init];
+}
++ (instancetype)fieldValueForDoubleIncrement:(double)d {
+  (void)d;
+  return [[FIRFieldValue alloc] init];
+}
++ (instancetype)fieldValueForDelete {
+  return [[FIRFieldValue alloc] init];
+}
++ (instancetype)fieldValueForArrayUnion:(NSArray<id> *)elements {
+  (void)elements;
+  return [[FIRFieldValue alloc] init];
+}
++ (instancetype)fieldValueForArrayRemove:(NSArray<id> *)elements {
+  (void)elements;
+  return [[FIRFieldValue alloc] init];
+}
++ (instancetype)vectorWithArray:(NSArray<NSNumber *> *)array {
+  (void)array;
+  return [[FIRFieldValue alloc] init];
+}
 @end
 
 @implementation FIRQuery

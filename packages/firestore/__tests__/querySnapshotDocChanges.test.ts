@@ -118,4 +118,26 @@ describe('QuerySnapshot.docChanges()', function () {
       ['modified', 'b', { name: 'b' }, 1, 1],
     ]);
   });
+
+  it('throws a clear error when `di` references a missing document', function () {
+    expect(() =>
+      changesOf({
+        source: 'listener',
+        excludesMetadataChanges: true,
+        metadata: [false, false],
+        documents: [nativeDocument('a')],
+        changes: [{ type: 'a', di: 1, ni: 0, oi: -1, isMetadataChange: false }],
+      }),
+    ).toThrow('firebase.firestore() QuerySnapshot: change references missing document index 1.');
+
+    expect(() =>
+      changesOf({
+        source: 'listener',
+        excludesMetadataChanges: true,
+        metadata: [false, false],
+        documents: [nativeDocument('a')],
+        changes: [{ type: 'm', di: -1, ni: 0, oi: 0, isMetadataChange: false }],
+      }),
+    ).toThrow('firebase.firestore() QuerySnapshot: change references missing document index -1.');
+  });
 });

@@ -37,6 +37,18 @@ typedef NS_ENUM(NSInteger, FIRAggregateSource) {
   FIRAggregateSourceServer = 0,
 };
 
+typedef NS_ENUM(NSInteger, FIRDocumentChangeType) {
+  FIRDocumentChangeTypeAdded = 0,
+  FIRDocumentChangeTypeModified = 1,
+  FIRDocumentChangeTypeRemoved = 2,
+};
+
+typedef NS_ENUM(NSInteger, FIRServerTimestampBehavior) {
+  FIRServerTimestampBehaviorNone = 0,
+  FIRServerTimestampBehaviorEstimate = 1,
+  FIRServerTimestampBehaviorPrevious = 2,
+};
+
 FOUNDATION_EXPORT NSString *const FIRFirestoreErrorDomain;
 
 @interface FIRApp : NSObject
@@ -110,13 +122,67 @@ FOUNDATION_EXPORT NSString *const FIRFirestoreErrorDomain;
 - (instancetype)optionsWithSource:(FIRListenSource)source;
 @end
 
-@interface FIRQuerySnapshot : NSObject
-@end
+@class FIRDocumentReference;
 
-@interface FIRDocumentChange : NSObject
+@interface FIRSnapshotMetadata : NSObject
+@property(nonatomic, assign, getter=isFromCache) BOOL fromCache;
+@property(nonatomic, assign, getter=hasPendingWrites) BOOL hasPendingWrites;
 @end
 
 @interface FIRDocumentSnapshot : NSObject
+@property(nonatomic, strong, nullable) FIRDocumentReference *reference;
+@property(nonatomic, copy, nullable) NSString *documentID;
+@property(nonatomic, assign) BOOL exists;
+@property(nonatomic, strong) FIRSnapshotMetadata *metadata;
+@property(nonatomic, copy, nullable) NSDictionary<NSString *, id> *stubData;
+@property(nonatomic, assign) NSUInteger dataReadCount;
+- (nullable NSDictionary<NSString *, id> *)dataWithServerTimestampBehavior:
+    (FIRServerTimestampBehavior)behavior;
+@end
+
+@interface FIRDocumentChange : NSObject
+@property(nonatomic, assign) FIRDocumentChangeType type;
+@property(nonatomic, strong) FIRDocumentSnapshot *document;
+@property(nonatomic, assign) NSUInteger oldIndex;
+@property(nonatomic, assign) NSUInteger newIndex;
+@end
+
+@interface FIRQuerySnapshot : NSObject
+@property(nonatomic, strong) FIRSnapshotMetadata *metadata;
+@property(nonatomic, copy) NSArray<FIRDocumentSnapshot *> *documents;
+@property(nonatomic, copy) NSArray<FIRDocumentChange *> *documentChanges;
+@property(nonatomic, copy, nullable) NSArray<FIRDocumentChange *> *metadataDocumentChanges;
+- (NSArray<FIRDocumentChange *> *)documentChangesWithIncludeMetadataChanges:
+    (BOOL)includeMetadataChanges;
+@end
+
+@interface FIRGeoPoint : NSObject
+@property(nonatomic, assign, readonly) double latitude;
+@property(nonatomic, assign, readonly) double longitude;
+- (instancetype)initWithLatitude:(double)latitude longitude:(double)longitude;
+@end
+
+@interface FIRTimestamp : NSObject
+@property(nonatomic, assign, readonly) int64_t seconds;
+@property(nonatomic, assign, readonly) int32_t nanoseconds;
+- (instancetype)initWithSeconds:(int64_t)seconds nanoseconds:(int32_t)nanoseconds;
+@end
+
+@interface FIRVectorValue : NSObject
+@property(nonatomic, copy) NSArray<NSNumber *> *array;
+@end
+
+@interface FIRFieldPath : NSObject
++ (instancetype)documentID;
+@end
+
+@interface FIRFieldValue : NSObject
++ (instancetype)fieldValueForServerTimestamp;
++ (instancetype)fieldValueForDoubleIncrement:(double)d;
++ (instancetype)fieldValueForDelete;
++ (instancetype)fieldValueForArrayUnion:(NSArray<id> *)elements;
++ (instancetype)fieldValueForArrayRemove:(NSArray<id> *)elements;
++ (instancetype)vectorWithArray:(NSArray<NSNumber *> *)array;
 @end
 
 @interface FIRQuery : NSObject

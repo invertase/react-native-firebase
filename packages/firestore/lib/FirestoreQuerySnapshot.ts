@@ -68,7 +68,13 @@ function changeNativeData(
   documents: QuerySnapshotNativeData['documents'],
 ): DocumentChangeNativeData {
   if (change.di !== undefined && change.doc === undefined) {
-    return { ...change, doc: documents[change.di] as DocumentChangeNativeData['doc'] };
+    const doc = documents[change.di];
+    if (doc === undefined) {
+      throw new Error(
+        `firebase.firestore() QuerySnapshot: change references missing document index ${change.di}.`,
+      );
+    }
+    return { ...change, doc: doc as DocumentChangeNativeData['doc'] };
   }
   return change as DocumentChangeNativeData;
 }
