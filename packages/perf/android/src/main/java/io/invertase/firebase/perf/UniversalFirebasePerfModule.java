@@ -20,6 +20,7 @@ package io.invertase.firebase.perf;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
+import android.util.Log;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.perf.FirebasePerformance;
@@ -32,6 +33,7 @@ import java.util.Objects;
 import java.util.Set;
 
 public class UniversalFirebasePerfModule extends UniversalFirebaseModule {
+  private static final String TAG = "RNFirebasePerf";
   private static final RNFBPerfHandleRegistry<Trace> traces = new RNFBPerfHandleRegistry<>();
   private static final RNFBPerfHandleRegistry<ScreenTrace> screenTraces =
       new RNFBPerfHandleRegistry<>();
@@ -226,7 +228,16 @@ public class UniversalFirebasePerfModule extends UniversalFirebaseModule {
   }
 
   void startScreenTraceSync(Activity activity, int id, String identifier) {
-    ScreenTrace screenTrace = new ScreenTrace(activity, identifier);
+    ScreenTrace screenTrace;
+    try {
+      screenTrace = new ScreenTrace(activity, identifier);
+    } catch (IllegalStateException e) {
+      // startScreenTrace is a void TurboModule call, so a throw here can't reach JS and crashes
+      // the app. Skip the trace on unsupported devices (Android 8.0/8.1, or no hardware
+      // acceleration); stopScreenTraceSync already ignores ids that were never registered.
+      Log.w(TAG, "Screen trace '" + identifier + "' skipped: " + e.getMessage());
+      return;
+    }
     screenTrace.recordScreenTrace();
     registerRecordedScreenTrace(id, screenTrace);
   }
