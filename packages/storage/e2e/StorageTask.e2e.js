@@ -846,7 +846,7 @@ describe('storage() -> StorageTask', function () {
       });
 
       // iOS skipped: CI still fails with [storage/unknown] on pause/resume (firebase-ios-sdk#16353).
-      // firebase-ios-sdk#16359 fixed cancel, not pause/resume — track in Linear CPRN-391.
+      // firebase-ios-sdk#16359 fixed cancel, not pause/resume.
       (Platform.ios ? it.skip : it)('successfully pauses and resumes an upload', async function () {
         if (Platform.other) return;
         const { getStorage, ref, writeToFile, putFile, TaskState } = storageModular;
