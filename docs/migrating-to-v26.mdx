@@ -550,6 +550,7 @@ The namespaced API for `@react-native-firebase/perf` has been **removed**. This 
 
 - `Trace`, `HttpMetric`, and `ScreenTrace` `start()` / `stop()` now return `void` synchronously (previously `Promise<null>`), matching the firebase-js-sdk web `PerformanceTrace`. The underlying native calls are in-memory, so no `await` is required — remove any `await` on these calls.
 - `startScreenTrace(performance, screenName)` and the internal `startTrace(name)` helper now return the trace instance synchronously instead of a `Promise`.
+- On Android devices that don't support screen traces (API 26/27, or hardware acceleration off), starting a screen trace logs a warning and skips the trace instead of throwing; `stop()` on it does nothing.
 
 # App Check
 
