@@ -38,6 +38,11 @@
   _store[key] = [stringValue copy];
 }
 
+- (NSString *)getStringValue:(NSString *)key defaultValue:(NSString *)defaultValue {
+  id value = _store[key];
+  return [value isKindOfClass:[NSString class]] ? value : defaultValue;
+}
+
 + (void)resetTestState {
   [[[self shared] store] removeAllObjects];
 }

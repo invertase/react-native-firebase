@@ -39,6 +39,8 @@ static NSString *const KEY_METADATA = @"metadata";
 static NSString *const KEY_DOCUMENTS = @"documents";
 static NSString *const KEY_DOC_CHANGE_TYPE = @"type";
 static NSString *const KEY_DOC_CHANGE_DOCUMENT = @"doc";
+// Index in "documents" of an added or modified document; sent instead of KEY_DOC_CHANGE_DOCUMENT.
+static NSString *const KEY_DOC_CHANGE_DOCUMENT_INDEX = @"di";
 static NSString *const KEY_DOC_CHANGE_NEW_INDEX = @"ni";
 static NSString *const KEY_DOC_CHANGE_OLD_INDEX = @"oi";
 
@@ -86,6 +88,25 @@ enum TYPE_MAP {
 
   FIRSnapshotMetadata *snapshotMetadata = snapshot.metadata;
   NSArray *documentSnapshots = snapshot.documents;
+  NSString *firestoreKey = [RNFBFirestoreCommon createFirestoreKeyWithAppName:appName
+                                                                   databaseId:databaseId];
+
+  // set documents. Each is serialized once; changes name added and modified ones by index.
+  NSMutableArray *documents = [[NSMutableArray alloc] initWithCapacity:documentSnapshots.count];
+  NSMutableDictionary<NSString *, NSNumber *> *documentIndexByPath =
+      [[NSMutableDictionary alloc] initWithCapacity:documentSnapshots.count];
+  NSUInteger documentIndex = 0;
+  for (FIRDocumentSnapshot *documentSnapshot in documentSnapshots) {
+    NSString *path = documentSnapshot.reference.path;
+    if (path != nil) {
+      documentIndexByPath[path] = @(documentIndex);
+    }
+    documentIndex++;
+    [documents addObject:[self documentSnapshotToDictionary:documentSnapshot
+                                               firestoreKey:firestoreKey]];
+  }
+  snapshotMap[KEY_DOCUMENTS] = documents;
+
   NSArray *documentChangesList = snapshot.documentChanges;
 
   if (includeMetadataChanges == false) {
@@ -95,8 +116,8 @@ enum TYPE_MAP {
     for (FIRDocumentChange *documentChange in documentChangesList) {
       [changes addObject:[self documentChangeToDictionary:documentChange
                                          isMetadataChange:false
-                                                  appName:appName
-                                               databaseId:databaseId]];
+                                             firestoreKey:firestoreKey
+                                      documentIndexByPath:documentIndexByPath]];
     }
   } else {
     // If listening to metadata changes, get the changes list with document changes array.
@@ -131,21 +152,12 @@ enum TYPE_MAP {
 
       [changes addObject:[self documentChangeToDictionary:documentMetadataChange
                                          isMetadataChange:isMetadataChange
-                                                  appName:appName
-                                               databaseId:databaseId]];
+                                             firestoreKey:firestoreKey
+                                      documentIndexByPath:documentIndexByPath]];
     }
   }
 
   snapshotMap[KEY_CHANGES] = changes;
-  NSString *firestoreKey = [RNFBFirestoreCommon createFirestoreKeyWithAppName:appName
-                                                                   databaseId:databaseId];
-  // set documents
-  NSMutableArray *documents = [[NSMutableArray alloc] init];
-  for (FIRDocumentSnapshot *documentSnapshot in documentSnapshots) {
-    [documents addObject:[self documentSnapshotToDictionary:documentSnapshot
-                                               firestoreKey:firestoreKey]];
-  }
-  snapshotMap[KEY_DOCUMENTS] = documents;
 
   // set metadata
   // build metadata array: 0 = fromCache, 1 = hasPendingWrites
@@ -160,6 +172,19 @@ enum TYPE_MAP {
                             isMetadataChange:(BOOL)isMetadataChange
                                      appName:(NSString *)appName
                                   databaseId:(NSString *)databaseId {
+  NSString *firestoreKey = [RNFBFirestoreCommon createFirestoreKeyWithAppName:appName
+                                                                   databaseId:databaseId];
+  return [self documentChangeToDictionary:documentChange
+                         isMetadataChange:isMetadataChange
+                             firestoreKey:firestoreKey
+                      documentIndexByPath:nil];
+}
+
++ (NSDictionary *)documentChangeToDictionary:(FIRDocumentChange *)documentChange
+                            isMetadataChange:(BOOL)isMetadataChange
+                                firestoreKey:(NSString *)firestoreKey
+                         documentIndexByPath:
+                             (NSDictionary<NSString *, NSNumber *> *)documentIndexByPath {
   NSMutableDictionary *changeMap = [[NSMutableDictionary alloc] init];
   changeMap[@"isMetadataChange"] = @(isMetadataChange);
 
@@ -170,10 +195,23 @@ enum TYPE_MAP {
   } else {
     changeMap[KEY_DOC_CHANGE_TYPE] = CHANGE_REMOVED;
   }
-  NSString *firestoreKey = [RNFBFirestoreCommon createFirestoreKeyWithAppName:appName
-                                                                   databaseId:databaseId];
-  changeMap[KEY_DOC_CHANGE_DOCUMENT] = [self documentSnapshotToDictionary:documentChange.document
-                                                             firestoreKey:firestoreKey];
+
+  // An added or modified document is in this snapshot's "documents", so send its index there.
+  // A removed document is not, so send it in full.
+  FIRDocumentSnapshot *changedDocument = documentChange.document;
+  NSNumber *documentIndex = nil;
+  if (documentChange.type != FIRDocumentChangeTypeRemoved && documentIndexByPath != nil) {
+    NSString *path = changedDocument.reference.path;
+    if (path != nil) {
+      documentIndex = documentIndexByPath[path];
+    }
+  }
+  if (documentIndex != nil) {
+    changeMap[KEY_DOC_CHANGE_DOCUMENT_INDEX] = documentIndex;
+  } else {
+    changeMap[KEY_DOC_CHANGE_DOCUMENT] = [self documentSnapshotToDictionary:changedDocument
+                                                               firestoreKey:firestoreKey];
+  }
 
   // Note the Firestore C++ SDK here returns a maxed UInt that is != NSUIntegerMax, so we make one
   // ourselves so we can convert to -1 for JS land
