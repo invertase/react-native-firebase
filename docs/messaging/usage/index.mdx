@@ -472,6 +472,20 @@ API reference.
 If the `RemoteMessage` payload contains a `notification` property when sent to the `onMessage` handler, Android does not show a notification to the user, and neither does iOS unless `messaging_ios_foreground_presentation_options` is configured (see [Foreground Presentation Options (iOS)](#foreground-presentation-options-ios)). Instead, you could trigger a local notification with a library of your choice
 or update the in-app UI to signal a new notification.
 
+#### Messages iOS already displayed (iOS)
+
+iOS can hold back the background delivery of a message that has a `notification` payload and `content-available` set. This happens when iOS displays the notification while your app is in the background or quit, but limits how often the app is woken. iOS then hands the message to your app as the user opens it.
+
+React Native Firebase looks for that message's notification in Notification Center. If iOS displayed it before the app opened, the message goes to your `setBackgroundMessageHandler` handler, as it would have without the delay, and `onMessage` is not called. Register a background handler if you need to process these messages: without one, they are dropped like any other background message.
+
+The message still reaches `onMessage` when its notification is no longer in Notification Center:
+
+- the user tapped or cleared it before opening the app
+- the user turned off Notification Center for your app
+- a Notification Service Extension replaced the payload without keeping `gcm.message_id`
+
+If you display notifications from `onMessage`, skip messages whose `messageId` you have already shown.
+
 ### Deleted messages
 
 `onDeletedMessages` is **Android only**: it never fires on iOS. It fires when the FCM server deletes pending messages for this app instance, which Firebase documents as happening when more than 100 messages are pending for the app on a device when it connects, or when the device has not connected to FCM for more than one month. When it fires, perform a full sync with your app server. There is no firebase-js-sdk modular equivalent.

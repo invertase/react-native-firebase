@@ -39,8 +39,13 @@ static NSString *const UIApplicationLaunchOptionsRemoteNotificationKey =
 @property(nonatomic, assign, getter=isRegisteredForRemoteNotifications)
     BOOL registeredForRemoteNotifications;
 @property(nonatomic, assign) NSUInteger unregisterForRemoteNotificationsCallCountForTesting;
+/// Background tasks begun and not yet ended, mapped to their expiration handlers.
+@property(nonatomic, strong)
+    NSMutableDictionary<NSNumber *, void (^)(void)> *openBackgroundTasksForTesting;
+@property(nonatomic, strong) NSMutableArray<NSNumber *> *endedBackgroundTasksForTesting;
 - (void)registerForRemoteNotifications;
 - (void)unregisterForRemoteNotifications;
+- (UIBackgroundTaskIdentifier)beginBackgroundTaskWithExpirationHandler:(void (^)(void))handler;
 - (void)endBackgroundTask:(UIBackgroundTaskIdentifier)identifier;
 - (void)resetForTesting;
 @end
