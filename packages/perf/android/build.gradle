@@ -24,7 +24,10 @@ plugins {
   id "io.invertase.gradle.build" version "1.5"
 }
 
-apply plugin: "org.jetbrains.kotlin.android"
+// AGP 9+ built-in Kotlin already registers the `kotlin` extension.
+if (project.extensions.findByName("kotlin") == null) {
+  apply plugin: "org.jetbrains.kotlin.android"
+}
 
 def appProject
 if (findProject(':@react-native-firebase_app')) {
@@ -124,6 +127,8 @@ android {
   sourceSets {
     main {
       java.srcDirs = ['src/main/java', 'src/reactnative/java']
+      // AGP 9 built-in Kotlin only compiles .kt files from kotlin source dirs; mirror java.srcDirs.
+      kotlin.srcDirs = ['src/main/java', 'src/reactnative/java']
       java.excludes = ['**/generated/jni/**']
     }
   }

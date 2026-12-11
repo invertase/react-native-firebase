@@ -22,7 +22,10 @@ plugins {
   id "io.invertase.gradle.build" version "1.5"
 }
 
-apply plugin: "org.jetbrains.kotlin.android"
+// AGP 9+ built-in Kotlin already registers the `kotlin` extension.
+if (project.extensions.findByName("kotlin") == null) {
+  apply plugin: "org.jetbrains.kotlin.android"
+}
 
 def appProject
 if (findProject(':@react-native-firebase_app')) {
