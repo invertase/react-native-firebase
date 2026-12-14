@@ -95,6 +95,9 @@ open class ReactNativeFirebaseModule(
       promise!!.reject(exception, exceptionMap)
     }
 
+    // RN <= 0.83 requires a non-null code
+    private const val DEFAULT_REJECT_CODE = "EUNSPECIFIED"
+
     @JvmStatic
     fun rejectPromiseWithCodeAndMessage(
       promise: Promise?,
@@ -108,7 +111,7 @@ open class ReactNativeFirebaseModule(
       if (resolver != null) {
         userInfoMap.putMap("resolver", resolver)
       }
-      promise!!.reject(code, message, userInfoMap)
+      promise!!.reject(code ?: DEFAULT_REJECT_CODE, message, userInfoMap)
     }
 
     @JvmStatic
@@ -120,7 +123,7 @@ open class ReactNativeFirebaseModule(
       val userInfoMap = Arguments.createMap()
       userInfoMap.putString("code", code)
       userInfoMap.putString("message", message)
-      promise!!.reject(code, message, userInfoMap)
+      promise!!.reject(code ?: DEFAULT_REJECT_CODE, message, userInfoMap)
     }
 
     @JvmStatic
@@ -134,7 +137,7 @@ open class ReactNativeFirebaseModule(
       userInfoMap.putString("code", code)
       userInfoMap.putString("message", message)
       userInfoMap.putString("nativeErrorMessage", nativeErrorMessage)
-      promise!!.reject(code, message, userInfoMap)
+      promise!!.reject(code ?: DEFAULT_REJECT_CODE, message, userInfoMap)
     }
   }
 }
