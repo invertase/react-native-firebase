@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import { getFirestore, Timestamp } from '../lib';
+import { Bytes, getFirestore, Timestamp, VectorValue } from '../lib';
+import { vector } from '../lib/modular/VectorValue';
 import {
   constant,
   field,
@@ -410,6 +411,75 @@ describe('pipelines serialization matrix', function () {
         .serialize().stages[0].options.fields;
       expect(fields[0].expr.value).toEqual(tsWire);
       expect(fields[1].expr.value).toEqual(dateWire);
+    });
+  });
+  describe('Bytes and VectorValue constants', function () {
+    const db: any = getFirestore();
+    const typed = (value: unknown) => constant(value) as ConstantExpression;
+    const bytesWire = { __kind: 'bytes', base64: 'aGVsbG8=' };
+    const vectorWire = { __kind: 'vector', values: [0.1, 0.2, 0.3] };
+
+    it('serializes constant(Bytes) as tagged bytes', function () {
+      expect(selectExpr(db, typed(Bytes.fromBase64String('aGVsbG8=')).as('payload'))).toEqual({
+        __kind: 'expression',
+        exprType: 'Constant',
+        value: bytesWire,
+      });
+    });
+
+    it('serializes constant(VectorValue) as a tagged vector', function () {
+      expect(selectExpr(db, typed(vector([0.1, 0.2, 0.3])).as('embedding'))).toEqual({
+        __kind: 'expression',
+        exprType: 'Constant',
+        value: vectorWire,
+      });
+      expect(selectExpr(db, typed(new VectorValue([0.1, 0.2, 0.3])).as('e')).value).toEqual(
+        vectorWire,
+      );
+    });
+
+    it('serializes empty Bytes and VectorValue', function () {
+      expect(selectExpr(db, typed(Bytes.fromUint8Array(new Uint8Array())).as('b')).value).toEqual({
+        __kind: 'bytes',
+        base64: '',
+      });
+      expect(selectExpr(db, typed(vector([])).as('v')).value).toEqual({
+        __kind: 'vector',
+        values: [],
+      });
+    });
+
+    it('serializes Bytes and VectorValue nested in arrays and maps', function () {
+      const value = {
+        list: [Bytes.fromBase64String('aGVsbG8='), vector([0.1, 0.2, 0.3])],
+        nested: { payload: Bytes.fromBase64String('aGVsbG8=') },
+      };
+      expect(selectExpr(db, typed(value).as('m')).value).toEqual({
+        list: [bytesWire, vectorWire],
+        nested: { payload: bytesWire },
+      });
+    });
+
+    it('serializes Bytes and VectorValue from another copy of the package', function () {
+      const foreignBytes = {
+        _binaryString: 'hello',
+        toBase64: () => 'aGVsbG8=',
+        toUint8Array: () => new Uint8Array(),
+      };
+      const foreignVector = {
+        _values: [0.1, 0.2, 0.3],
+        toArray: () => [0.1, 0.2, 0.3],
+        isEqual: () => false,
+      };
+      expect(selectExpr(db, typed(foreignBytes).as('b')).value).toEqual(bytesWire);
+      expect(selectExpr(db, typed(foreignVector).as('v')).value).toEqual(vectorWire);
+    });
+
+    it('leaves plain maps with the same field names untagged', function () {
+      expect(selectExpr(db, typed({ _binaryString: 'x' }).as('b')).value).toEqual({
+        _binaryString: 'x',
+      });
+      expect(selectExpr(db, typed({ values: [1, 2] }).as('v')).value).toEqual({ values: [1, 2] });
     });
   });
 });

@@ -3520,6 +3520,7 @@ final class ReactNativeFirebaseFirestorePipelineNodeBuilder {
         || value instanceof java.util.Date
         || value instanceof Timestamp
         || value instanceof com.google.firebase.firestore.GeoPoint
+        || value instanceof com.google.firebase.firestore.Blob
         || value instanceof DocumentReference
         || value instanceof com.google.firebase.firestore.VectorValue;
   }

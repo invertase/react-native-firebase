@@ -66,7 +66,7 @@ Pod::Spec.new do |s|
   # product" (verified). See okf-bundle/ios-spm-native-imports.md for the resulting
   # `__has_include` failure and its fix.
   firebase_dependency(s, firebase_sdk_version,
-    ['FirebaseCrashlytics'],
+    ['FirebaseCrashlytics', 'FirebaseCore'],
     ['Firebase/Crashlytics', 'FirebaseCoreExtension']
   )
 

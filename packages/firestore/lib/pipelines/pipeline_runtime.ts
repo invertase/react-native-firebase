@@ -47,6 +47,8 @@ import {
   Timestamp as FirestoreTimestamp,
 } from '../FirestoreTimestamp';
 import DocumentReferenceClass from '../FirestoreDocumentReference';
+import { Blob as FirestoreBlob } from '../FirestoreBlob';
+import { VectorValue as FirestoreVectorValue } from '../FirestoreVectorValue';
 import { FieldPath, fromDotSeparatedString } from '../FieldPath';
 import { extractFieldPathData } from '../utils';
 import { parseNativeMap } from '../utils/serialize';
@@ -304,9 +306,50 @@ function serializeTimestamp(value: FirestoreTimestamp): Record<string, unknown> 
   };
 }
 
+// Structural checks for the same reason as isTimestampLike.
+function isBytesLike(value: unknown): value is FirestoreBlob {
+  if (value instanceof FirestoreBlob) {
+    return true;
+  }
+  if (!isObject(value)) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    isString(candidate._binaryString) &&
+    typeof candidate.toBase64 === 'function' &&
+    typeof candidate.toUint8Array === 'function'
+  );
+}
+
+function isVectorValueLike(value: unknown): value is FirestoreVectorValue {
+  if (value instanceof FirestoreVectorValue) {
+    return true;
+  }
+  if (!isObject(value)) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    isArray(candidate._values) &&
+    typeof candidate.toArray === 'function' &&
+    typeof candidate.isEqual === 'function'
+  );
+}
+
 function serializeValue(value: unknown, visiting: WeakSet<object>): unknown {
   if (isTimestampLike(value)) {
     return serializeTimestamp(value);
+  }
+
+  // Sent tagged like timestamps; otherwise they fall through to the record branch below and
+  // go out as their private fields ({ _binaryString } / { _values }).
+  if (isBytesLike(value)) {
+    return { __kind: 'bytes', base64: value.toBase64() };
+  }
+
+  if (isVectorValueLike(value)) {
+    return { __kind: 'vector', values: value.toArray() };
   }
 
   if (value instanceof Date) {

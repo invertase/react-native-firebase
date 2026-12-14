@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { execute } from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestorePipelines';
 import * as firebaseFirestorePipelines from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestorePipelines';
-import { Timestamp as WebTimestamp } from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestore';
+import {
+  Bytes as WebBytes,
+  Timestamp as WebTimestamp,
+  VectorValue as WebVectorValue,
+} from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestore';
 import { executeWebSdkPipeline } from '../lib/web/pipelines/pipeline';
 
 jest.mock('@react-native-firebase/app/dist/module/internal/web/firebaseFirestorePipelines', () => {
@@ -702,6 +706,122 @@ describe('Firestore web pipeline bridge', function () {
         ),
       ).rejects.toThrow(
         'pipelineExecute() expected stage.options.selections[0].expr.value to be a timestamp with integer seconds between -62135596800 and 253402300799',
+      );
+    }
+  });
+
+  it('revives serialized bytes and vectors as web SDK Bytes and VectorValues', async function () {
+    const pipelineInstance: any = {};
+    pipelineInstance.select = jest.fn(() => pipelineInstance);
+    pipelineInstance.rawStage = jest.fn(() => pipelineInstance);
+    const firestore = {
+      pipeline: jest.fn(() => ({
+        collection: jest.fn(() => pipelineInstance),
+      })),
+    } as any;
+
+    const constantMock = firebaseFirestorePipelines.constant as jest.Mock;
+    constantMock.mockClear();
+
+    (execute as jest.Mock).mockImplementation(async () => ({
+      executionTime: { seconds: 9, nanoseconds: 0 },
+      results: [],
+    }));
+
+    const bytesWire = { __kind: 'bytes', base64: 'aGVsbG8=' };
+    const vectorWire = { __kind: 'vector', values: [0.1, 0.2] };
+
+    await executeWebSdkPipeline(
+      firestore,
+      {
+        source: { source: 'collection', path: 'docs' },
+        stages: [
+          {
+            stage: 'select',
+            options: {
+              selections: [
+                {
+                  alias: 'payload',
+                  as: 'payload',
+                  expr: { __kind: 'expression', exprType: 'Constant', value: bytesWire },
+                },
+                {
+                  alias: 'embedding',
+                  as: 'embedding',
+                  expr: { __kind: 'expression', exprType: 'Constant', value: vectorWire },
+                },
+              ],
+            },
+          },
+          {
+            stage: 'rawStage',
+            options: { name: 'custom', params: [bytesWire, { nested: [vectorWire] }], options: {} },
+          },
+        ],
+      },
+      undefined,
+    );
+
+    const expectBytes = (value: unknown) => {
+      expect(value).toBeInstanceOf(WebBytes);
+      expect((value as WebBytes).toBase64()).toBe('aGVsbG8=');
+    };
+    const expectVector = (value: unknown) => {
+      expect(value).toBeInstanceOf(WebVectorValue);
+      expect((value as WebVectorValue).toArray()).toEqual([0.1, 0.2]);
+    };
+
+    const constantArgs = constantMock.mock.calls.map(call => call[0]);
+    expect(constantArgs).toHaveLength(2);
+    expectBytes(constantArgs[0]);
+    expectVector(constantArgs[1]);
+
+    const [, params] = (pipelineInstance.rawStage as jest.Mock).mock.calls[0] as any[];
+    expectBytes(params[0]);
+    expectVector(params[1].nested[0]);
+  });
+
+  it('rejects malformed serialized bytes and vectors', async function () {
+    const pipelineInstance: any = {};
+    pipelineInstance.select = jest.fn(() => pipelineInstance);
+    const firestore = {
+      pipeline: jest.fn(() => ({
+        collection: jest.fn(() => pipelineInstance),
+      })),
+    } as any;
+
+    for (const [bad, message] of [
+      [{ __kind: 'bytes', base64: 42 }, 'to be bytes with a base64 string.'],
+      [{ __kind: 'bytes' }, 'to be bytes with a base64 string.'],
+      [{ __kind: 'bytes', base64: 'not base64!' }, 'to be bytes with a base64 string.'],
+      [{ __kind: 'vector', values: [1, '2'] }, 'to be a vector of finite numbers.'],
+      [{ __kind: 'vector', values: [1, Number.NaN] }, 'to be a vector of finite numbers.'],
+      [{ __kind: 'vector' }, 'to be a vector of finite numbers.'],
+    ] as Array<[any, string]>) {
+      await expect(
+        executeWebSdkPipeline(
+          firestore,
+          {
+            source: { source: 'collection', path: 'docs' },
+            stages: [
+              {
+                stage: 'select',
+                options: {
+                  selections: [
+                    {
+                      alias: 'v',
+                      as: 'v',
+                      expr: { __kind: 'expression', exprType: 'Constant', value: bad },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+          undefined,
+        ),
+      ).rejects.toThrow(
+        `pipelineExecute() expected stage.options.selections[0].expr.value ${message}`,
       );
     }
   });
