@@ -799,7 +799,7 @@ class FirebaseSpmTest < Minitest::Test
     assert_equal 1, calls.length
     assert_same spec, calls[0][:spec]
     assert_equal rnfirebase_google_utilities_spm[:url], calls[0][:url]
-    assert_equal %w[GULNetwork GULReachability GULMethodSwizzler], calls[0][:products]
+    assert_equal %w[GULNetwork GULReachability GULMethodSwizzler GULAppDelegateSwizzler], calls[0][:products]
   end
 
   # #9537 review: FirebaseAppDistribution also uses GULAppDelegateSwizzler.
@@ -815,7 +815,7 @@ class FirebaseSpmTest < Minitest::Test
     assert_equal 1, calls.length
     assert_same spec, calls[0][:spec]
     assert_equal rnfirebase_google_utilities_spm[:url], calls[0][:url]
-    assert_equal %w[GULNetwork GULReachability GULMethodSwizzler], calls[0][:products]
+    assert_equal %w[GULNetwork GULReachability GULMethodSwizzler GULAppDelegateSwizzler], calls[0][:products]
   end
 
   def test_skips_shared_google_utilities_without_sibling
