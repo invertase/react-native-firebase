@@ -1,6 +1,6 @@
 name: 'PR Title is Conventional'
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
@@ -12,10 +12,10 @@ permissions:
 jobs:
   main:
     permissions:
-      contents: none
+      pull-requests: read
     runs-on: ubuntu-latest
     env:
-      GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       # https://github.com/actions/setup-node/releases
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
