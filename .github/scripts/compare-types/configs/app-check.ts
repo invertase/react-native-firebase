@@ -87,6 +87,13 @@ const config: PackageConfig = {
       reason:
         'The RN Firebase `CustomProvider` class is tailored to the React Native/native initialization model, so its public class shape differs from the firebase-js-sdk version.',
     },
+    {
+      name: 'CustomProviderOptions',
+      reason:
+        'firebase-js-sdk adds optional `getLimitedUseToken` for custom providers. RN Firebase only forwards ' +
+        '`getToken` to the firebase-js-sdk provider on "other" platforms, so limited-use requests fall back to ' +
+        '`getToken`, the same fallback the firebase-js-sdk uses when the option is omitted.',
+    },
   ],
 };
 
