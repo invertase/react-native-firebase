@@ -31,6 +31,12 @@ RCT_EXPORT_MODULE(NativeRNFBTurboAppDistribution)
   return NO;
 }
 
+// The Firebase SDK presents UI from signInTester and checkForUpdate. UIKit raises an exception when
+// that happens off the main thread.
+- (dispatch_queue_t)methodQueue {
+  return dispatch_get_main_queue();
+}
+
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params {
   return std::make_shared<facebook::react::NativeRNFBTurboAppDistributionSpecJSI>(params);
