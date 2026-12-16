@@ -6,7 +6,7 @@
 # This is a different bug from two other RNCore issues tracked elsewhere
 # in this repo -- do not "fix" this script by touching their owning docs:
 #   - producer-side podspec Clang / xcconfig order:
-#     okf-bundle/ios-rncore-podspec.md (GitHub #9200 / CPRN-237)
+#     okf-bundle/ios-rncore-podspec.md (GitHub #9200)
 #   - link-time / tests/ only / third-party pods (react-native-device-info,
 #     @invertase/react-native-apple-authentication):
 #     okf-bundle/testing/test-app-dependency-pins.md (tests/ios/Podfile's
