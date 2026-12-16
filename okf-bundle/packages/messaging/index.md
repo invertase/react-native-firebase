@@ -51,6 +51,6 @@ Two maintainer-accepted [exceptions](../../testing/authoring/quality-standards.m
 ## Related repository files
 
 * [`packages/messaging/ios/RNFBMessaging/RNFBMessaging+UNUserNotificationCenter.m`](../../../packages/messaging/ios/RNFBMessaging/RNFBMessaging+UNUserNotificationCenter.m) — foreground `willPresentNotification` / `didReceiveNotificationResponse` delegate forwarding
-* [`packages/messaging/ios/RNFBMessaging/RNFBMessaging+AppDelegate.m`](../../../packages/messaging/ios/RNFBMessaging/RNFBMessaging+AppDelegate.m) — background/remote-notification `AppDelegate` swizzling
+* [`packages/messaging/ios/RNFBMessaging/RNFBMessaging+AppDelegate.m`](../../../packages/messaging/ios/RNFBMessaging/RNFBMessaging+AppDelegate.m) — background/remote-notification `AppDelegate` swizzling and routing. A message delivered while Inactive goes to the background handler when its notification is in Notification Center dated before `foregroundEntryDate` (set on launch and on app or scene foreground entry in `RNFBMessaging+NSNotificationCenter.m`): iOS presented it, then deferred its `content-available` delivery. Covered by `RNFBMessagingAppDelegateRoutingTests`
 * [`packages/messaging/ios/RNFBMessaging/RNFBMessaging+FIRMessagingDelegate.m`](../../../packages/messaging/ios/RNFBMessaging/RNFBMessaging+FIRMessagingDelegate.m): FID `didReceiveRegistration` / `didUnregister` event emit and delegate forwarding
 * [`packages/messaging/lib/index.ts`](../../../packages/messaging/lib/index.ts) — JS entry, headless task registration, FID mode gating

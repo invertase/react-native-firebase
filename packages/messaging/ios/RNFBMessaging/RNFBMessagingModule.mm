@@ -163,15 +163,7 @@ RCT_EXPORT_MODULE(NativeRNFBTurboMessaging)
 
 - (void)completeNotificationProcessing {
   dispatch_async(dispatch_get_main_queue(), ^{
-    RNFBMessagingAppDelegate *appDelegate = [RNFBMessagingAppDelegate sharedInstance];
-    if (appDelegate.completionHandler) {
-      appDelegate.completionHandler(UIBackgroundFetchResultNewData);
-      appDelegate.completionHandler = nil;
-    }
-    if (appDelegate.backgroundTaskId != UIBackgroundTaskInvalid) {
-      [[UIApplication sharedApplication] endBackgroundTask:appDelegate.backgroundTaskId];
-      appDelegate.backgroundTaskId = UIBackgroundTaskInvalid;
-    }
+    [[RNFBMessagingAppDelegate sharedInstance] completeOldestBackgroundDelivery];
   });
 }
 
