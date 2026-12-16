@@ -119,7 +119,7 @@
     "react-native": ">=0.60.0-0"
   },
   "dependencies": {
-    "firebase": "13.4.0"
+    "firebase": "13.5.1"
   },
   "devDependencies": {
     "expo": "^55.0.18",
@@ -136,11 +136,11 @@
   },
   "sdkVersions": {
     "ios": {
-      "firebase": "13.2.0",
+      "firebase": "13.3.0",
       "firebaseSpmUrl": "https://github.com/firebase/firebase-ios-sdk.git",
       "spmDeps": {
-        "appCheck": "12.0.0",
-        "googleUtilities": "8.1.4"
+        "appCheck": "12.1.0",
+        "googleUtilities": "8.1.5"
       },
       "iosTarget": "15.0",
       "macosTarget": "11.0",
