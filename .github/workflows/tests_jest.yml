@@ -28,17 +28,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  route-linux:
-    uses: ./.github/workflows/mellifera-route.yml
-    secrets: inherit
-    with:
-      class: other
-      default-runs-on: ubuntu-latest
   jest:
     name: Jest
     timeout-minutes: 30
-    runs-on: ${{ fromJSON(needs.route-linux.outputs.runs-on) }}
-    needs: route-linux
+    # Hosted only: the e2e harness tests shell out to lsof, which linux-self-hosted runners lack.
+    runs-on: ubuntu-latest
     env:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       NX_NO_CLOUD: true
