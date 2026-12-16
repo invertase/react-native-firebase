@@ -76,6 +76,13 @@ updates:
       default-days: 7
     labels:
       - 'dependencies'
+    # ruby/setup-ruby 1.346.0 resolves `ruby-version: 3` to 3.4.13 on macOS
+    # runners, and that build fails `gem install bundler` with "OpenSSL is not
+    # available". 1.338.0 resolves 3.4.12, which works. Revisit when upstream
+    # ships a fixed 3.4.13 macOS build.
+    ignore:
+      - dependency-name: 'ruby/setup-ruby'
+        versions: ['>= 1.339.0']
     groups:
       github-actions-minor-patch:
         update-types:
