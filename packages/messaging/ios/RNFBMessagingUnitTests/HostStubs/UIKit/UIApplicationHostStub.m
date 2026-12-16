@@ -15,6 +15,13 @@
   return shared;
 }
 
+@synthesize registeredForRemoteNotifications = _registeredForRemoteNotifications;
+
+- (BOOL)isRegisteredForRemoteNotifications {
+  self.registeredForRemoteNotificationsReadCountForTesting += 1;
+  return _registeredForRemoteNotifications;
+}
+
 - (void)registerForRemoteNotifications {
 }
 
@@ -33,6 +40,7 @@
   self.connectedScenes = [NSSet set];
   self.registeredForRemoteNotifications = NO;
   self.unregisterForRemoteNotificationsCallCountForTesting = 0;
+  self.registeredForRemoteNotificationsReadCountForTesting = 0;
 }
 
 @end

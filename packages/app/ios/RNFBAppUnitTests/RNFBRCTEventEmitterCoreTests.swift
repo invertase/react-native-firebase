@@ -20,6 +20,7 @@ import XCTest
 final class RNFBRCTEventEmitterCoreTests: XCTestCase {
   private var bridgePresent = false
   private var emitted: [(String, Any?)] = []
+  private var onEmit: (() -> Void)?
   private var core: RNFBRCTEventEmitterCore!
 
   override func setUp() {
@@ -30,6 +31,7 @@ final class RNFBRCTEventEmitterCoreTests: XCTestCase {
       isBridgePresent: { [unowned self] in self.bridgePresent },
       emitHandler: { [unowned self] name, body in
         self.emitted.append((name, body))
+        self.onEmit?()
       }
     )
   }
@@ -84,6 +86,43 @@ final class RNFBRCTEventEmitterCoreTests: XCTestCase {
 
     XCTAssertEqual(emitted.count, 1)
     XCTAssertEqual(emitted[0].0, "evt")
+    XCTAssertEqual(core.getListenersDictionary()["queued"] as? Int, 0)
+  }
+
+  func testNotifyJsReadyKeepsEventsWithoutListenerUntilAddListener() {
+    // Startup order: native sends before JS is ready and before JS subscribes.
+    bridgePresent = true
+    core.sendEvent(name: "evt", body: ["k": 1])
+
+    core.notifyJsReady(true)
+
+    XCTAssertTrue(emitted.isEmpty)
+    XCTAssertEqual(core.getListenersDictionary()["queued"] as? Int, 1)
+
+    core.addListener("evt")
+
+    XCTAssertEqual(emitted.count, 1)
+    XCTAssertEqual(emitted[0].0, "evt")
+    XCTAssertEqual(core.getListenersDictionary()["queued"] as? Int, 0)
+  }
+
+  func testDeliveringOneQueuedEventKeepsIdenticalCopies() {
+    bridgePresent = true
+    core.notifyJsReady(true)
+    core.sendEvent(name: "evt", body: ["k": 1])
+    core.sendEvent(name: "evt", body: ["k": 1])
+    // The listener goes away after the first delivery, so the second copy must stay queued.
+    onEmit = { [unowned self] in self.core.removeListeners("evt", all: true) }
+
+    core.addListener("evt")
+
+    XCTAssertEqual(emitted.count, 1)
+    XCTAssertEqual(core.getListenersDictionary()["queued"] as? Int, 1)
+
+    onEmit = nil
+    core.addListener("evt")
+
+    XCTAssertEqual(emitted.count, 2)
     XCTAssertEqual(core.getListenersDictionary()["queued"] as? Int, 0)
   }
 

@@ -281,8 +281,9 @@
   XCTAssertEqualObjects(pinged, @{@"a" : @1});
   XCTAssertEqualObjects([emitter getListenersDictionary][@"queued"], @1);
 
+  // With no JS listener yet, the event stays queued until one subscribes.
   [self.module eventsNotifyReady:YES];
-  XCTAssertEqualObjects([emitter getListenersDictionary][@"queued"], @0);
+  XCTAssertEqualObjects([emitter getListenersDictionary][@"queued"], @1);
 }
 
 - (void)testBuiltInEmitterCallsAreNoOps {

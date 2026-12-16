@@ -70,11 +70,10 @@ public final class RNFBRCTEventEmitterCore: NSObject {
     if ready {
       for case let event as NSDictionary in queuedEvents.copy() as! NSArray {
         let name = event[Self.eventNameKey] as! String
-        let body = event[Self.eventBodyKey]
-        sendEvent(name: name, body: body)
-        objc_sync_enter(queuedEvents)
-        queuedEvents.remove(event)
-        objc_sync_exit(queuedEvents)
+        // Keep events that no JS listener can receive yet; addListener flushes them later.
+        guard canEmit(name) else { continue }
+        emitHandler(name, event[Self.eventBodyKey])
+        removeQueuedEvent(event)
       }
     }
   }
@@ -84,7 +83,7 @@ public final class RNFBRCTEventEmitterCore: NSObject {
     objc_sync_enter(jsListeners)
     defer { objc_sync_exit(jsListeners) }
 
-    if isBridgePresent(), isObserving, jsListeners[eventName] != nil {
+    if canEmit(eventName) {
       emitHandler(eventName, body)
     } else {
       objc_sync_enter(queuedEvents)
@@ -111,12 +110,9 @@ public final class RNFBRCTEventEmitterCore: NSObject {
     }
 
     for case let event as NSDictionary in queuedEvents.copy() as! NSArray {
-      if (event[Self.eventNameKey] as? String) == eventName {
-        let body = event[Self.eventBodyKey]
-        sendEvent(name: eventName, body: body)
-        objc_sync_enter(queuedEvents)
-        queuedEvents.remove(event)
-        objc_sync_exit(queuedEvents)
+      if (event[Self.eventNameKey] as? String) == eventName, canEmit(eventName) {
+        emitHandler(eventName, event[Self.eventBodyKey])
+        removeQueuedEvent(event)
       }
     }
   }
@@ -157,5 +153,16 @@ public final class RNFBRCTEventEmitterCore: NSObject {
 
   private var isObserving: Bool {
     jsReady && jsListenerCount > 0
+  }
+
+  private func canEmit(_ eventName: String) -> Bool {
+    isBridgePresent() && isObserving && jsListeners[eventName] != nil
+  }
+
+  // By identity: `remove(_:)` matches by equality and would also drop other queued copies.
+  private func removeQueuedEvent(_ event: NSDictionary) {
+    objc_sync_enter(queuedEvents)
+    queuedEvents.removeObject(identicalTo: event)
+    objc_sync_exit(queuedEvents)
   }
 }

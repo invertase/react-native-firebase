@@ -270,7 +270,7 @@ Use `getToken` to read the FCM registration token for this app instance, and `on
 
 `@react-native-firebase/messaging` still exports `GetTokenOptions`, but the web fields `vapidKey` and `serviceWorkerRegistration` are not meaningful on native. Use `NativeTokenOptions` (`appName` on Android, `senderId` on iOS) with `getToken` / `deleteToken`. Do not pass VAPID or service-worker options. When omitted, `appName` defaults to the app name and `senderId` defaults to the `messagingSenderId` of the app options. Both must be strings, otherwise the call throws.
 
-On iOS, `getToken` rejects with `messaging/unregistered` when the app is not registered for remote notifications. Register first with auto-registration (the default) or with [`registerDeviceForRemoteMessages`](#auto-registration-ios).
+On iOS, `getToken` rejects with `messaging/unregistered` when no APNs token is available. The APNs token comes from registering for remote notifications, with auto-registration (the default) or with [`registerDeviceForRemoteMessages`](#auto-registration-ios), or from `setAPNSToken`.
 
 `onTokenRefresh` returns an unsubscribe function. The listener is only called while the app is in the foreground.
 
@@ -782,7 +782,7 @@ await registerAppWithFCM();
 
 When auto-registration is on (the default), calling `registerDeviceForRemoteMessages` logs a console warning that the call is not required.
 
-`isDeviceRegisteredForRemoteMessages` is a synchronous read of a cached value. On iOS the value is read from the system when the Messaging module is created (it is always `false` on the iOS Simulator at that point) and is then updated by `registerDeviceForRemoteMessages` and `unregisterDeviceForRemoteMessages`. On Android it always returns `true`. `unregisterDeviceForRemoteMessages` removes the app's registration for remote notifications on iOS and does nothing on Android:
+`isDeviceRegisteredForRemoteMessages` is a synchronous read of a cached value. On iOS the value becomes `true` when the app receives its APNs device token in this launch, from auto-registration or `registerDeviceForRemoteMessages`, also if that happens after the Messaging module is created. It also becomes `true` when `registerDeviceForRemoteMessages` resolves, including on an Intel iOS Simulator, where it resolves without a token. It becomes `false` after `unregisterDeviceForRemoteMessages`. Reading the value does not ask the system for its registration state, because that call blocks the main thread on the push service. On Android it always returns `true`. `unregisterDeviceForRemoteMessages` removes the app's registration for remote notifications on iOS and does nothing on Android:
 
 ```js
 import {

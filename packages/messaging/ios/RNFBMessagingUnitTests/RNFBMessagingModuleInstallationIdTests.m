@@ -16,6 +16,7 @@
  */
 
 #import <Firebase/Firebase.h>
+#import <RNFBApp/RNFBRCTEventEmitter.h>
 #import <React/RCTBridgeModule.h>
 #import <UIKit/UIKit.h>
 #import <XCTest/XCTest.h>
@@ -36,7 +37,9 @@
   self.rejectedCodes = [NSMutableArray array];
   self.rejectedErrors = [NSMutableArray array];
   [[FIRMessaging messaging] resetForTesting];
+  [RNFBMessagingHelper unregisterForRemoteNotificationsOnMain];
   [[UIApplication sharedApplication] resetForTesting];
+  [[RNFBRCTEventEmitter shared] resetForTesting];
 }
 
 - (void)tearDown {
@@ -126,17 +129,31 @@
 
 #pragma mark - getToken / getAPNSToken / unregister (main-queue UIApplication hops)
 
-- (void)testGetToken_rejectsUnregistered_whenNotRegistered {
+- (void)testGetToken_rejectsUnregistered_whenNoAPNSToken {
+  // UIKit reports registered: the missing APNs token alone must drive the rejection.
+  [UIApplication sharedApplication].registeredForRemoteNotifications = YES;
+  FIRMessaging.retrieveFCMTokenResult = @"fcm-token";
+
   [RNFBMessagingHelper getTokenWithSenderId:@"sender"
                                     resolve:[self resolver]
                                      reject:[self rejecter]];
 
   XCTAssertEqual(self.resolved.count, 0);
   XCTAssertEqualObjects(self.rejectedCodes, (@[ @"unregistered" ]));
+  XCTAssertNil(FIRMessaging.lastRetrieveSenderID);
 }
 
-- (void)testGetToken_doesNotRejectUnregistered_whenRegistered {
-  [UIApplication sharedApplication].registeredForRemoteNotifications = YES;
+- (void)testGetToken_doesNotReadRegistrationState {
+  [RNFBMessagingHelper getTokenWithSenderId:@"sender"
+                                    resolve:[self resolver]
+                                     reject:[self rejecter]];
+
+  XCTAssertEqual(
+      [UIApplication sharedApplication].registeredForRemoteNotificationsReadCountForTesting, 0);
+}
+
+- (void)testGetToken_forwardsToFirebase_whenAPNSTokenSet {
+  [FIRMessaging messaging].APNSToken = [@"apns" dataUsingEncoding:NSUTF8StringEncoding];
   NSError *fcmError = [NSError errorWithDomain:@"com.google.fcm" code:99 userInfo:nil];
   [FIRMessaging messaging].completionErrorForTesting = fcmError;
   FIRMessaging.retrieveFCMTokenError = fcmError;
@@ -152,6 +169,34 @@
   XCTAssertEqualObjects(self.rejectedCodes.firstObject, @"unknown");
   XCTAssertEqual(self.rejectedErrors.count, 1);
   XCTAssertEqual(self.rejectedErrors[0], fcmError);
+}
+
+- (void)testDidRegisterForRemoteNotifications_updatesCachedStateAndEmitsOnce {
+  XCTAssertFalse([RNFBMessagingHelper isRegisteredForRemoteNotificationsCached]);
+
+  [RNFBMessagingHelper didRegisterForRemoteNotifications];
+  [RNFBMessagingHelper didRegisterForRemoteNotifications];
+
+  XCTAssertTrue([RNFBMessagingHelper isRegisteredForRemoteNotificationsCached]);
+  NSArray *events = [RNFBRCTEventEmitter shared].sentEventsForTesting;
+  XCTAssertEqual(events.count, 1);
+  XCTAssertEqualObjects(events.firstObject[@"name"],
+                        @"messaging_remote_notifications_registration_changed");
+  XCTAssertEqualObjects(events.firstObject[@"body"], (@{@"isRegistered" : @YES}));
+  XCTAssertEqual(
+      [UIApplication sharedApplication].registeredForRemoteNotificationsReadCountForTesting, 0);
+}
+
+- (void)testUnregisterForRemoteNotificationsOnMain_clearsCachedStateAndEmits {
+  [RNFBMessagingHelper didRegisterForRemoteNotifications];
+  [[RNFBRCTEventEmitter shared] resetForTesting];
+
+  [RNFBMessagingHelper unregisterForRemoteNotificationsOnMain];
+
+  XCTAssertFalse([RNFBMessagingHelper isRegisteredForRemoteNotificationsCached]);
+  NSArray *events = [RNFBRCTEventEmitter shared].sentEventsForTesting;
+  XCTAssertEqual(events.count, 1);
+  XCTAssertEqualObjects(events.firstObject[@"body"], (@{@"isRegistered" : @NO}));
 }
 
 - (void)testGetAPNSToken_rejectsUnregistered_whenNotRegistered {

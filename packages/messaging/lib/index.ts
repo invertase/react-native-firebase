@@ -72,6 +72,7 @@ class FirebaseMessagingModule extends FirebaseModule<typeof nativeModuleName> im
   _isAutoInitEnabled: boolean;
   _isDeliveryMetricsExportToBigQueryEnabled: boolean;
   _isRegisteredForRemoteNotifications: boolean;
+  _registrationEventCount = 0;
   _isNotificationDelegationEnabled: boolean;
   _isInstallationIdEnabled: boolean;
   _cachedInstallationId: string | null;
@@ -122,6 +123,15 @@ class FirebaseMessagingModule extends FirebaseModule<typeof nativeModuleName> im
     });
 
     if (isIOS) {
+      // Native auto-registration can finish after the constants above were read.
+      this.emitter.addListener(
+        'messaging_remote_notifications_registration_changed',
+        (event: { isRegistered: boolean }) => {
+          this._registrationEventCount += 1;
+          this._isRegisteredForRemoteNotifications = event.isRegistered;
+        },
+      );
+
       this.emitter.addListener(
         'messaging_message_received_background',
         (remoteMessage: RemoteMessage) => {
@@ -446,8 +456,12 @@ class FirebaseMessagingModule extends FirebaseModule<typeof nativeModuleName> im
       );
     }
 
+    const eventCount = this._registrationEventCount;
     return this.native.registerForRemoteNotifications().then(() => {
-      this._isRegisteredForRemoteNotifications = true;
+      // A registration event during the call reflects native order; keep it.
+      if (this._registrationEventCount === eventCount) {
+        this._isRegisteredForRemoteNotifications = true;
+      }
     });
   }
 
@@ -458,8 +472,12 @@ class FirebaseMessagingModule extends FirebaseModule<typeof nativeModuleName> im
     if (isAndroid) {
       return Promise.resolve();
     }
+    const eventCount = this._registrationEventCount;
     return this.native.unregisterForRemoteNotifications().then(() => {
-      this._isRegisteredForRemoteNotifications = false;
+      // A registration event during the call reflects native order; keep it.
+      if (this._registrationEventCount === eventCount) {
+        this._isRegisteredForRemoteNotifications = false;
+      }
     });
   }
 
@@ -675,7 +693,11 @@ const config: ModuleConfig = {
     'messaging_message_send_error',
     'messaging_notification_opened',
     ...(isIOS
-      ? ['messaging_message_received_background', 'messaging_settings_for_notification_opened']
+      ? [
+          'messaging_message_received_background',
+          'messaging_settings_for_notification_opened',
+          'messaging_remote_notifications_registration_changed',
+        ]
       : []),
   ],
   hasMultiAppSupport: false,
@@ -884,6 +906,11 @@ export function registerDeviceForRemoteMessages(messaging: Messaging): Promise<v
 /**
  * Returns a boolean value whether the user has registered for remote notifications via
  * `registerDeviceForRemoteMessages()`.
+ *
+ * On iOS this includes auto-registration (the default): the value becomes `true` when the app
+ * receives its APNs device token, also if that happens after the module was created. It is
+ * also `true` after `registerDeviceForRemoteMessages()` resolves, which on an Intel iOS Simulator
+ * happens without an APNs token.
  */
 export function isDeviceRegisteredForRemoteMessages(messaging: Messaging): boolean {
   return messaging.isDeviceRegisteredForRemoteMessages;

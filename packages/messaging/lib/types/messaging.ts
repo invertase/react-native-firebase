@@ -696,6 +696,11 @@ export interface Messaging extends ReactNativeFirebase.FirebaseModule {
    * On iOS, returns a boolean value whether the user has registered for remote notifications via
    * `registerDeviceForRemoteMessages()`.
    *
+   * On iOS this includes auto-registration (the default): the value becomes `true` when the app
+   * receives its APNs device token, also if that happens after the module was created. It is
+   * also `true` after `registerDeviceForRemoteMessages()` resolves, which on an Intel iOS Simulator
+   * happens without an APNs token.
+   *
    * > You can safely access this property on Android without platform checks. Android returns `true` only.
    */
   isDeviceRegisteredForRemoteMessages: boolean;

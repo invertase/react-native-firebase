@@ -39,6 +39,7 @@ static NSString *const UIApplicationLaunchOptionsRemoteNotificationKey =
 @property(nonatomic, assign, getter=isRegisteredForRemoteNotifications)
     BOOL registeredForRemoteNotifications;
 @property(nonatomic, assign) NSUInteger unregisterForRemoteNotificationsCallCountForTesting;
+@property(nonatomic, assign) NSUInteger registeredForRemoteNotificationsReadCountForTesting;
 - (void)registerForRemoteNotifications;
 - (void)unregisterForRemoteNotifications;
 - (void)endBackgroundTask:(UIBackgroundTaskIdentifier)identifier;
