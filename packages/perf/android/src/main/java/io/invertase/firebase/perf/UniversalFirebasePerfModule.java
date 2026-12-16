@@ -20,6 +20,7 @@ package io.invertase.firebase.perf;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
+import android.util.Log;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.perf.FirebasePerformance;
@@ -226,6 +227,12 @@ public class UniversalFirebasePerfModule extends UniversalFirebaseModule {
   }
 
   void startScreenTraceSync(Activity activity, int id, String identifier) {
+    if (!ScreenTrace.isSupported(activity)) {
+      Log.w(
+          ScreenTrace.TAG,
+          "Screen trace '" + identifier + "' skipped: device does not support screen traces");
+      return;
+    }
     ScreenTrace screenTrace = new ScreenTrace(activity, identifier);
     screenTrace.recordScreenTrace();
     registerRecordedScreenTrace(id, screenTrace);
