@@ -361,9 +361,13 @@ public class NativeRNFBTurboStorage extends NativeRNFBTurboStorageSpec {
     return executorService.getTransactionalExecutor();
   }
 
-  private String getBucketFromUrl(String url) {
+  static String getBucketFromUrl(String url) {
     String pathWithBucketName = url.substring(5);
-    return url.substring(0, pathWithBucketName.indexOf("/") + 5);
+    int indexOfSlash = pathWithBucketName.indexOf("/");
+    if (indexOfSlash == -1) {
+      return url;
+    }
+    return url.substring(0, indexOfSlash + 5);
   }
 
   private StorageReference getReferenceFromUrl(String url, String appName)
