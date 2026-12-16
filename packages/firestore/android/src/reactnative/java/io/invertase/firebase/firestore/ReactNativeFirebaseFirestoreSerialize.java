@@ -89,6 +89,8 @@ public class ReactNativeFirebaseFirestoreSerialize {
   private static final String KEY_DOCUMENTS = "documents";
   private static final String KEY_DOC_CHANGE_TYPE = "type";
   private static final String KEY_DOC_CHANGE_DOCUMENT = "doc";
+  // Index in "documents" of an added or modified document; sent instead of KEY_DOC_CHANGE_DOCUMENT.
+  private static final String KEY_DOC_CHANGE_DOCUMENT_INDEX = "di";
   private static final String KEY_DOC_CHANGE_NEW_INDEX = "ni";
   private static final String KEY_DOC_CHANGE_OLD_INDEX = "oi";
 
@@ -179,6 +181,18 @@ public class ReactNativeFirebaseFirestoreSerialize {
     WritableArray metadata = Arguments.createArray();
     WritableArray documents = Arguments.createArray();
 
+    SnapshotMetadata snapshotMetadata = querySnapshot.getMetadata();
+    List<DocumentSnapshot> documentSnapshots = querySnapshot.getDocuments();
+
+    // set documents. Each is serialized once; changes name added and modified ones by index.
+    Map<String, Integer> documentIndexByPath = new HashMap<>(documentSnapshots.size());
+    int documentIndex = 0;
+    for (DocumentSnapshot documentSnapshot : documentSnapshots) {
+      documentIndexByPath.put(documentSnapshot.getReference().getPath(), documentIndex++);
+      documents.pushMap(snapshotToWritableMap(appName, databaseId, documentSnapshot));
+    }
+    writableMap.putArray(KEY_DOCUMENTS, documents);
+
     List<DocumentChange> documentChangesList = querySnapshot.getDocumentChanges();
 
     if (metadataChanges == null || metadataChanges == MetadataChanges.EXCLUDE) {
@@ -187,7 +201,8 @@ public class ReactNativeFirebaseFirestoreSerialize {
       writableMap.putBoolean("excludesMetadataChanges", true);
       writableMap.putArray(
           KEY_CHANGES,
-          documentChangesToWritableArray(appName, databaseId, documentChangesList, null));
+          documentChangesToWritableArray(
+              appName, databaseId, documentChangesList, null, documentIndexByPath));
     } else {
       // If listening to metadata changes, get the changes list with document changes array.
       // To indicate whether a document change was because of metadata change, we check whether
@@ -198,17 +213,12 @@ public class ReactNativeFirebaseFirestoreSerialize {
       writableMap.putArray(
           KEY_CHANGES,
           documentChangesToWritableArray(
-              appName, databaseId, documentMetadataChangesList, documentChangesList));
+              appName,
+              databaseId,
+              documentMetadataChangesList,
+              documentChangesList,
+              documentIndexByPath));
     }
-
-    SnapshotMetadata snapshotMetadata = querySnapshot.getMetadata();
-    List<DocumentSnapshot> documentSnapshots = querySnapshot.getDocuments();
-
-    // set documents
-    for (DocumentSnapshot documentSnapshot : documentSnapshots) {
-      documents.pushMap(snapshotToWritableMap(appName, databaseId, documentSnapshot));
-    }
-    writableMap.putArray(KEY_DOCUMENTS, documents);
 
     // set metadata
     // build metadata array: 0 = fromCache, 1 = hasPendingWrites
@@ -229,7 +239,8 @@ public class ReactNativeFirebaseFirestoreSerialize {
       String appName,
       String databaseId,
       List<DocumentChange> documentChanges,
-      @Nullable List<DocumentChange> comparableDocumentChanges) {
+      @Nullable List<DocumentChange> comparableDocumentChanges,
+      Map<String, Integer> documentIndexByPath) {
     WritableArray documentChangesWritable = Arguments.createArray();
 
     boolean checkIfMetadataChange = comparableDocumentChanges != null;
@@ -252,7 +263,8 @@ public class ReactNativeFirebaseFirestoreSerialize {
       }
 
       documentChangesWritable.pushMap(
-          documentChangeToWritableMap(appName, databaseId, documentChange, isMetadataChange));
+          documentChangeToWritableMap(
+              appName, databaseId, documentChange, isMetadataChange, documentIndexByPath));
     }
 
     return documentChangesWritable;
@@ -265,7 +277,11 @@ public class ReactNativeFirebaseFirestoreSerialize {
    * @return WritableMap
    */
   private static WritableMap documentChangeToWritableMap(
-      String appName, String databaseId, DocumentChange documentChange, boolean isMetadataChange) {
+      String appName,
+      String databaseId,
+      DocumentChange documentChange,
+      boolean isMetadataChange,
+      Map<String, Integer> documentIndexByPath) {
     WritableMap documentChangeMap = Arguments.createMap();
     documentChangeMap.putBoolean("isMetadataChange", isMetadataChange);
 
@@ -281,9 +297,19 @@ public class ReactNativeFirebaseFirestoreSerialize {
         break;
     }
 
-    documentChangeMap.putMap(
-        KEY_DOC_CHANGE_DOCUMENT,
-        snapshotToWritableMap(appName, databaseId, documentChange.getDocument()));
+    // An added or modified document is in this snapshot's "documents", so send its index there.
+    // A removed document is not, so send it in full.
+    DocumentSnapshot changedDocument = documentChange.getDocument();
+    Integer documentIndex =
+        documentChange.getType() == DocumentChange.Type.REMOVED
+            ? null
+            : documentIndexByPath.get(changedDocument.getReference().getPath());
+    if (documentIndex != null) {
+      documentChangeMap.putInt(KEY_DOC_CHANGE_DOCUMENT_INDEX, documentIndex);
+    } else {
+      documentChangeMap.putMap(
+          KEY_DOC_CHANGE_DOCUMENT, snapshotToWritableMap(appName, databaseId, changedDocument));
+    }
 
     documentChangeMap.putInt(KEY_DOC_CHANGE_NEW_INDEX, documentChange.getNewIndex());
     documentChangeMap.putInt(KEY_DOC_CHANGE_OLD_INDEX, documentChange.getOldIndex());
