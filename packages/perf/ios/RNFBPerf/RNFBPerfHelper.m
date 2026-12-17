@@ -22,7 +22,7 @@
 #import <FirebaseCore/FirebaseCore.h>
 #import <FirebasePerformance/FirebasePerformance.h>
 #define RNFB_PERF_SDK_AVAILABLE 1
-#elif !TARGET_OS_MACCATALYST
+#elif !TARGET_OS_MACCATALYST && !TARGET_OS_OSX
 // SPM on iOS/tvOS when product headers are not visible as includes: use
 // @import in this plain .m (needs -fmodules only). Do not move @import into
 // the .mm TurboModule (that would require -fcxx-modules).
@@ -36,6 +36,8 @@
 // https://github.com/firebase/firebase-ios-sdk/pull/16468 (or permanent if
 // upstream declines). When that PR lands, drop the TARGET_OS_MACCATALYST
 // gate and use the @import path on Catalyst too.
+// macOS (react-native-macos) always stubs: FirebasePerformance has no macOS
+// platform in Package.swift or in its podspec.
 #define RNFB_PERF_SDK_AVAILABLE 0
 #endif
 
