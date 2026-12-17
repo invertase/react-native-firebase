@@ -85,7 +85,7 @@ Before App Check can issue production tokens, register each Android and Apple ap
 - [App Attest on Apple platforms](https://firebase.google.com/docs/app-check/ios/app-attest-provider#project-setup)
 - [Play Integrity on Android](https://firebase.google.com/docs/app-check/android/play-integrity-provider#project-setup)
 
-For App Attest, also add the App Attest capability to the app target in Xcode and set the App Attest environment to `production` in the `.entitlements` file (see the [App Attest on Apple platforms](https://firebase.google.com/docs/app-check/ios/app-attest-provider) guide, step 2). With `appAttestWithDeviceCheckFallback`, the native provider uses App Attest on iOS 14 and later and DeviceCheck on earlier iOS versions.
+For App Attest, also add the App Attest capability to the app target in Xcode and set the App Attest environment to `production` in the `.entitlements` file (see the [App Attest on Apple platforms](https://firebase.google.com/docs/app-check/ios/app-attest-provider) guide, step 2). With `appAttestWithDeviceCheckFallback`, the native provider uses App Attest where the device supports it (iOS 14 and later) and DeviceCheck otherwise, including earlier iOS versions and iPhone or iPad apps running on a Mac, where Apple does not support App Attest.
 
 ## iOS application delegate setup
 
