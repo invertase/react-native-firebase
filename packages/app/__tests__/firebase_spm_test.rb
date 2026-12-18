@@ -2508,8 +2508,9 @@ class FirebaseSpmTest < Minitest::Test
       assert_includes lines, "rm -f \"${CONFIGURATION_BUILD_DIR}\"/#{artifact_name}.xcframework-ios.signature"
       assert_includes lines,
                       "rm -f \"${CONFIGURATION_BUILD_DIR}\"/#{artifact_name}.xcframework-ios-simulator.signature"
+      assert_includes lines, "rm -f \"${CONFIGURATION_BUILD_DIR}\"/#{artifact_name}.xcframework-macos.signature"
     end
-    assert_equal RNFIREBASE_SPM_SIGNATURE_FIX_ARTIFACT_NAMES.length * 2, lines.length
+    assert_equal RNFIREBASE_SPM_SIGNATURE_FIX_ARTIFACT_NAMES.length * 3, lines.length
     refute_includes phase.shell_script, '*'
     assert phase.shell_script.end_with?("\n")
     assert_equal 1, user_project.save_count
@@ -2534,7 +2535,8 @@ class FirebaseSpmTest < Minitest::Test
 
     matching = target.shell_script_build_phases.select { |p| p.name == RNFIREBASE_SPM_SIGNATURE_FIX_PHASE_NAME }
     assert_equal [old_phase], matching
-    expected_lines = RNFIREBASE_SPM_SIGNATURE_FIX_ARTIFACT_NAMES.product(%w[ios ios-simulator]).map do |name, slice|
+    slices = %w[ios ios-simulator macos]
+    expected_lines = RNFIREBASE_SPM_SIGNATURE_FIX_ARTIFACT_NAMES.product(slices).map do |name, slice|
       "rm -f \"${CONFIGURATION_BUILD_DIR}\"/#{name}.xcframework-#{slice}.signature"
     end
     assert_equal "#{expected_lines.join("\n")}\n", old_phase.shell_script
@@ -3686,6 +3688,7 @@ class FirebaseSpmTest < Minitest::Test
     assert_includes Pod::UI.warnings[0], 'sig boom'
     assert_includes Pod::UI.warnings[0], '<TheNameFromTheErrorMessage>.xcframework-ios.signature'
     assert_includes Pod::UI.warnings[0], '<TheNameFromTheErrorMessage>.xcframework-ios-simulator.signature'
+    assert_includes Pod::UI.warnings[0], '<TheNameFromTheErrorMessage>.xcframework-macos.signature'
   end
 
   def test_hook_warns_when_outer_hook_install_raises
