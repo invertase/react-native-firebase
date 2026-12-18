@@ -38,7 +38,7 @@ buildscript {
     gradlePluginPortal()
   }
   dependencies {
-    classpath 'com.google.gms:google-services:4.5.0' // https://developers.google.com/android/guides/google-services-plugin
+    classpath 'com.google.gms:google-services:4.6.0' // https://developers.google.com/android/guides/google-services-plugin
     classpath 'com.android.tools.build:gradle:9.2.1' // RN 0.88 @react-native/gradle-plugin libs.versions.toml agp
     classpath("com.facebook.react:react-native-gradle-plugin")
     classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
