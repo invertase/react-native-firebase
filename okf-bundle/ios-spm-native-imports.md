@@ -732,7 +732,8 @@ files` to application targets that already have `[CP] Embed Pods Frameworks`.
 The phase deletes each named artifact's stale `-ios.signature`,
 `-ios-simulator.signature` and `-macos.signature` files from
 `$(CONFIGURATION_BUILD_DIR)` before Xcode's Archive action tries to copy them,
-so only one copy is ever staged for device, simulator and macOS archives. The phase content is rewritten in place on
+so only one copy is ever staged for device, simulator and macOS archives.
+The phase content is rewritten in place on
 each `pod install`, so existing projects pick up slice-list changes there.
 The slice list holds only the slices seen in reported failures (iOS device and
 simulator, and macOS: a react-native-macos app archives with the same pods and
