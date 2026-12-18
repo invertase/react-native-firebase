@@ -72,9 +72,7 @@ NSString *const kRNFBAppCheckProviderNotReadyMessage =
   }
 
   if ([providerName isEqualToString:@"appAttestWithDeviceCheckFallback"]) {
-    // An OS that has the App Attest API does not mean the device supports it: Apple reports
-    // isSupported = NO on a Mac, including iPhone and iPad apps running on Apple silicon,
-    // where every App Attest token request fails. Fall back to DeviceCheck in that case too.
+    // isSupported is NO on a Mac, including iPhone and iPad apps on Apple silicon.
     if (@available(iOS 14.0, macOS 11.0, macCatalyst 14.0, tvOS 15.0, watchOS 9.0, *)) {
       if ([DCAppAttestService sharedService].isSupported) {
         self.delegateProvider = [[FIRAppAttestProvider alloc] initWithApp:app];
