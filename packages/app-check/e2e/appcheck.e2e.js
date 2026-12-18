@@ -279,6 +279,45 @@ describe('appCheck()', function () {
           skipIfAppCheckCloudQuotaError(e, this);
         }
       });
+
+      it('appAttestWithDeviceCheckFallback falls back where App Attest is unsupported', async function () {
+        if (!Platform.ios) {
+          this.skip();
+        }
+        const { initializeAppCheck, getToken, ReactNativeFirebaseAppCheckProvider } =
+          appCheckModular;
+
+        const tokenError = async appleProvider => {
+          const provider = new ReactNativeFirebaseAppCheckProvider();
+          provider.configure({
+            android: { provider: 'debug', debugToken: getRandomToken() },
+            apple: { provider: appleProvider },
+            web: { provider: 'debug', siteKey: 'none' },
+          });
+          const instance = await initializeAppCheck(undefined, {
+            provider,
+            isTokenAutoRefreshEnabled: false,
+          });
+          try {
+            await getToken(instance, true);
+            return '';
+          } catch (e) {
+            return String(e.message || e);
+          }
+        };
+
+        // Simulators, like Macs, report DCAppAttestService isSupported = NO, so App Attest
+        // fails naming its provider. Skip where App Attest works, as there is no fallback to see.
+        const appAttestError = await tokenError('appAttest');
+        if (!appAttestError.includes('AppAttestProvider')) {
+          this.skip();
+        }
+
+        // The fallback must pick DeviceCheck rather than App Attest. Fetching a token can still
+        // fail beyond that (simulators do not support DeviceCheck either), which is fine here.
+        const fallbackError = await tokenError('appAttestWithDeviceCheckFallback');
+        fallbackError.should.not.containEql('AppAttestProvider');
+      });
     });
 
     describe('getLimitedUseToken()', function () {
