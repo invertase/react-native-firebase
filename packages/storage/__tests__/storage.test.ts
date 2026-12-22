@@ -117,6 +117,16 @@ describe('Storage', function () {
       expect(ref(storage, 'path').toString()).toBeDefined();
     });
 
+    it.each(['a', '/a', 'a/'])('`toString` keeps the one-character path %j', function (path) {
+      const storage = getStorage(undefined, 'gs://my-bucket');
+      expect(ref(storage, path).toString()).toBe('gs://my-bucket/a');
+    });
+
+    it.each([undefined, '/', ''])('`toString` is the bucket URL for root path %j', function (path) {
+      const storage = getStorage(undefined, 'gs://my-bucket');
+      expect(ref(storage, path).toString()).toBe('gs://my-bucket');
+    });
+
     it('`setMaxDownloadRetryTime` function is properly exposed to end user', function () {
       expect(setMaxDownloadRetryTime).toBeDefined();
     });

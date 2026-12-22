@@ -239,7 +239,7 @@ export default class Reference extends ReferenceBase implements StorageReference
    * @url https://firebase.google.com/docs/reference/js/firebase.storage.Reference#fullPath
    */
   toString(): string {
-    if (this.path.length <= 1) {
+    if (this.path === '/') {
       return `${this._storage._customUrlOrRegion}`;
     }
 
