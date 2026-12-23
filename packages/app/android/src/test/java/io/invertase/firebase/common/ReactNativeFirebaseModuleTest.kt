@@ -180,7 +180,7 @@ class ReactNativeFirebaseModuleTest {
       ReactNativeFirebaseModule.rejectPromiseWithCodeAndMessage(promise, null, null)
       verify(map).putString("code", null)
       verify(map).putString("message", null)
-      verify(promise).reject(null as String?, null as String?, map)
+      verify(promise).reject("EUNSPECIFIED", null as String?, map)
 
       ReactNativeFirebaseModule.rejectPromiseWithCodeAndMessage(
         promise,
