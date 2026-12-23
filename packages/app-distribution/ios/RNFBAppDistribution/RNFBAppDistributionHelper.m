@@ -78,20 +78,24 @@ static BOOL sForceUnavailableForTests = NO;
   }
 #endif
 #if RNFB_APP_DISTRIBUTION_SDK_AVAILABLE
-  FIRAppDistribution *appDistribution = [FIRAppDistribution appDistribution];
-  [appDistribution signInTesterWithCompletion:^(NSError *_Nullable error) {
-    if (error != nil) {
-      DLog(@"Unable to signInTester: %@", error);
-      [RNFBSharedUtils rejectPromiseWithUserInfo:reject
-                                        userInfo:(NSMutableDictionary *)@{
-                                          @"code" : @"tester-sign-in-error",
-                                          @"message" : [error localizedDescription],
-                                        }];
-      return;
-    }
+  // The SDK presents UI from this call, and TurboModule methods run off the main thread
+  // (NewArch-AD-19).
+  dispatch_async(dispatch_get_main_queue(), ^{
+    FIRAppDistribution *appDistribution = [FIRAppDistribution appDistribution];
+    [appDistribution signInTesterWithCompletion:^(NSError *_Nullable error) {
+      if (error != nil) {
+        DLog(@"Unable to signInTester: %@", error);
+        [RNFBSharedUtils rejectPromiseWithUserInfo:reject
+                                          userInfo:(NSMutableDictionary *)@{
+                                            @"code" : @"tester-sign-in-error",
+                                            @"message" : [error localizedDescription],
+                                          }];
+        return;
+      }
 
-    resolve([NSNull null]);
-  }];
+      resolve([NSNull null]);
+    }];
+  });
 #else
   (void)resolve;
   [self rejectUnavailable:reject];
@@ -124,36 +128,40 @@ static BOOL sForceUnavailableForTests = NO;
   }
 #endif
 #if RNFB_APP_DISTRIBUTION_SDK_AVAILABLE
-  FIRAppDistribution *appDistribution = [FIRAppDistribution appDistribution];
-  [appDistribution checkForUpdateWithCompletion:^(FIRAppDistributionRelease *_Nullable release,
-                                                  NSError *_Nullable error) {
-    if (error != nil) {
-      DLog(@"Unable to check App Distribution release: %@", error);
-      [RNFBSharedUtils rejectPromiseWithUserInfo:reject
-                                        userInfo:(NSMutableDictionary *)@{
-                                          @"code" : @"check-update-error",
-                                          @"message" : [error localizedDescription],
-                                        }];
-      return;
-    }
-    if (release == nil) {
-      DLog(@"Unable to check App Distribution release.");
-      [RNFBSharedUtils rejectPromiseWithUserInfo:reject
-                                        userInfo:(NSMutableDictionary *)@{
-                                          @"code" : @"checkupdate-null",
-                                          @"message" : @"no update checked",
-                                        }];
-      return;
-    }
+  // The SDK presents UI from this call, and TurboModule methods run off the main thread
+  // (NewArch-AD-19).
+  dispatch_async(dispatch_get_main_queue(), ^{
+    FIRAppDistribution *appDistribution = [FIRAppDistribution appDistribution];
+    [appDistribution checkForUpdateWithCompletion:^(FIRAppDistributionRelease *_Nullable release,
+                                                    NSError *_Nullable error) {
+      if (error != nil) {
+        DLog(@"Unable to check App Distribution release: %@", error);
+        [RNFBSharedUtils rejectPromiseWithUserInfo:reject
+                                          userInfo:(NSMutableDictionary *)@{
+                                            @"code" : @"check-update-error",
+                                            @"message" : [error localizedDescription],
+                                          }];
+        return;
+      }
+      if (release == nil) {
+        DLog(@"Unable to check App Distribution release.");
+        [RNFBSharedUtils rejectPromiseWithUserInfo:reject
+                                          userInfo:(NSMutableDictionary *)@{
+                                            @"code" : @"checkupdate-null",
+                                            @"message" : @"no update checked",
+                                          }];
+        return;
+      }
 
-    resolve(@{
-      @"displayVersion" : release.displayVersion,
-      @"buildVersion" : release.buildVersion,
-      @"releaseNotes" : release.releaseNotes == nil ? [NSNull null] : release.releaseNotes,
-      @"isExpired" : [NSNumber numberWithBool:release.isExpired],
-      @"downloadURL" : release.downloadURL.absoluteString
-    });
-  }];
+      resolve(@{
+        @"displayVersion" : release.displayVersion,
+        @"buildVersion" : release.buildVersion,
+        @"releaseNotes" : release.releaseNotes == nil ? [NSNull null] : release.releaseNotes,
+        @"isExpired" : [NSNumber numberWithBool:release.isExpired],
+        @"downloadURL" : release.downloadURL.absoluteString
+      });
+    }];
+  });
 #else
   (void)resolve;
   [self rejectUnavailable:reject];
