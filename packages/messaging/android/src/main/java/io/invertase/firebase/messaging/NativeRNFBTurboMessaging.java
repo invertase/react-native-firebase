@@ -136,7 +136,7 @@ public class NativeRNFBTurboMessaging extends NativeRNFBTurboMessagingSpec
   }
 
   @Override
-  public void completeNotificationProcessing() {
+  public void completeNotificationProcessing(@Nullable String messageId) {
     // iOS-only; no-op on Android
   }
 

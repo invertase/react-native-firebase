@@ -9,6 +9,7 @@
 #else
 #define DLog(...)
 #endif
+#define ELog(fmt, ...) NSLog((@"%s [Line %d] " fmt), __PRETTY_FUNCTION__, __LINE__, ##__VA_ARGS__);
 
 @interface RNFBSharedUtils : NSObject
 

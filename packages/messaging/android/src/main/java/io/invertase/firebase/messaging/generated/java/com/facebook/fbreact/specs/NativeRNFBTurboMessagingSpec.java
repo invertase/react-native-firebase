@@ -88,7 +88,7 @@ public abstract class NativeRNFBTurboMessagingSpec extends ReactContextBaseJavaM
 
   @ReactMethod
   @DoNotStrip
-  public abstract void completeNotificationProcessing();
+  public abstract void completeNotificationProcessing(@Nullable String messageId);
 
   @ReactMethod
   @DoNotStrip

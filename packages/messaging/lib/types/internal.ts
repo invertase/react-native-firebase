@@ -47,7 +47,7 @@ export interface NativeRNFBTurboMessaging {
   getAPNSToken(): Promise<string | null>;
   setAPNSToken(token: string, type?: string): Promise<void>;
   hasPermission(): Promise<number>;
-  completeNotificationProcessing(): void;
+  completeNotificationProcessing(messageId?: string): void;
   signalBackgroundMessageHandlerSet(): void;
   sendMessage(options: Record<string, unknown>): Promise<void>;
   subscribeToTopic(topic: string): Promise<void>;

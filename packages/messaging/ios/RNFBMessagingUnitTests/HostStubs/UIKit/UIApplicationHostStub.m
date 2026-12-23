@@ -23,8 +23,21 @@
   self.registeredForRemoteNotifications = NO;
 }
 
+- (UIBackgroundTaskIdentifier)beginBackgroundTaskWithExpirationHandler:(void (^)(void))handler {
+  static UIBackgroundTaskIdentifier nextIdentifier = 1;
+  UIBackgroundTaskIdentifier identifier = nextIdentifier++;
+  void (^expiration)(void) = ^{
+  };
+  if (handler) {
+    expiration = [handler copy];
+  }
+  self.openBackgroundTasksForTesting[@(identifier)] = expiration;
+  return identifier;
+}
+
 - (void)endBackgroundTask:(UIBackgroundTaskIdentifier)identifier {
-  (void)identifier;
+  [self.openBackgroundTasksForTesting removeObjectForKey:@(identifier)];
+  [self.endedBackgroundTasksForTesting addObject:@(identifier)];
 }
 
 - (void)resetForTesting {
@@ -33,6 +46,8 @@
   self.connectedScenes = [NSSet set];
   self.registeredForRemoteNotifications = NO;
   self.unregisterForRemoteNotificationsCallCountForTesting = 0;
+  self.openBackgroundTasksForTesting = [NSMutableDictionary dictionary];
+  self.endedBackgroundTasksForTesting = [NSMutableArray array];
 }
 
 @end

@@ -7,4 +7,6 @@
 
 @interface GULAppDelegateSwizzler : NSObject
 + (UIApplication *)sharedApplication;
++ (void)registerAppDelegateInterceptor:(id<UIApplicationDelegate>)interceptor;
++ (void)proxyOriginalDelegateIncludingAPNSMethods;
 @end

@@ -30,12 +30,24 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, assign) NSUInteger registerPromiseGeneration;
 @property(nonatomic, strong) NSCondition *conditionBackgroundMessageHandlerSet;
 @property(nonatomic) BOOL backgroundMessageHandlerSet;
-@property(nonatomic, copy) void (^completionHandler)(UIBackgroundFetchResult);
-@property(nonatomic, assign) UIBackgroundTaskIdentifier backgroundTaskId;
+// How long a background delivery waits for JS before it is completed anyway.
+@property(nonatomic, assign) NSTimeInterval backgroundDeliveryTimeout;
+// Background deliveries whose completion handler JS has not released yet.
+@property(nonatomic, readonly) NSUInteger pendingBackgroundDeliveryCount;
+// When the app last launched or entered the foreground. A delivered notification dated before
+// this was presented by iOS while the app was not in the foreground.
+@property(atomic, strong, nullable) NSDate *foregroundEntryDate;
 
 - (void)observe;
 
 - (void)signalBackgroundMessageHandlerSet;
+
+/**
+ * Called on the main queue when JS finishes a background message. Completes the pending delivery
+ * whose event was emitted with this `messageId`. If its timeout or background task expiry already
+ * finished it, nothing happens. A nil `messageId` completes the oldest emitted delivery.
+ */
+- (void)completeBackgroundDeliveryForMessageId:(nullable NSString *)messageId;
 
 /**
  * Atomically replace any pending register promise. If a prior promise was pending, it is

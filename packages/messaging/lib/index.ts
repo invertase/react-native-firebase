@@ -138,7 +138,7 @@ class FirebaseMessagingModule extends FirebaseModule<typeof nativeModuleName> im
           }
 
           return handlerPromise.finally(() => {
-            this.native.completeNotificationProcessing();
+            this.native.completeNotificationProcessing(remoteMessage?.messageId);
           });
         },
       );
@@ -748,6 +748,9 @@ export function unregister(messaging: Messaging): Promise<void> {
 
 /**
  * Subscribes to foreground FCM messages.
+ *
+ * On iOS, a `content-available` message that iOS already displayed while the app was in the
+ * background or quit can arrive as the app opens. See {@link Messaging.onMessage}.
  *
  * @remarks Event delivery uses the legacy native event proxy shared across RN Firebase modules
  * (not yet migrated to Codegen TurboModule events). Behavior matches pre-v26 releases.

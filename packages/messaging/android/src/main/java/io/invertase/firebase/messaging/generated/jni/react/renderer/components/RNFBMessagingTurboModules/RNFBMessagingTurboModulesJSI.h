@@ -125,7 +125,7 @@ protected:
     methodMap_["getDidOpenSettingsForNotification"] = MethodMetadata {.argCount = 0, .invoker = __getDidOpenSettingsForNotification};
     methodMap_["setAutoInitEnabled"] = MethodMetadata {.argCount = 1, .invoker = __setAutoInitEnabled};
     methodMap_["signalBackgroundMessageHandlerSet"] = MethodMetadata {.argCount = 0, .invoker = __signalBackgroundMessageHandlerSet};
-    methodMap_["completeNotificationProcessing"] = MethodMetadata {.argCount = 0, .invoker = __completeNotificationProcessing};
+    methodMap_["completeNotificationProcessing"] = MethodMetadata {.argCount = 1, .invoker = __completeNotificationProcessing};
     methodMap_["getToken"] = MethodMetadata {.argCount = 2, .invoker = __getToken};
     methodMap_["deleteToken"] = MethodMetadata {.argCount = 2, .invoker = __deleteToken};
     methodMap_["register"] = MethodMetadata {.argCount = 0, .invoker = __register};
@@ -182,11 +182,12 @@ private:
     bridging::callFromJs<void>(rt, &T::signalBackgroundMessageHandlerSet,  static_cast<NativeRNFBTurboMessagingCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule));return jsi::Value::undefined();
   }
 
-  static jsi::Value __completeNotificationProcessing(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* /*args*/, size_t /*count*/) {
+  static jsi::Value __completeNotificationProcessing(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
     static_assert(
-      bridging::getParameterCount(&T::completeNotificationProcessing) == 1,
-      "Expected completeNotificationProcessing(...) to have 1 parameters");
-    bridging::callFromJs<void>(rt, &T::completeNotificationProcessing,  static_cast<NativeRNFBTurboMessagingCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule));return jsi::Value::undefined();
+      bridging::getParameterCount(&T::completeNotificationProcessing) == 2,
+      "Expected completeNotificationProcessing(...) to have 2 parameters");
+    bridging::callFromJs<void>(rt, &T::completeNotificationProcessing,  static_cast<NativeRNFBTurboMessagingCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 || args[0].isUndefined() ? std::nullopt : std::make_optional(args[0].asString(rt)));return jsi::Value::undefined();
   }
 
   static jsi::Value __getToken(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {

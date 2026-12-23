@@ -98,7 +98,7 @@ namespace JS {
                    resolve:(RCTPromiseResolveBlock)resolve
                     reject:(RCTPromiseRejectBlock)reject;
 - (void)signalBackgroundMessageHandlerSet;
-- (void)completeNotificationProcessing;
+- (void)completeNotificationProcessing:(NSString *)messageId;
 - (void)getToken:(NSString *)appName
         senderId:(NSString *)senderId
          resolve:(RCTPromiseResolveBlock)resolve
