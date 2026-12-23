@@ -20,6 +20,20 @@
                ReferencedContainer = "container:RNFBFirestoreUnitTests.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "D20000000000000000000130"
+               BuildableName = "RNFBFirestoreSerializeUnitTests.xctest"
+               BlueprintName = "RNFBFirestoreSerializeUnitTests"
+               ReferencedContainer = "container:RNFBFirestoreUnitTests.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -36,6 +50,16 @@
                BlueprintIdentifier = "D20000000000000000000002"
                BuildableName = "RNFBFirestoreUnitTests.xctest"
                BlueprintName = "RNFBFirestoreUnitTests"
+               ReferencedContainer = "container:RNFBFirestoreUnitTests.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "D20000000000000000000130"
+               BuildableName = "RNFBFirestoreSerializeUnitTests.xctest"
+               BlueprintName = "RNFBFirestoreSerializeUnitTests"
                ReferencedContainer = "container:RNFBFirestoreUnitTests.xcodeproj">
             </BuildableReference>
          </TestableReference>

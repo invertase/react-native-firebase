@@ -21,7 +21,7 @@ import {
   isObject,
   isUndefined,
 } from '@react-native-firebase/app/dist/module/common';
-import DocumentChange from './FirestoreDocumentChange';
+import DocumentChange, { type DocumentChangeNativeData } from './FirestoreDocumentChange';
 import DocumentSnapshot from './FirestoreDocumentSnapshot';
 import SnapshotMetadata from './FirestoreSnapshotMetadata';
 
@@ -34,7 +34,8 @@ export interface QuerySnapshotNativeData {
   excludesMetadataChanges?: boolean;
   changes: Array<{
     type: string;
-    doc: {
+    // Absent when `di` is set.
+    doc?: {
       path: string;
       data?: unknown;
       dataEstimate?: unknown;
@@ -43,6 +44,8 @@ export interface QuerySnapshotNativeData {
       metadata?: [boolean, boolean];
       exists?: boolean;
     };
+    // Index in `documents` of an added or modified document, sent there once instead of in `doc`.
+    di?: number;
     ni: number;
     oi: number;
     isMetadataChange?: boolean;
@@ -57,6 +60,23 @@ export interface QuerySnapshotNativeData {
     exists?: boolean;
   }>;
   metadata: [boolean, boolean];
+}
+
+// A change that names its document by index (`di`) gets that document from the snapshot's `documents`.
+function changeNativeData(
+  change: QuerySnapshotNativeData['changes'][0],
+  documents: QuerySnapshotNativeData['documents'],
+): DocumentChangeNativeData {
+  if (change.di !== undefined && change.doc === undefined) {
+    const doc = documents[change.di];
+    if (doc === undefined) {
+      throw new Error(
+        `firebase.firestore() QuerySnapshot: change references missing document index ${change.di}.`,
+      );
+    }
+    return { ...change, doc: doc as DocumentChangeNativeData['doc'] };
+  }
+  return change as DocumentChangeNativeData;
 }
 
 export default class QuerySnapshot<
@@ -83,7 +103,7 @@ export default class QuerySnapshot<
       (c: QuerySnapshotNativeData['changes'][0]) =>
         new DocumentChange(
           firestore,
-          c,
+          changeNativeData(c, nativeData.documents),
           converter as unknown as FirestoreDataConverter<DocumentData, DocumentData> | null,
         ),
     );
