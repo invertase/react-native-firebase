@@ -313,10 +313,11 @@ describe('appCheck()', function () {
           this.skip();
         }
 
-        // The fallback must pick DeviceCheck rather than App Attest. Fetching a token can still
-        // fail beyond that (simulators do not support DeviceCheck either), which is fine here.
+        // The fallback must pick DeviceCheck rather than App Attest. Simulators do not support
+        // DeviceCheck either, so the token request fails naming DeviceCheckProvider instead.
         const fallbackError = await tokenError('appAttestWithDeviceCheckFallback');
         fallbackError.should.not.containEql('AppAttestProvider');
+        fallbackError.should.containEql('DeviceCheckProvider');
       });
     });
 
