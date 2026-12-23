@@ -20,8 +20,8 @@
 import type { PackageConfig } from '../src/types';
 
 const WINDOW_FUNCTIONS =
-  'firebase-js-sdk added window functions (`addWindowFields`, `rank`), still in preview ' +
-  'upstream. Not yet implemented in RN Firebase pipelines.';
+  'firebase-js-sdk added window functions (`addWindowFields`, `rank`). Not yet implemented ' +
+  'in RN Firebase pipelines.';
 
 const DML_STAGES =
   'firebase-js-sdk added DML stages (`insert`, `update`, `upsert`, `delete`). Not yet ' +

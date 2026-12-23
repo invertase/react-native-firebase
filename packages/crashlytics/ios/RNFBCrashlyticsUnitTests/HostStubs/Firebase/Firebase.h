@@ -25,6 +25,7 @@
 
 - (void)checkForUnsentReportsWithCompletion:(void (^)(BOOL unsentReports))completion;
 - (void)deleteUnsentReports;
+- (void)setCrashlyticsCollectionEnabled:(BOOL)enabled;
 - (BOOL)didCrashDuringPreviousExecution;
 - (void)log:(NSString *)message;
 - (void)sendUnsentReports;
@@ -40,6 +41,8 @@
 @property(class, nonatomic, copy, nullable) NSString *userIDValue;
 @property(class, nonatomic, assign) NSUInteger deleteUnsentReportsCallCount;
 @property(class, nonatomic, assign) NSUInteger sendUnsentReportsCallCount;
+/** Last value passed to setCrashlyticsCollectionEnabled:, nil if it was not called. */
+@property(class, nonatomic, copy, nullable) NSNumber *collectionEnabledValue;
 @property(class, nonatomic, copy, nullable) FIRExceptionModel *lastRecordedExceptionModel;
 /** Models whose main-queue save block has run (see recordExceptionModel:). */
 @property(class, nonatomic, readonly, copy) NSArray<FIRExceptionModel *> *savedExceptionModels;

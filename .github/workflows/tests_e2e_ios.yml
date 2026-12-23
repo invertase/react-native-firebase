@@ -55,6 +55,9 @@ jobs:
     with:
       class: macos
       default-runs-on: xcode-27
+      # Temporary: a booted simulator overloads the hosted xcode-27 image 20261216.0451.
+      # Remove when https://github.com/actions/runner-images/issues/15553 is fixed.
+      force-overflow: true
       matrix: ${{ needs.matrix_prep.outputs.matrix }}
       key-fields: buildmode,iteration
   # We want to generate our matrix dynamically
@@ -135,6 +138,15 @@ jobs:
       fail-fast: false
       matrix: ${{fromJson(needs.matrix_prep.outputs.matrix)}}
     steps:
+      # Spotlight (mdworker_shared/mds_stores) is the top CPU consumer on GitHub-hosted
+      # macOS runners during build and simulator boot, starving Metro at app launch.
+      - name: Disable Spotlight indexing
+        if: runner.environment == 'github-hosted'
+        continue-on-error: true
+        run: |
+          sudo mdutil -a -i off
+          sudo mdutil -a -s || true
+
       - name: Setup Environment for Screen Recording
         # https://github.com/guidepup/setup-action/releases
         uses: guidepup/setup-action@5d19b1151e972898cae0f0cc44e239127953bd90 # v0.21.0
@@ -154,7 +166,7 @@ jobs:
 
       # Set up tool versions
       # https://github.com/actions/setup-node/releases
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -211,7 +223,7 @@ jobs:
 
       # Detox is compiled during yarn install, using Xcode, set up cache first
       # https://github.com/hendrikmuhs/ccache-action/releases
-      - uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
+      - uses: hendrikmuhs/ccache-action@c8eb9d11a6190c4bad1cf7dbe822b648672895ae # v1.2.27
         name: Xcode Compile Cache
         with:
           # Sticky content-hash key (append-timestamp: false). SPM-only matrix (no cocoapods leg); debug/release stay distinct.
@@ -644,7 +656,7 @@ jobs:
       XCODE_VERSION: '27.0'
       RNFB_CI_REQUIRE_IOS_SIM_RUNTIME: '0'
     steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -672,7 +684,7 @@ jobs:
         id: xcode_cache_key
         run: echo "key=$(bash .github/workflows/scripts/compute-xcode-ccache-key.sh e2e-ios)" >> "$GITHUB_OUTPUT"
 
-      - uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
+      - uses: hendrikmuhs/ccache-action@c8eb9d11a6190c4bad1cf7dbe822b648672895ae # v1.2.27
         name: Xcode Compile Cache
         with:
           # Sticky content-hash key (append-timestamp: false). SPM-only archive job.

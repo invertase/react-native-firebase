@@ -1219,6 +1219,48 @@ enum RNFBFirestorePipelineParser {
     return Timestamp(seconds: seconds, nanoseconds: Int32(nanoseconds))
   }
 
+  // JS sends Bytes constants as { __kind: "bytes", base64 }.
+  static func serializedBytes(_ map: [String: Any], fieldName: String) throws -> Data? {
+    guard map["__kind"] as? String == "bytes" else {
+      return nil
+    }
+    guard let base64 = map["base64"] as? String, let data = Data(base64Encoded: base64) else {
+      throw PipelineValidationError("pipelineExecute() expected \(fieldName) to be bytes with a base64 string.")
+    }
+    return data
+  }
+
+  // JS sends VectorValue constants as { __kind: "vector", values }.
+  static func serializedVector(_ map: [String: Any], fieldName: String) throws -> VectorValue? {
+    guard map["__kind"] as? String == "vector" else {
+      return nil
+    }
+    guard let values = map["values"] as? [Any] else {
+      throw PipelineValidationError("pipelineExecute() expected \(fieldName) to be a vector of finite numbers.")
+    }
+    var numbers: [NSNumber] = []
+    numbers.reserveCapacity(values.count)
+    for value in values {
+      guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+            number.doubleValue.isFinite else {
+        throw PipelineValidationError("pipelineExecute() expected \(fieldName) to be a vector of finite numbers.")
+      }
+      numbers.append(NSNumber(value: number.doubleValue))
+    }
+    return VectorValue(__array: numbers)
+  }
+
+  // Timestamp, Bytes or VectorValue for a tagged map, nil for any other map.
+  static func serializedTaggedValue(_ map: [String: Any], fieldName: String) throws -> Any? {
+    if let timestamp = try serializedTimestamp(map, fieldName: fieldName) {
+      return timestamp
+    }
+    if let bytes = try serializedBytes(map, fieldName: fieldName) {
+      return bytes
+    }
+    return try serializedVector(map, fieldName: fieldName)
+  }
+
   private static func wholeNumber(_ value: Any?, min: Int64, max: Int64) -> Int64? {
     guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else {
       return nil
@@ -1241,8 +1283,8 @@ enum RNFBFirestorePipelineParser {
     case mapExit(RevivedValueBox, [(String, RevivedValueBox)])
   }
 
-  // Values that skip the expression parser (rawStage params/options) still carry tagged timestamps.
-  static func reviveSerializedTimestamps(_ value: Any, fieldName: String) throws -> Any {
+  // Values that skip the expression parser (rawStage params/options) still carry tagged values.
+  static func reviveSerializedTaggedValues(_ value: Any, fieldName: String) throws -> Any {
     let rootBox = RevivedValueBox()
     var stack: [ReviveTimestampFrame] = [.enter(value, fieldName, rootBox)]
 
@@ -1250,8 +1292,8 @@ enum RNFBFirestorePipelineParser {
       switch frame {
       case let .enter(value, currentFieldName, box):
         if let map = value as? [String: Any] {
-          if let timestamp = try serializedTimestamp(map, fieldName: currentFieldName) {
-            box.value = timestamp
+          if let taggedValue = try serializedTaggedValue(map, fieldName: currentFieldName) {
+            box.value = taggedValue
             continue
           }
           let entries = map.map { (key: $0.key, value: $0.value, box: RevivedValueBox()) }
@@ -1502,8 +1544,8 @@ enum RNFBFirestorePipelineParser {
             continue
           }
 
-          if let timestamp = try serializedTimestamp(map, fieldName: fieldName) {
-            box.value = .primitive(timestamp)
+          if let taggedValue = try serializedTaggedValue(map, fieldName: fieldName) {
+            box.value = .primitive(taggedValue)
             continue
           }
 
