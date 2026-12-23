@@ -55,6 +55,9 @@ jobs:
     with:
       class: macos
       default-runs-on: xcode-27
+      # Temporary: a booted simulator overloads the hosted xcode-27 image 20261216.0451.
+      # Remove when https://github.com/actions/runner-images/issues/15553 is fixed.
+      force-overflow: true
       matrix: ${{ needs.matrix_prep.outputs.matrix }}
       key-fields: buildmode,iteration
   # We want to generate our matrix dynamically

@@ -84,6 +84,14 @@
   XCTAssertEqual(FIRCrashlytics.sendUnsentReportsCallCount, 1u);
 }
 
+- (void)testSetCrashlyticsCollectionEnabled_forwardsValue {
+  XCTAssertNil(FIRCrashlytics.collectionEnabledValue);
+  [RNFBCrashlyticsHelper setCrashlyticsCollectionEnabled:NO];
+  XCTAssertEqualObjects(FIRCrashlytics.collectionEnabledValue, @NO);
+  [RNFBCrashlyticsHelper setCrashlyticsCollectionEnabled:YES];
+  XCTAssertEqualObjects(FIRCrashlytics.collectionEnabledValue, @YES);
+}
+
 - (void)testRecordJavaScriptError_buildsExceptionModelWithFrames {
   NSArray *frames = @[
     @{@"fn" : @"doThing", @"file" : @"app.js", @"line" : @12},

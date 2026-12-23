@@ -19,6 +19,11 @@ on:
         required: false
         type: string
         default: ''
+      force-overflow:
+        description: Temporary. Always use the overflow label when placement answers
+        required: false
+        type: boolean
+        default: false
       matrix:
         description: strategy.matrix JSON from matrix_prep
         required: true
@@ -63,6 +68,7 @@ jobs:
           INPUT_CLASS: ${{ inputs.class }}
           INPUT_DEFAULT_RUNS_ON: ${{ inputs.default-runs-on }}
           INPUT_OVERFLOW_RUNS_ON: ${{ inputs.overflow-runs-on }}
+          INPUT_FORCE_OVERFLOW: ${{ inputs.force-overflow }}
         run: bash .github/actions/runner-select/route-matrix.sh
       - id: rescue
         if: steps.out.outcome != 'success' || steps.out.outputs.choices == ''

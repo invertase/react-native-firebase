@@ -78,6 +78,9 @@ jobs:
     with:
       class: macos
       default-runs-on: xcode-27
+      # Temporary: a booted simulator overloads the hosted xcode-27 image 20261216.0451.
+      # Remove when https://github.com/actions/runner-images/issues/15553 is fixed.
+      force-overflow: true
   test-rn-bare-ios-build:
     name: test-rn-bare iOS build + launch smoke
     runs-on: ${{ fromJSON(needs.route-bare.outputs.runs-on) }}
@@ -173,6 +176,9 @@ jobs:
     with:
       class: macos
       default-runs-on: xcode-27
+      # Temporary: a booted simulator overloads the hosted xcode-27 image 20261216.0451.
+      # Remove when https://github.com/actions/runner-images/issues/15553 is fixed.
+      force-overflow: true
   test-rn-bare-ios-build-dynamic-firebase:
     name: test-rn-bare iOS build (dynamic Firebase probe)
     runs-on: ${{ fromJSON(needs.route-bare-dynamic.outputs.runs-on) }}

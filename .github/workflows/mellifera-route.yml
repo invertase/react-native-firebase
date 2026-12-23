@@ -15,6 +15,11 @@ on:
         required: false
         type: string
         default: ''
+      force-overflow:
+        description: Temporary. Always use the overflow label when placement answers
+        required: false
+        type: boolean
+        default: false
     outputs:
       runs-on:
         description: JSON for fromJSON()
@@ -44,6 +49,7 @@ jobs:
           class: ${{ inputs.class }}
           default-runs-on: ${{ inputs.default-runs-on }}
           overflow-runs-on: ${{ inputs.overflow-runs-on }}
+          force-overflow: ${{ inputs.force-overflow }}
       - id: fallback
         if: steps.sel.outcome != 'success' || steps.sel.outputs.runs-on == ''
         env:
