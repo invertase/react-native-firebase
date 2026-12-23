@@ -52,6 +52,7 @@
     @"addListener:",
     @"removeListeners:all:",
     @"sendEventWithName:body:",
+    @"canSendEventWithName:",
     @"notifyJsReady:",
     @"getListenersDictionary",
   ];
@@ -99,6 +100,21 @@
   XCTAssertEqualObjects(self.bridge.lastArgs[0], @"rnfb_evt");
   XCTAssertEqualObjects(self.bridge.lastArgs[1][@"a"], @1);
   XCTAssertEqualObjects([self.emitter getListenersDictionary][@"queued"], @0);
+}
+
+- (void)testCanSendEventOnlyWhenAJsListenerCanReceiveIt {
+  XCTAssertFalse([self.emitter canSendEventWithName:@"evt"]);
+
+  self.emitter.bridge = self.bridge;
+  [self.emitter notifyJsReady:YES];
+  XCTAssertFalse([self.emitter canSendEventWithName:@"evt"]);
+
+  [self.emitter addListener:@"evt"];
+  XCTAssertTrue([self.emitter canSendEventWithName:@"evt"]);
+  XCTAssertFalse([self.emitter canSendEventWithName:@"other"]);
+
+  [self.emitter removeListeners:@"evt" all:YES];
+  XCTAssertFalse([self.emitter canSendEventWithName:@"evt"]);
 }
 
 - (void)testSendEventEmitsNilBodyAsSingleArg {

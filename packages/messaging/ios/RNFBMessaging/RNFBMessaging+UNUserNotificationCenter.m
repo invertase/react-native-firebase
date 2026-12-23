@@ -156,8 +156,12 @@ struct {
       remoteNotification[@"gcm.message_id"]) {
     NSDictionary *notificationDict =
         [RNFBMessagingSerializer remoteMessageUserInfoToDict:remoteNotification];
-    [[RNFBRCTEventEmitter shared] sendEventWithName:@"messaging_notification_opened"
-                                               body:notificationDict];
+    // A tap that launches the app lands before JS listens. getInitialNotification reports it, as
+    // on Android; queuing the event as well would also deliver it to onNotificationOpenedApp.
+    RNFBRCTEventEmitter *emitter = [RNFBRCTEventEmitter shared];
+    if ([emitter canSendEventWithName:@"messaging_notification_opened"]) {
+      [emitter sendEventWithName:@"messaging_notification_opened" body:notificationDict];
+    }
     _initialNotification = notificationDict;
   }
 

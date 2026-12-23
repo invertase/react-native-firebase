@@ -32,6 +32,7 @@
 #import <React/RCTConvert.h>
 
 #import "RNFBMessaging+AppDelegatePrivate.h"
+#import "RNFBMessagingHelper.h"
 #import "RNFBMessagingSerializer.h"
 
 @implementation RNFBMessagingAppDelegate
@@ -171,12 +172,13 @@
   // DEBUG is not the signed aps-environment. Unknown makes Firebase Messaging
   // read it from the provisioning profile.
   [[FIRMessaging messaging] setAPNSToken:deviceToken type:FIRMessagingAPNSTokenTypeUnknown];
+  [RNFBMessagingHelper didRegisterForRemoteNotifications];
 
   RCTPromiseResolveBlock resolve = nil;
   RCTPromiseRejectBlock reject = nil;
   if ([self claimPendingRegisterPromiseResolve:&resolve reject:&reject] && resolve != nil) {
-    resolve(@(
-        [RCTConvert BOOL:@([UIApplication sharedApplication].isRegisteredForRemoteNotifications)]));
+    // The device token proves registration; reading UIKit again is a synchronous XPC call.
+    resolve(@YES);
   }
 }
 
