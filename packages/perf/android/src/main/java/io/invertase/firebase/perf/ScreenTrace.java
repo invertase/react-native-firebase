@@ -42,7 +42,7 @@ import com.google.firebase.perf.util.Constants;
  */
 public class ScreenTrace {
 
-  private static final String TAG = "RNFirebasePerf";
+  static final String TAG = "RNFirebasePerf";
   private static final String FRAME_METRICS_AGGREGATOR_CLASSNAME =
       "androidx.core.app.FrameMetricsAggregator";
 
@@ -67,7 +67,7 @@ public class ScreenTrace {
     // because RN doesn't care about activities
     this.traceName = tag;
 
-    boolean isScreenTraceSupported = checkScreenTraceSupport(activity);
+    boolean isScreenTraceSupported = isSupported(activity);
 
     if (!isScreenTraceSupported) {
       throw new IllegalStateException(
@@ -161,7 +161,7 @@ public class ScreenTrace {
 
   // region Helper Functions
 
-  private static boolean checkScreenTraceSupport(Activity activity) {
+  static boolean isSupported(Activity activity) {
     boolean isValidSDKVersion = checkSDKVersion();
     boolean hasFrameMetricsAggregatorClass = checkFrameMetricsAggregatorClass();
     boolean isActivityHardwareAccelerated =

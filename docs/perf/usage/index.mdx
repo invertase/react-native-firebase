@@ -169,8 +169,7 @@ function customTrace() {
 Throw timing matches `start`, not JS construction:
 
 - On **iOS**, `ScreenTrace.start()` (and therefore `startScreenTrace`) always throws an error whose message says that custom screen traces are not supported on iOS.
-- On **Android**, the throw (if any) happens when native `startScreenTrace` builds the Java `ScreenTrace`: Android API 26 or 27, a missing `FrameMetricsAggregator` class, or hardware acceleration turned off for the Activity. Catching only around `newScreenTrace()` misses that throw.
-- Also on **Android**, if there is no current Activity when start runs, native start returns without constructing a trace (silent no-op).
+- On **Android**, start does not throw. If the device does not support screen traces (Android API 26 or 27, a missing `FrameMetricsAggregator` class, or hardware acceleration turned off for the Activity), native start logs a warning and skips the trace. If there is no current Activity, it skips the trace silently. Either way, `stop()` on that trace does nothing.
 - `newScreenTrace` and `startScreenTrace` throw if `screenName` is not a string or is longer than 100 characters. Calling `stop` before `start` does nothing.
 
 ```js
@@ -178,8 +177,8 @@ import { getPerformance, newScreenTrace, startScreenTrace } from '@react-native-
 
 function screenTraceWithNew() {
   // WARNING: ScreenTrace.start throws on iOS. On Android, unsupported devices
-  // (API 26/27 or hardware acceleration off) throw during native start; a null
-  // current Activity is a silent no-op. newScreenTrace itself does not throw.
+  // (API 26/27 or hardware acceleration off) log a warning and skip the trace;
+  // a null current Activity is a silent no-op. newScreenTrace itself does not throw.
   const screenTrace = newScreenTrace(getPerformance(), 'FooScreen');
   screenTrace.start();
   screenTrace.stop();
@@ -187,7 +186,7 @@ function screenTraceWithNew() {
 
 function screenTraceStarted() {
   // WARNING: startScreenTrace throws on iOS. On Android, unsupported devices
-  // (API 26/27 or hardware acceleration off) throw during native start; a null
+  // (API 26/27 or hardware acceleration off) log a warning and skip the trace; a null
   // current Activity is a silent no-op.
   const screenTrace = startScreenTrace(getPerformance(), 'FooScreen');
   screenTrace.stop();
