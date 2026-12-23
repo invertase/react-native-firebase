@@ -3705,35 +3705,35 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/ai@npm:3.1.0":
-  version: 3.1.0
-  resolution: "@firebase/ai@npm:3.1.0"
+"@firebase/ai@npm:3.2.0":
+  version: 3.2.0
+  resolution: "@firebase/ai@npm:3.2.0"
   dependencies:
-    "@firebase/app-check-interop-types": "npm:0.3.5"
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/app-check-interop-types": "npm:0.3.6"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
     "@firebase/app-types": 0.x
-  checksum: 10/f6b8b5d174de1fced673194af4a247381eac633b2dc52923fb7f40bf0eb7e0d9f630155ea865c3aafc541f9aeecd7b5041854e22f637b4b7369550b73b0f24af
+  checksum: 10/0fbfba61199bd18804b5470878e8343bbe4bffd1bef1bca8d693e3999300aab115f507045331ca3c3443c39691a01e0bfad3f1304b7912ab641e63748b9a772f
   languageName: node
   linkType: hard
 
-"@firebase/analytics-compat@npm:0.2.32":
-  version: 0.2.32
-  resolution: "@firebase/analytics-compat@npm:0.2.32"
+"@firebase/analytics-compat@npm:0.2.33":
+  version: 0.2.33
+  resolution: "@firebase/analytics-compat@npm:0.2.33"
   dependencies:
-    "@firebase/analytics": "npm:0.10.26"
+    "@firebase/analytics": "npm:0.10.27"
     "@firebase/analytics-types": "npm:0.8.5"
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
     "@firebase/app-compat": 0.x
-  checksum: 10/6d4c37b2c7bb420ffb2cdb9426b86ce5309c9255fea7887f0abc051b40c9fcf65d2eb997f0a65ceb22286ab5bbeb9bc57bb1cf8e9d6e5751ea48c8b6169bb882
+  checksum: 10/ad61a50a7a2566d009c8ffad357c40b0873d115db26fcfb2227261b943a9be9b336f6a6033edeb7cd378bf105b5c62eeffafdebc50248f283372dd7a8cc721d0
   languageName: node
   linkType: hard
 
@@ -3744,76 +3744,76 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/analytics@npm:0.10.26":
-  version: 0.10.26
-  resolution: "@firebase/analytics@npm:0.10.26"
+"@firebase/analytics@npm:0.10.27":
+  version: 0.10.27
+  resolution: "@firebase/analytics@npm:0.10.27"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/installations": "npm:0.6.24"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/installations": "npm:0.6.25"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
-  checksum: 10/eca7d9aae626751d6fb517c98e82a5b9497ebd09c4c6168a91271fca8d6c57ab2dc4a17b07fe710117c54c2dd70f2f5811a05b529791f101eecb93510fc7436e
+  checksum: 10/5eec9128a9930e21e427c16b950c53a1abe3bdeee2b2836d08d39a5451f164b65ef56a643580105117f7bb7d95443eb1579db5abcc700d0c655cfbc2781b82cf
   languageName: node
   linkType: hard
 
-"@firebase/app-check-compat@npm:0.4.8":
-  version: 0.4.8
-  resolution: "@firebase/app-check-compat@npm:0.4.8"
+"@firebase/app-check-compat@npm:0.5.0":
+  version: 0.5.0
+  resolution: "@firebase/app-check-compat@npm:0.5.0"
   dependencies:
-    "@firebase/app-check": "npm:0.13.2"
-    "@firebase/app-check-types": "npm:0.5.5"
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/app-check": "npm:0.14.0"
+    "@firebase/app-check-types": "npm:0.6.0"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
     "@firebase/app-compat": 0.x
-  checksum: 10/3a12f73a86dbfa6f0ba943964a26d1067565ce70696b41b1f55ce4c71e40c0b9025dbbd896eacaf09c465c5ca04028fe1dbacbdcd8cc26ebdcbe81930ad68fa7
+  checksum: 10/a8b27eadb00fad4a3c39daaa88131a383c4103dee9e17823248c9f40c429521add23cfe47a4b597298b07c07c2b56a82771026558319f2d74e847bee3424b3e8
   languageName: node
   linkType: hard
 
-"@firebase/app-check-interop-types@npm:0.3.5":
-  version: 0.3.5
-  resolution: "@firebase/app-check-interop-types@npm:0.3.5"
-  checksum: 10/b4d6f288a084d3e475f08d6439f6b599f11f5e7134466dfe3622ad81b3a61237db25680ad07cb4144bdea2ce8764ad9fc8786326b3f7be767a33f1a6f8f6ff13
+"@firebase/app-check-interop-types@npm:0.3.6":
+  version: 0.3.6
+  resolution: "@firebase/app-check-interop-types@npm:0.3.6"
+  checksum: 10/15f1179940ca711a26380f5f2dcb5ca09bbcd2589219b60b9310191168cdfa920456fd6a70f9d232d1af67a9eb0c1e63a4d2469db3487f31706e868ef52c7ba2
   languageName: node
   linkType: hard
 
-"@firebase/app-check-types@npm:0.5.5":
-  version: 0.5.5
-  resolution: "@firebase/app-check-types@npm:0.5.5"
-  checksum: 10/826dd5982a113ab8e7d4144cb39e6648e2ea6e6e3a028db680dbd60fc1e6a52175f2721ceb2cd61b128b9d99fcb58b6e3ae0ab7d6e2cc698b299c89d321ad7b3
+"@firebase/app-check-types@npm:0.6.0":
+  version: 0.6.0
+  resolution: "@firebase/app-check-types@npm:0.6.0"
+  checksum: 10/bdb7dfbcda6a55449979810f73367ddbbb57f6d2d8c6e7cd99eb6e255fbf7e65c8f44103793e269c622b67abc9c5b7899fb9044ad42cd69c2127881b01c6a44c
   languageName: node
   linkType: hard
 
-"@firebase/app-check@npm:0.13.2":
-  version: 0.13.2
-  resolution: "@firebase/app-check@npm:0.13.2"
+"@firebase/app-check@npm:0.14.0":
+  version: 0.14.0
+  resolution: "@firebase/app-check@npm:0.14.0"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
-  checksum: 10/ec9b214d574c904b96be7e6a668c71f9e818d33b0cc364a69ee179e52abf5851de936b3b96beeb9c09bb2d585305fcfa9fa94ec96ba4ea430e02b7399fbfdd0d
+  checksum: 10/37ff76005ab5eea89a97cbe9a59b8b17df695bbdaa9157d25b045668e000f4d53f45742c8bfb103d767a455ab9d0d0ccc2181ca34579937b845ec4adac12889f
   languageName: node
   linkType: hard
 
-"@firebase/app-compat@npm:0.5.23":
-  version: 0.5.23
-  resolution: "@firebase/app-compat@npm:0.5.23"
+"@firebase/app-compat@npm:0.5.24":
+  version: 0.5.24
+  resolution: "@firebase/app-compat@npm:0.5.24"
   dependencies:
-    "@firebase/app": "npm:0.16.7"
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/app": "npm:0.16.8"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
-  checksum: 10/6099e3a1d899aa63f1745d3ed2e0f68cf3460bc102311b0f1bd958f6544ec0a851b241dc4d669f01f1d78a3537feac90c67fc242b8d158f3cdbf49d9cf2040ca
+  checksum: 10/8f89a2bf2c2f95f149fc235e344664c6dc320cdb8c6282d8d333072941d45a3ce1f8fe1c882c7b6f85b7925d57cf72201bc219a1090ef96ea00cf703bcd0ce1d
   languageName: node
   linkType: hard
 
@@ -3826,32 +3826,32 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/app@npm:0.16.7":
-  version: 0.16.7
-  resolution: "@firebase/app@npm:0.16.7"
+"@firebase/app@npm:0.16.8":
+  version: 0.16.8
+  resolution: "@firebase/app@npm:0.16.8"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     idb: "npm:7.1.1"
     tslib: "npm:^2.1.0"
-  checksum: 10/2cd1f7e13f63c1b9c7635ac2df8f21e4eb0d121524ebf094f2d7f9fe2fea74074ab4c742c2471ef520c781cbaafc9ce62647af2911c30e1a8a15d2608c734b73
+  checksum: 10/b4d455ea68a66b2c2729adc5a23f7210a76a4019138bb1ee125d5b98dd0e96580b6fa351fad18c4034bfd5d6c8fdadf32010111826f611ee83e0befeebaade28
   languageName: node
   linkType: hard
 
-"@firebase/auth-compat@npm:0.6.16":
-  version: 0.6.16
-  resolution: "@firebase/auth-compat@npm:0.6.16"
+"@firebase/auth-compat@npm:0.6.18":
+  version: 0.6.18
+  resolution: "@firebase/auth-compat@npm:0.6.18"
   dependencies:
-    "@firebase/auth": "npm:1.13.11"
+    "@firebase/auth": "npm:1.13.13"
     "@firebase/auth-types": "npm:0.13.2"
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
     "@firebase/app-compat": 0.x
-  checksum: 10/f7f4a4ad356385f08d3f9ed7aa9107b650aa1ddf51b3282a35c468c7a3d2520fc198c41d502c888434a1f164f8b59a55d9e1c2c4e8683cac879a6d5922fdae7a
+  checksum: 10/5f9062ae30d8403584678ea86c9db2c0bb74de705ac8be868ac8331a5a6315559889f573bcc0ba46de1dbd9b3cb714665fb50a600c07f93f656e731eda95dd21
   languageName: node
   linkType: hard
 
@@ -3872,13 +3872,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/auth@npm:1.13.11":
-  version: 1.13.11
-  resolution: "@firebase/auth@npm:1.13.11"
+"@firebase/auth@npm:1.13.13":
+  version: 1.13.13
+  resolution: "@firebase/auth@npm:1.13.13"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
@@ -3886,32 +3886,31 @@ __metadata:
   peerDependenciesMeta:
     "@react-native-async-storage/async-storage":
       optional: true
-  checksum: 10/856927f345159a72cd0a392eb9fe93abee375699dae9d7083526211af62bf02d0615e658cfdccacb610791ede00115067824d134f82ad2a13cfeb6027cbc3446
+  checksum: 10/4a1eaf8d6ec794a72c34a096db22c9347185399d8a84d49d388bb42eb8e2916bdff2f9b3a6550a542cd179c3d3a8bca46c49bcb8cd12fd0be9ddee64a3282125
   languageName: node
   linkType: hard
 
-"@firebase/component@npm:0.7.5":
-  version: 0.7.5
-  resolution: "@firebase/component@npm:0.7.5"
+"@firebase/component@npm:0.7.6":
+  version: 0.7.6
+  resolution: "@firebase/component@npm:0.7.6"
   dependencies:
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
-  checksum: 10/940e2f9a1cacf523fc07e0a74d6c049c51e58dc5c1d687995bc2a8766476070fc073796ca61e47249e66ab284bec306c8df1ef88cbeba92d554f51f723e37a3d
+  checksum: 10/26ede8175a7f0154abd03a77fb281a99b11a8278e6f70c601a36133bf19bf9ddaaf9ff8ac3c6e57a1e5c8d39a187ba211f4ba7be8e03f88a11f24b2743fb625d
   languageName: node
   linkType: hard
 
-"@firebase/crashlytics@npm:0.2.0":
-  version: 0.2.0
-  resolution: "@firebase/crashlytics@npm:0.2.0"
+"@firebase/crashlytics@npm:0.2.1":
+  version: 0.2.1
+  resolution: "@firebase/crashlytics@npm:0.2.1"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/installations": "npm:0.6.24"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/installations": "npm:0.6.25"
+    "@firebase/util": "npm:1.15.4"
     "@opentelemetry/api": "npm:^1.10.0"
+    "@opentelemetry/browser-api": "npm:^0.1.0"
     "@opentelemetry/browser-instrumentation": "npm:^0.11.0"
     "@opentelemetry/core": "npm:^3.1.1"
-    "@opentelemetry/exporter-logs-otlp-http": "npm:^0.301.2"
-    "@opentelemetry/exporter-trace-otlp-proto": "npm:^0.301.2"
     "@opentelemetry/instrumentation": "npm:^0.301.2"
     "@opentelemetry/instrumentation-document-load": "npm:^0.70.0"
     "@opentelemetry/instrumentation-fetch": "npm:^0.301.2"
@@ -3947,34 +3946,34 @@ __metadata:
       optional: true
   bin:
     crashlytics-setconstants: setconstants.js
-  checksum: 10/8e8074b8603aab75554ce9860f7a6fba4e8bb85d03da75227dcd1e22610728dea9311b8fa0999a6019a80c47b8ab98351e2ee58b1229a7da481183edcb55a52c
+  checksum: 10/3afede7e1088793b4f7989bc76da21dd531082cc98c41273d1785cfc416beef775dc20fd92927a95fcdccce1cc4db094df532bd45eada83d0f132875ca0c5d3b
   languageName: node
   linkType: hard
 
-"@firebase/data-connect@npm:0.7.4":
-  version: 0.7.4
-  resolution: "@firebase/data-connect@npm:0.7.4"
+"@firebase/data-connect@npm:0.7.5":
+  version: 0.7.5
+  resolution: "@firebase/data-connect@npm:0.7.5"
   dependencies:
     "@firebase/auth-interop-types": "npm:0.2.6"
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
-  checksum: 10/578fbe1c66e9e5a6644b6aae9d48cd71841e33874fbbc7620613bb3f52fe14ad4bebe7afcfecb027d16e79a16beaba2d30b6a474b21b28db600c67e7886d9115
+  checksum: 10/2a13b86e642f79ca678bcd82e070b483ade90b36e778f42ef03a785369019542d51f0783680383e1324aa6bfdb2e0aad037aa541fdbeec594fa0bb93244ef98c
   languageName: node
   linkType: hard
 
-"@firebase/database-compat@npm:2.1.8":
-  version: 2.1.8
-  resolution: "@firebase/database-compat@npm:2.1.8"
+"@firebase/database-compat@npm:2.1.10":
+  version: 2.1.10
+  resolution: "@firebase/database-compat@npm:2.1.10"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/database": "npm:1.1.6"
-    "@firebase/database-types": "npm:1.0.22"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/database": "npm:1.1.8"
+    "@firebase/database-types": "npm:1.0.23"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
@@ -3984,48 +3983,48 @@ __metadata:
       optional: true
     "@firebase/app-compat":
       optional: true
-  checksum: 10/ed08c90004925288c0f50870511acc43cd4631882a76b08f94bfaa284d32e153203a11be23fc17d09f81de0ce9aa2f78bb41e4c42547d424a2dd4e6f559ffa38
+  checksum: 10/c98205a209a68e28cad6eddf6052484069ec401bc3fac93fd77e77eab9553f176e71c2f5fac02735a3595d94f22e4f4d95c888ab19e0438149d069c9b1b89ab7
   languageName: node
   linkType: hard
 
-"@firebase/database-types@npm:1.0.22":
-  version: 1.0.22
-  resolution: "@firebase/database-types@npm:1.0.22"
+"@firebase/database-types@npm:1.0.23":
+  version: 1.0.23
+  resolution: "@firebase/database-types@npm:1.0.23"
   dependencies:
     "@firebase/app-types": "npm:0.9.6"
-    "@firebase/util": "npm:1.15.3"
-  checksum: 10/bfd9fba16e9449dda056163ba85ed4792894afc1d71e82d7d0654fb0d12c3cd767fcbf8fba911d5941314a18f7fa5eb5249a2f99b24e9e4c4f786d92077fc8f6
+    "@firebase/util": "npm:1.15.4"
+  checksum: 10/6fd309ee1d671342175d504fd819e428c78c2e57fd4c779fe7495cb7e1af3bba944d30844579c33ade32408e3dbbf00e6b21ca2e993d8bb20fb6af1370945e3b
   languageName: node
   linkType: hard
 
-"@firebase/database@npm:1.1.6":
-  version: 1.1.6
-  resolution: "@firebase/database@npm:1.1.6"
+"@firebase/database@npm:1.1.8":
+  version: 1.1.8
+  resolution: "@firebase/database@npm:1.1.8"
   dependencies:
-    "@firebase/app-check-interop-types": "npm:0.3.5"
+    "@firebase/app-check-interop-types": "npm:0.3.6"
     "@firebase/auth-interop-types": "npm:0.2.6"
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     faye-websocket: "npm:0.11.4"
     tslib: "npm:^2.1.0"
-  checksum: 10/04d86feb5fb04f4f8e4a9ed568328b0c5a0adb2df3c7b194c4f2a91e693cca08f5e1bd9db3f8ad2525b7208a72cc4a7155b578fea9d1876546aff98fb3ec87bf
+  checksum: 10/f92ac113d920f877a6c36eea11e0aef4430e5da189735bdc9ac77a3ae3567da5d1298e66b96b27ae94e337b058bd9aa27eecda75ca406366f1bcd85ec54584ac
   languageName: node
   linkType: hard
 
-"@firebase/firestore-compat@npm:0.4.18":
-  version: 0.4.18
-  resolution: "@firebase/firestore-compat@npm:0.4.18"
+"@firebase/firestore-compat@npm:0.4.19":
+  version: 0.4.19
+  resolution: "@firebase/firestore-compat@npm:0.4.19"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/firestore": "npm:4.20.0"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/firestore": "npm:4.21.0"
     "@firebase/firestore-types": "npm:3.0.5"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
     "@firebase/app-compat": 0.x
-  checksum: 10/b27308df291cab19d6cbb479c6d8cb9d8df5a386e23ff7b329c8d9fae8f1fb94369aa94e40df39191033cd06873eb1559a6a54078a3d0aa085b0b7fa373a3a19
+  checksum: 10/79c36831e5e727469ff1da4b4bd106aa224ff6dbb072e3f2dc62b1c153d8d44dbaea5242cae564f423bbb17e36c9aa81eff6de8387ea281cf8d9c54513014c39
   languageName: node
   linkType: hard
 
@@ -4039,37 +4038,37 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/firestore@npm:4.20.0":
-  version: 4.20.0
-  resolution: "@firebase/firestore@npm:4.20.0"
+"@firebase/firestore@npm:4.21.0":
+  version: 4.21.0
+  resolution: "@firebase/firestore@npm:4.21.0"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     "@firebase/webchannel-wrapper": "npm:1.0.7"
-    "@grpc/grpc-js": "npm:~1.9.0"
-    "@grpc/proto-loader": "npm:^0.7.8"
+    "@grpc/grpc-js": "npm:~1.14.7"
+    "@grpc/proto-loader": "npm:^0.8.0"
     re2js: "npm:^2.8.3"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
-  checksum: 10/bebe0bc340c8751a84742e60a1ae19d25f0215aaea7d720423cf52e97c9511875ade8f443548484b5c3e9234f8e0aa6826ce9ee9f1b66df1601141cc69ad7dae
+  checksum: 10/30016336287dde48fb0652632a587e9fb14a9fc6c8bf94b97f5a76184fbbc497298121215f3feb45717f9444a2cb9090d3678db68b476682f9b366e121f4fbeb
   languageName: node
   linkType: hard
 
-"@firebase/functions-compat@npm:0.5.0":
-  version: 0.5.0
-  resolution: "@firebase/functions-compat@npm:0.5.0"
+"@firebase/functions-compat@npm:0.5.1":
+  version: 0.5.1
+  resolution: "@firebase/functions-compat@npm:0.5.1"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/functions": "npm:0.14.0"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/functions": "npm:0.15.0"
     "@firebase/functions-types": "npm:0.6.5"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
     "@firebase/app-compat": 0.x
-  checksum: 10/75b95b3e1b79a4ab38085691fc0ceba6e2d19b78eb1b4c8d229880796495983fb8e0d464001deccd05fafda3b317ac389e203dcc26111999f67d48154089898d
+  checksum: 10/959afbe52a0edc843682bb63d12cf82b2af1b29c1e8bacf231369b8beaa3628f79cf2405618637c1da50f2b9c9039f3802ecc35d2d003c6f22adee1f6ee2d556
   languageName: node
   linkType: hard
 
@@ -4080,35 +4079,35 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/functions@npm:0.14.0":
-  version: 0.14.0
-  resolution: "@firebase/functions@npm:0.14.0"
+"@firebase/functions@npm:0.15.0":
+  version: 0.15.0
+  resolution: "@firebase/functions@npm:0.15.0"
   dependencies:
-    "@firebase/app-check-interop-types": "npm:0.3.5"
+    "@firebase/app-check-interop-types": "npm:0.3.6"
     "@firebase/auth-interop-types": "npm:0.2.6"
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/messaging-interop-types": "npm:0.2.6"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
-  checksum: 10/5f773ec7008681c25370038df82f34139166c45b23e530bc0bdab2407eef0a475f0718e44877c9bbecb8b8e1c6fd62b11da21bc593bf796416446a49e9674d91
+  checksum: 10/b44bb18c75744ab44851c6d3ee45964551c2d5b099d654e852f6c77cf5193412f15350c71daddb159cd5002783c0705c9e311067987e943762c0279b1423e9f0
   languageName: node
   linkType: hard
 
-"@firebase/installations-compat@npm:0.2.24":
-  version: 0.2.24
-  resolution: "@firebase/installations-compat@npm:0.2.24"
+"@firebase/installations-compat@npm:0.2.25":
+  version: 0.2.25
+  resolution: "@firebase/installations-compat@npm:0.2.25"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/installations": "npm:0.6.24"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/installations": "npm:0.6.25"
     "@firebase/installations-types": "npm:0.5.5"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
     "@firebase/app-compat": 0.x
-  checksum: 10/d82f7fda8c820cae64cac7fbffc9b34fb2d75c9805fb028a18bde2445b8aa5ec45ebb21348f226eed60c89bf98b667c361ec83ca5e4e0c8583292b82303ae85e
+  checksum: 10/35866e4ce5802a9208950d0a356dd16165059f2e684070a656ca8768072ea679780553a6859ff756b25737116a91609146744176f260c1494ad3ef1ff35e14e0
   languageName: node
   linkType: hard
 
@@ -4121,17 +4120,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/installations@npm:0.6.24":
-  version: 0.6.24
-  resolution: "@firebase/installations@npm:0.6.24"
+"@firebase/installations@npm:0.6.25":
+  version: 0.6.25
+  resolution: "@firebase/installations@npm:0.6.25"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/util": "npm:1.15.4"
     idb: "npm:7.1.1"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
-  checksum: 10/8a0ef9642e7e371f20e0330e3676e3220d6a208c11bb51e140a9c021cde7ce4aedccf799c914f4f0990f93b9ae6e67d9ed184d269d254f7755ba45b6786521a1
+  checksum: 10/e0a25f0e3b2239eebdf5bead6ac23f2fff0a1b095bd225daf4ac37f2f361bb080a1b2d42c493c6300ab4a3ff71d3558946a6acecbc62bb26093dddadf3eec115
   languageName: node
   linkType: hard
 
@@ -4144,18 +4143,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/messaging-compat@npm:0.2.30":
-  version: 0.2.30
-  resolution: "@firebase/messaging-compat@npm:0.2.30"
+"@firebase/messaging-compat@npm:0.2.31":
+  version: 0.2.31
+  resolution: "@firebase/messaging-compat@npm:0.2.31"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/messaging": "npm:0.13.3"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/messaging": "npm:0.13.4"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
     "@firebase/app-compat": 0.x
-  checksum: 10/df37cadef21065781656d211a4195dd3f2bebc892208fcde894b9c3338d7b2826f9ca64104515f5415cdd7d2d411ad2b21c5203066554b504a2e872d3217cfd7
+  checksum: 10/9b88168b4a349a6ce0a9b8d39144e834705df9c25f81a86ff5a3ab447acf053367567dc477333a6ca6c42357bb08b0e7eea2600c7f697f491666690a756affa8
   languageName: node
   linkType: hard
 
@@ -4166,36 +4165,36 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/messaging@npm:0.13.3":
-  version: 0.13.3
-  resolution: "@firebase/messaging@npm:0.13.3"
+"@firebase/messaging@npm:0.13.4":
+  version: 0.13.4
+  resolution: "@firebase/messaging@npm:0.13.4"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/installations": "npm:0.6.24"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/installations": "npm:0.6.25"
     "@firebase/messaging-interop-types": "npm:0.2.6"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     idb: "npm:7.1.1"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
-  checksum: 10/f1049221ea8f6e1c655f98cb54d963dbce378a4abc3a329ba5c3225af756d844ebebdc8b8dd1d5576ecc709c2b37c04714e5fdf4ef018bbfdc268595d6bdc96b
+  checksum: 10/2a482f39e0f4359488030035d134455da04e4df4aba8d197e49098f295172923f4cb0d57c3328341ca27ec95c9370f65c8d93815ddd1ab0cdb726806f79e0aa3
   languageName: node
   linkType: hard
 
-"@firebase/performance-compat@npm:0.2.27":
-  version: 0.2.27
-  resolution: "@firebase/performance-compat@npm:0.2.27"
+"@firebase/performance-compat@npm:0.2.28":
+  version: 0.2.28
+  resolution: "@firebase/performance-compat@npm:0.2.28"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/performance": "npm:0.7.14"
+    "@firebase/performance": "npm:0.7.15"
     "@firebase/performance-types": "npm:0.2.5"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
     "@firebase/app-compat": 0.x
-  checksum: 10/7043d1f9f6cd911a850039ad9d30cadcfcca80ed74dd239db032f7fefc6b8c8cde389d992db8a52fdb62d85bae220800fdea2299efc3f1a4786c8a73958cece1
+  checksum: 10/1ed88b2f83503ca18c20cece2c8e55412e92a67d593f156b03a8cb0a1253d6c501cae5208f85cc35657d07ee3550f30ad4b2fe4c5e34e5683483c9a9f931051b
   languageName: node
   linkType: hard
 
@@ -4206,36 +4205,36 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/performance@npm:0.7.14":
-  version: 0.7.14
-  resolution: "@firebase/performance@npm:0.7.14"
+"@firebase/performance@npm:0.7.15":
+  version: 0.7.15
+  resolution: "@firebase/performance@npm:0.7.15"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/installations": "npm:0.6.24"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/installations": "npm:0.6.25"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
     web-vitals: "npm:^4.2.4"
   peerDependencies:
     "@firebase/app": 0.x
-  checksum: 10/b59069bf116dc13c6f7cfb99a8f94072496e6ba9b4ccb6373b4c98b4b48b634ce338c176e3f93cdb53fc86b26c1cccd3b67871ff2c111612e799e64921b5d086
+  checksum: 10/8e159674d0df2c53fdfdf797adde7f4caff2446f3eaac5e007483d915fd951ee5d5c2a9b17df6d958d114fd8d963980e732246ecf80fd71b8a1c7dff306e3d42
   languageName: node
   linkType: hard
 
-"@firebase/remote-config-compat@npm:0.2.31":
-  version: 0.2.31
-  resolution: "@firebase/remote-config-compat@npm:0.2.31"
+"@firebase/remote-config-compat@npm:0.2.32":
+  version: 0.2.32
+  resolution: "@firebase/remote-config-compat@npm:0.2.32"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
+    "@firebase/component": "npm:0.7.6"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/remote-config": "npm:0.10.0"
+    "@firebase/remote-config": "npm:0.10.1"
     "@firebase/remote-config-types": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
     "@firebase/app-compat": 0.x
-  checksum: 10/5077dc85e96d3d9b9478ff12e558677db54f68f3bf6586b142002f41183c2ad6f9c1593adddd59c21bbfbaad36339b79441ee367ce4d7c3edeb18d23f911be1f
+  checksum: 10/5bffed9cd0bb9dbc03176cc610b8fb12c2bb33dc9c41430831493cbd15e6d44176286c17ab7f67563943d77ba8c13f9844d4eac04ba98a33029341f79d53841c
   languageName: node
   linkType: hard
 
@@ -4246,18 +4245,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/remote-config@npm:0.10.0":
-  version: 0.10.0
-  resolution: "@firebase/remote-config@npm:0.10.0"
+"@firebase/remote-config@npm:0.10.1":
+  version: 0.10.1
+  resolution: "@firebase/remote-config@npm:0.10.1"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/installations": "npm:0.6.24"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/installations": "npm:0.6.25"
     "@firebase/logger": "npm:0.5.2"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
-  checksum: 10/c61a477120b69d01d900adb4c6f1c51d954bf8915a1e18b02830b9dadc4fe5fa03b8d0e1e7cf90311206e0426c049439fdf0a48a7a870567639ac912ff19abee
+  checksum: 10/6b780e78ee33c523fc3a48b000fa0154f043e6dcad7e04078b861624c28e79b68f05049344d40a3476bc3d0fb223afcaeccd1d9a59886dc0c45404b95522985d
   languageName: node
   linkType: hard
 
@@ -4270,19 +4269,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/storage-compat@npm:0.4.6":
-  version: 0.4.6
-  resolution: "@firebase/storage-compat@npm:0.4.6"
+"@firebase/storage-compat@npm:0.4.7":
+  version: 0.4.7
+  resolution: "@firebase/storage-compat@npm:0.4.7"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/storage": "npm:0.14.6"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/storage": "npm:0.14.7"
     "@firebase/storage-types": "npm:0.8.5"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
     "@firebase/app-compat": 0.x
-  checksum: 10/8115e36fa9ccfb1706a6fc66011c3dea3e236d11b61b91c901909367a6cb05c0ffb5772a0e0f2db3665c21fc4e4786bc6de135d42bb391bf7ecb09046e8c8ab9
+  checksum: 10/a86b9b6d4cebf889896769a9e9725c90c46f122dbf82049c73d8010fec022588ddc9893d437d1ff892e480dd0e07b828d55d906c715f2ef00c78fe054d5185d3
   languageName: node
   linkType: hard
 
@@ -4296,25 +4295,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@firebase/storage@npm:0.14.6":
-  version: 0.14.6
-  resolution: "@firebase/storage@npm:0.14.6"
+"@firebase/storage@npm:0.14.7":
+  version: 0.14.7
+  resolution: "@firebase/storage@npm:0.14.7"
   dependencies:
-    "@firebase/component": "npm:0.7.5"
-    "@firebase/util": "npm:1.15.3"
+    "@firebase/component": "npm:0.7.6"
+    "@firebase/util": "npm:1.15.4"
     tslib: "npm:^2.1.0"
   peerDependencies:
     "@firebase/app": 0.x
-  checksum: 10/7f32175ef84acc963181212ebca74a773a64b2c727543ff2693b7d91996037a3e6175a432c5544e5fbd61ab053d6f433f1aedb6a3d78a48768827bb9eba87230
+  checksum: 10/78e6c0ce4ca0566172ec173e5bcaf678cf9e206ae17b65fe20cb3851de3f18ca1b728f38234aca0001490d856e06139aa2b36e0419ae008cbb1b5959ce18ae1d
   languageName: node
   linkType: hard
 
-"@firebase/util@npm:1.15.3":
-  version: 1.15.3
-  resolution: "@firebase/util@npm:1.15.3"
+"@firebase/util@npm:1.15.4":
+  version: 1.15.4
+  resolution: "@firebase/util@npm:1.15.4"
   dependencies:
     tslib: "npm:^2.1.0"
-  checksum: 10/971dc79b782b7e3e1af8b8408048f2cda32cd9b9480106fd6078aed7eca2f9116a8a70900d66aad9985e58f9add4eb24896a9fc065fd9c2b0e16b552cd4c13e7
+  checksum: 10/d7fd7591720fc4ebc846783301e1e4eccfc1f1d0c9c7b93da2e3b921482e2492e26024eff9fb24808cdb379aba685c5512845dcd0681c2cbd993ecd0be5c478d
   languageName: node
   linkType: hard
 
@@ -4429,27 +4428,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@grpc/grpc-js@npm:~1.9.0":
-  version: 1.9.15
-  resolution: "@grpc/grpc-js@npm:1.9.15"
+"@grpc/grpc-js@npm:~1.14.7":
+  version: 1.14.7
+  resolution: "@grpc/grpc-js@npm:1.14.7"
   dependencies:
-    "@grpc/proto-loader": "npm:^0.7.8"
-    "@types/node": "npm:>=12.12.47"
-  checksum: 10/edd45c5970046ebb1bb54856f22a41186742c77dfb7e5182ca615f690f1a320af3abeef553d8924812d56911157a04882c7d264c2de64f326f8df7d473c47b2a
-  languageName: node
-  linkType: hard
-
-"@grpc/proto-loader@npm:^0.7.8":
-  version: 0.7.15
-  resolution: "@grpc/proto-loader@npm:0.7.15"
-  dependencies:
-    lodash.camelcase: "npm:^4.3.0"
-    long: "npm:^5.0.0"
-    protobufjs: "npm:^7.2.5"
-    yargs: "npm:^17.7.2"
-  bin:
-    proto-loader-gen-types: build/bin/proto-loader-gen-types.js
-  checksum: 10/2e2b33ace8bc34211522751a9e654faf9ac997577a9e9291b1619b4c05d7878a74d2101c3bc43b2b2b92bca7509001678fb191d4eb100684cc2910d66f36c373
+    "@grpc/proto-loader": "npm:^0.8.0"
+    "@js-sdsl/ordered-map": "npm:^4.4.2"
+  checksum: 10/12577c029ca4ae9c7191430a48e377005b3b1b26d8f519372cf418477698bfac789442077ada2c35be59bd1db89c55654ecebfa0bbb0b181bfed3427f06ac0a0
   languageName: node
   linkType: hard
 
@@ -6456,32 +6441,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@opentelemetry/exporter-logs-otlp-http@npm:^0.301.2":
-  version: 0.301.2
-  resolution: "@opentelemetry/exporter-logs-otlp-http@npm:0.301.2"
-  dependencies:
-    "@opentelemetry/otlp-exporter-base": "npm:0.301.2"
-    "@opentelemetry/otlp-transformer": "npm:0.301.2"
-    "@opentelemetry/sdk-logs": "npm:3.1.1"
-  peerDependencies:
-    "@opentelemetry/api": ^1.10.0
-  checksum: 10/a014695c63e488f202d46ec59b7062bcf2aacfa050b5e34822722df82bd6462cd5ab60be1dbb0c39454cab103a04538a5d14451d4a16cbd19a459a80b2e88a9b
-  languageName: node
-  linkType: hard
-
-"@opentelemetry/exporter-trace-otlp-proto@npm:^0.301.2":
-  version: 0.301.2
-  resolution: "@opentelemetry/exporter-trace-otlp-proto@npm:0.301.2"
-  dependencies:
-    "@opentelemetry/otlp-exporter-base": "npm:0.301.2"
-    "@opentelemetry/otlp-transformer": "npm:0.301.2"
-    "@opentelemetry/sdk-trace": "npm:3.1.1"
-  peerDependencies:
-    "@opentelemetry/api": ^1.10.0
-  checksum: 10/34f20b7ea4af6d36576f201e5c32c38038a2a2bfcb5ae68c425e308cc2b7c6e9bc724c765f3ef8a72b6d784b051272b9803eb63c70ab96bf1749c28647daeb30
-  languageName: node
-  linkType: hard
-
 "@opentelemetry/instrumentation-document-load@npm:^0.70.0":
   version: 0.70.1
   resolution: "@opentelemetry/instrumentation-document-load@npm:0.70.1"
@@ -6536,7 +6495,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@opentelemetry/otlp-exporter-base@npm:0.301.2, @opentelemetry/otlp-exporter-base@npm:^0.301.2":
+"@opentelemetry/otlp-exporter-base@npm:^0.301.2":
   version: 0.301.2
   resolution: "@opentelemetry/otlp-exporter-base@npm:0.301.2"
   dependencies:
@@ -7500,7 +7459,7 @@ __metadata:
   resolution: "@react-native-firebase/app@workspace:packages/app"
   dependencies:
     expo: "npm:^55.0.18"
-    firebase: "npm:13.4.0"
+    firebase: "npm:13.5.1"
     react-native-builder-bob: "npm:^0.41.0"
   peerDependencies:
     expo: ">=47.0.0"
@@ -8897,7 +8856,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:*, @types/node@npm:>=12.12.47, @types/node@npm:>=13.7.0":
+"@types/node@npm:*, @types/node@npm:>=13.7.0":
   version: 24.10.1
   resolution: "@types/node@npm:24.10.1"
   dependencies:
@@ -12456,13 +12415,13 @@ __metadata:
   linkType: hard
 
 "cross-spawn@npm:^7.0.0, cross-spawn@npm:^7.0.1, cross-spawn@npm:^7.0.3, cross-spawn@npm:^7.0.5, cross-spawn@npm:^7.0.6":
-  version: 7.0.6
-  resolution: "cross-spawn@npm:7.0.6"
+  version: 7.1.2
+  resolution: "cross-spawn@npm:7.1.2"
   dependencies:
     path-key: "npm:^3.1.0"
     shebang-command: "npm:^2.0.0"
     which: "npm:^2.0.1"
-  checksum: 10/0d52657d7ae36eb130999dffff1168ec348687b48dd38e2ff59992ed916c88d328cf1d07ff4a4a10bc78de5e1c23f04b306d569e42f7a2293915c081e4dfee86
+  checksum: 10/04a29c96a6d2323485bc227bce1449be989bc574d53574f6edf49996b06d701c89aee8ddff58190aea30c127368e70cad11a0f1ee24f71a9debe243a354c0341
   languageName: node
   linkType: hard
 
@@ -15247,40 +15206,40 @@ __metadata:
   languageName: node
   linkType: hard
 
-"firebase@npm:13.4.0":
-  version: 13.4.0
-  resolution: "firebase@npm:13.4.0"
+"firebase@npm:13.5.1":
+  version: 13.5.1
+  resolution: "firebase@npm:13.5.1"
   dependencies:
-    "@firebase/ai": "npm:3.1.0"
-    "@firebase/analytics": "npm:0.10.26"
-    "@firebase/analytics-compat": "npm:0.2.32"
-    "@firebase/app": "npm:0.16.7"
-    "@firebase/app-check": "npm:0.13.2"
-    "@firebase/app-check-compat": "npm:0.4.8"
-    "@firebase/app-compat": "npm:0.5.23"
+    "@firebase/ai": "npm:3.2.0"
+    "@firebase/analytics": "npm:0.10.27"
+    "@firebase/analytics-compat": "npm:0.2.33"
+    "@firebase/app": "npm:0.16.8"
+    "@firebase/app-check": "npm:0.14.0"
+    "@firebase/app-check-compat": "npm:0.5.0"
+    "@firebase/app-compat": "npm:0.5.24"
     "@firebase/app-types": "npm:0.9.6"
-    "@firebase/auth": "npm:1.13.11"
-    "@firebase/auth-compat": "npm:0.6.16"
-    "@firebase/crashlytics": "npm:0.2.0"
-    "@firebase/data-connect": "npm:0.7.4"
-    "@firebase/database": "npm:1.1.6"
-    "@firebase/database-compat": "npm:2.1.8"
-    "@firebase/firestore": "npm:4.20.0"
-    "@firebase/firestore-compat": "npm:0.4.18"
-    "@firebase/functions": "npm:0.14.0"
-    "@firebase/functions-compat": "npm:0.5.0"
-    "@firebase/installations": "npm:0.6.24"
-    "@firebase/installations-compat": "npm:0.2.24"
-    "@firebase/messaging": "npm:0.13.3"
-    "@firebase/messaging-compat": "npm:0.2.30"
-    "@firebase/performance": "npm:0.7.14"
-    "@firebase/performance-compat": "npm:0.2.27"
-    "@firebase/remote-config": "npm:0.10.0"
-    "@firebase/remote-config-compat": "npm:0.2.31"
-    "@firebase/storage": "npm:0.14.6"
-    "@firebase/storage-compat": "npm:0.4.6"
-    "@firebase/util": "npm:1.15.3"
-  checksum: 10/3e77516117c6ddc57346ba74130f85246dcb4165069250cb2a2c50414de27512d7714a94e938b02bcf9a2447ec57201fe5c0b399d7778b21edd21a77c2eed945
+    "@firebase/auth": "npm:1.13.13"
+    "@firebase/auth-compat": "npm:0.6.18"
+    "@firebase/crashlytics": "npm:0.2.1"
+    "@firebase/data-connect": "npm:0.7.5"
+    "@firebase/database": "npm:1.1.8"
+    "@firebase/database-compat": "npm:2.1.10"
+    "@firebase/firestore": "npm:4.21.0"
+    "@firebase/firestore-compat": "npm:0.4.19"
+    "@firebase/functions": "npm:0.15.0"
+    "@firebase/functions-compat": "npm:0.5.1"
+    "@firebase/installations": "npm:0.6.25"
+    "@firebase/installations-compat": "npm:0.2.25"
+    "@firebase/messaging": "npm:0.13.4"
+    "@firebase/messaging-compat": "npm:0.2.31"
+    "@firebase/performance": "npm:0.7.15"
+    "@firebase/performance-compat": "npm:0.2.28"
+    "@firebase/remote-config": "npm:0.10.1"
+    "@firebase/remote-config-compat": "npm:0.2.32"
+    "@firebase/storage": "npm:0.14.7"
+    "@firebase/storage-compat": "npm:0.4.7"
+    "@firebase/util": "npm:1.15.4"
+  checksum: 10/29abd75b3fe1eb5a58be12591e41899c8f94acc8b5fa7e1da559a625ed71fbb50865c0b56dea5f1bd03e47bd1be36f8fac80cb167bb34fbbb6644d402dc4f031
   languageName: node
   linkType: hard
 
@@ -24215,7 +24174,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"protobufjs@npm:^7.2.5, protobufjs@npm:^7.4.0, protobufjs@npm:^7.5.3":
+"protobufjs@npm:^7.4.0, protobufjs@npm:^7.5.3":
   version: 7.6.6
   resolution: "protobufjs@npm:7.6.6"
   dependencies:
@@ -24668,7 +24627,7 @@ __metadata:
     axios: "npm:^1.15.2"
     babel-plugin-istanbul: "npm:^7.0.1"
     babel-plugin-transform-inline-environment-variables: "npm:^0.4.4"
-    firebase: "npm:13.4.0"
+    firebase: "npm:13.5.1"
     jet: "patch:jet@npm%3A0.9.0-dev.13#~/.yarn/patches/jet-npm-0.9.0-dev.13-3321aeea6e.patch"
     mocha: "npm:^11.7.5"
     nyc: "npm:^18.0.0"
@@ -24723,7 +24682,7 @@ __metadata:
     babel-plugin-transform-inline-environment-variables: "npm:^0.4.4"
     cpy-cli: "npm:^7.0.0"
     detox: "patch:detox@npm%3A20.51.0#~/.yarn/patches/detox-npm-20.51.0-3e13b6e309.patch"
-    firebase: "npm:13.4.0"
+    firebase: "npm:13.5.1"
     firebase-tools: "npm:^15.22.4"
     jest-circus: "npm:^30.3.0"
     jest-environment-node: "npm:^30.3.0"
@@ -24779,7 +24738,7 @@ __metadata:
     eslint-plugin-mocha: "npm:^11.2.0"
     eslint-plugin-prettier: "npm:^5.5.5"
     eslint-plugin-react: "npm:^7.37.5"
-    firebase: "npm:13.4.0"
+    firebase: "npm:13.5.1"
     firebase-tools: "npm:^15.22.4"
     frog: "npm:1.1.0"
     genversion: "npm:^3.2.0"
@@ -29154,13 +29113,13 @@ __metadata:
   linkType: hard
 
 "websocket-driver@npm:>=0.5.1":
-  version: 0.8.0
-  resolution: "websocket-driver@npm:0.8.0"
+  version: 0.8.2
+  resolution: "websocket-driver@npm:0.8.2"
   dependencies:
     http-parser-js: "npm:>=0.5.1"
     safe-buffer: "npm:>=5.1.0"
     websocket-extensions: "npm:>=0.2.0"
-  checksum: 10/47e7305360dcf8b8fd24a367f0b32a96ffc6a1631e73c6161921744c2300ceefe9cd75b3a1fd13cd68a58f1163108f67066f4cc49bea955bf374b6da854f00bf
+  checksum: 10/84c02ec1eb143c5038268ffb476901eaf82675a2cc85f7e81f50ba54efcd4d688cd147c3f2f39d0b6f8807108b58dd1d971b4386f1141bf99543e06b7ff147a5
   languageName: node
   linkType: hard
 

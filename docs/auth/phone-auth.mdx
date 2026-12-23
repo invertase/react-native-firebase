@@ -43,7 +43,7 @@ File: `app.json` (or `app.config.js`). Add the plugins, then create a [developme
 }
 ```
 
-On Expo SDK 58+ (UIScene life cycle), the plugin patches `SceneDelegate` so Firebase Auth can handle reCAPTCHA redirect URLs with `Auth.auth().canHandle(_:)` before they reach Expo Router. That matches Firebase’s documented `scene(_:openURLContexts:)` path for an in-app reCAPTCHA return; Auth does not require a cold-start `willConnectTo` handler for this flow.
+On Expo SDK 58+ (UIScene life cycle), the plugin patches `SceneDelegate` so Firebase Auth can handle reCAPTCHA redirect URLs with `canHandleURL:` (Swift `Auth.auth().canHandle(_:)`) before they reach Expo Router. The patch looks up Firebase Auth at runtime and does not add `import FirebaseAuth`, so the app target does not need to link FirebaseAuth. That matches Firebase’s documented `scene(_:openURLContexts:)` path for an in-app reCAPTCHA return; Auth does not require a cold-start `willConnectTo` handler for this flow.
 
 # Sign-in
 

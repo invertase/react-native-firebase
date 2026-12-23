@@ -64,6 +64,13 @@ const config: PackageConfig = {
         'RN Firebase `Functions` is a native module wrapper with `useEmulator` / deprecated `useFunctionsEmulator` ' +
         'methods. The firebase-js-sdk modular `Functions` service type has a different class shape.',
     },
+    {
+      name: 'HttpsCallableOptions',
+      reason:
+        'firebase-js-sdk adds optional `signal` to abort a callable request. RN Firebase callables run through ' +
+        'the native iOS and Android SDKs, which have no abort hook, so the option is omitted. Streaming ' +
+        'callables accept `signal` through `HttpsCallableStreamOptions` on web.',
+    },
   ],
 };
 
