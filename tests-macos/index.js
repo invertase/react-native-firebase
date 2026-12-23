@@ -15,6 +15,6 @@
  *
  */
 
-// Shared e2e harness lives in ../tests — no suite copies (CPRN-236 / L2).
+// Shared e2e harness lives in ../tests — no suite copies.
 require('../tests/globals');
 require('../tests/app');
