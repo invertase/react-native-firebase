@@ -60,7 +60,7 @@ Pod::Spec.new do |s|
   end
 
   # Firebase dependencies
-  firebase_dependency(s, firebase_sdk_version, ['FirebaseAuth'], 'Firebase/Auth')
+  firebase_dependency(s, firebase_sdk_version, ['FirebaseAuth', 'FirebaseCore'], 'Firebase/Auth')
 
   if defined?($RNFirebaseAsStaticFramework)
     Pod::UI.puts "#{s.name}: Using overridden static_framework value of '#{$RNFirebaseAsStaticFramework}'"
