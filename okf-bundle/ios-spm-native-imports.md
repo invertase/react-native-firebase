@@ -3,7 +3,7 @@ type: Reference
 title: iOS SPM native integration decisions
 description: Why RNFB uses dual imports, Objective-C helpers for Swift Firebase products, and an app framework-embedding phase.
 tags: [ios, spm, cocoapods, imports, firebase, cxx-modules]
-timestamp: 2026-12-08T00:00:00Z
+timestamp: 2026-12-23T00:00:00Z
 ---
 
 # iOS SPM native integration decisions
@@ -80,7 +80,8 @@ do not enable `-fcxx-modules` to make the module import work.
 
 ### Mac Catalyst stubs (mirroring upstream `Package.swift` gates)
 
-This is **not** an SPM integration bug in RNFB. Upstream
+This section covers Mac Catalyst and native macOS. This is **not** an SPM
+integration bug in RNFB. Upstream
 `firebase-ios-sdk` `Package.swift` wrap targets omit `.macCatalyst` for some
 products, so Catalyst + SPM links only the empty `SwiftPM-PlatformExclude/*Wrap`
 dummies and never builds the real modules. CocoaPods-era Catalyst builds
@@ -90,13 +91,21 @@ same platform exclusion.
 | Product | Upstream SPM Catalyst gate | RNFB stub | Notes |
 | --- | --- | --- | --- |
 | App Distribution | `FirebaseAppDistributionTarget` is `.iOS` only | `RNFBAppDistributionHelper.m` (`RNFB_APP_DISTRIBUTION_SDK_AVAILABLE`) | Intentionally iOS-tester-only; not proposed for Catalyst; helper owns the `#if`, not the TurboModule `.mm` |
-| Performance | `FirebasePerformanceTarget` omits `.macCatalyst` | `RNFBPerfHelper.m` (`RNFB_PERF_SDK_AVAILABLE`; Catalyst skips `@import`) | Speculative enablement: [firebase-ios-sdk#16468](https://github.com/firebase/firebase-ios-sdk/pull/16468); helper stays plain `.m` so iOS/tvOS SPM can `@import` |
-| In-App Messaging | `FirebaseInAppMessagingTarget` omits `.macCatalyst` | `RNFBFiamHelper.m` (`RNFB_FIAM_SDK_AVAILABLE`; Catalyst skips `@import`) | Same speculative PR; helper stays plain `.m` so iOS/tvOS SPM can `@import` |
+| Performance | `FirebasePerformanceTarget` omits `.macCatalyst` | `RNFBPerfHelper.m` (`RNFB_PERF_SDK_AVAILABLE`; Catalyst and macOS skip `@import`) | Speculative enablement: [firebase-ios-sdk#16468](https://github.com/firebase/firebase-ios-sdk/pull/16468); helper stays plain `.m` so iOS/tvOS SPM can `@import` |
+| In-App Messaging | `FirebaseInAppMessagingTarget` omits `.macCatalyst` | `RNFBFiamHelper.m` (`RNFB_FIAM_SDK_AVAILABLE`; Catalyst and macOS skip `@import`) | Same speculative PR; helper stays plain `.m` so iOS/tvOS SPM can `@import` |
 
 Until/unless #16468 lands (or upstream declines and the stubs become permanent),
 RNFB must compile on Catalyst SPM without those product headers/modules. Do not
 stub Auth, Analytics, Crashlytics, Messaging, or other products that upstream
 already includes for Catalyst under SPM.
+
+Native macOS (react-native-macos) is a separate, permanent case: upstream ships
+no macOS platform for Performance or In-App Messaging (neither `Package.swift`
+nor the podspecs list it), so those helpers gate the `@import` branch on
+`!TARGET_OS_MACCATALYST && !TARGET_OS_OSX` and always stub on macOS, whatever
+happens to #16468. App Distribution needs no extra gate because its helper has
+no `@import` branch. Keep any new `@import` gate excluding every RNFB-supported
+platform (Mac Catalyst, macOS) that the upstream wrap target omits.
 
 ## Swift-product boundary
 
@@ -818,8 +827,8 @@ invariants:
 
 - no umbrella-header-to-`@import` fallback without a real product-header branch;
 - when product headers/modules are absent on a platform because upstream SPM
-  wrap targets omit `.macCatalyst` (App Distribution, Performance, In-App
-  Messaging — see table above), stub/reject — never `@import` from `.mm` and
+  wrap targets omit `.macCatalyst` or `.macOS` (App Distribution, Performance,
+  In-App Messaging — see table above), stub/reject — never `@import` from `.mm` and
   never `-fcxx-modules`;
 - no direct Swift-product Firebase import, Firebase-typed declaration, or
   Firebase-bearing shared header in a `.mm` translation unit;
