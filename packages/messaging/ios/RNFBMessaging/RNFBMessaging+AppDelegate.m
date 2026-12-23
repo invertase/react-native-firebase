@@ -177,8 +177,8 @@
   RCTPromiseResolveBlock resolve = nil;
   RCTPromiseRejectBlock reject = nil;
   if ([self claimPendingRegisterPromiseResolve:&resolve reject:&reject] && resolve != nil) {
-    resolve(@(
-        [RCTConvert BOOL:@([UIApplication sharedApplication].isRegisteredForRemoteNotifications)]));
+    // The device token proves registration; reading UIKit again is a synchronous XPC call.
+    resolve(@YES);
   }
 }
 

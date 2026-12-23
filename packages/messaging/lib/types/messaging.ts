@@ -699,7 +699,8 @@ export interface Messaging extends ReactNativeFirebase.FirebaseModule {
    * On iOS this includes auto-registration (the default): the value becomes `true` when the app
    * receives its APNs device token, also if that happens after the module was created. It is
    * also `true` after `registerDeviceForRemoteMessages()` resolves, which on an Intel iOS Simulator
-   * happens without an APNs token.
+   * happens without an APNs token. Until then it is `false`, even if the app registered in an
+   * earlier launch.
    *
    * > You can safely access this property on Android without platform checks. Android returns `true` only.
    */

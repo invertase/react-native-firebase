@@ -59,6 +59,15 @@
 - (void)sendEventWithName:(NSString *)eventName body:(id)body;
 
 /**
+ * Whether `sendEventWithName:body:` would deliver the event to JS now instead of queuing it
+ * until JS listens for it.
+ *
+ * @param eventName NSString event name.
+ * @return BOOL
+ */
+- (BOOL)canSendEventWithName:(NSString *)eventName;
+
+/**
  * Notify the event emitter that JS has loaded and is ready to receive events.
  *
  */

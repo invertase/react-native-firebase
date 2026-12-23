@@ -95,6 +95,15 @@ public final class RNFBRCTEventEmitterCore: NSObject {
     }
   }
 
+  /// Whether `sendEvent(name:body:)` would deliver `eventName` to JS now instead of queuing it.
+  @objc(canSendEventWithName:)
+  public func canSendEvent(name eventName: String) -> Bool {
+    objc_sync_enter(jsListeners)
+    defer { objc_sync_exit(jsListeners) }
+
+    return canEmit(eventName)
+  }
+
   @objc(addListener:)
   public func addListener(_ eventName: String) {
     objc_sync_enter(jsListeners)

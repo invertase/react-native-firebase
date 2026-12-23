@@ -79,6 +79,10 @@
   [self.core sendEventWithName:eventName body:body];
 }
 
+- (BOOL)canSendEventWithName:(NSString *)eventName {
+  return [self.core canSendEventWithName:eventName];
+}
+
 - (void)addListener:(NSString *)eventName {
   [self.core addListener:eventName];
 }

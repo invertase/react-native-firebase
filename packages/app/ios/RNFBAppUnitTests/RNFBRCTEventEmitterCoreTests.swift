@@ -126,6 +126,21 @@ final class RNFBRCTEventEmitterCoreTests: XCTestCase {
     XCTAssertEqual(core.getListenersDictionary()["queued"] as? Int, 0)
   }
 
+  func testCanSendEventMatchesWhetherSendEventDelivers() {
+    XCTAssertFalse(core.canSendEvent(name: "evt"))
+
+    bridgePresent = true
+    core.notifyJsReady(true)
+    XCTAssertFalse(core.canSendEvent(name: "evt"))
+
+    core.addListener("evt")
+    XCTAssertTrue(core.canSendEvent(name: "evt"))
+    XCTAssertFalse(core.canSendEvent(name: "other"))
+
+    bridgePresent = false
+    XCTAssertFalse(core.canSendEvent(name: "evt"))
+  }
+
   func testAddListenerFlushesMatchingQueuedEvents() {
     bridgePresent = true
     core.notifyJsReady(true)
