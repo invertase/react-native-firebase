@@ -606,8 +606,11 @@ final class RNFBFirestorePipelineNodeBuilder {
         }
 
         if let map = currentValue as? [String: Any] {
-          if let geoPoint = RNFBFirestorePipelineParser.serializedGeoPoint(map) {
-            box.value = geoPoint
+          if let taggedValue = try RNFBFirestorePipelineParser.serializedTaggedValue(
+            map,
+            fieldName: currentFieldName
+          ) {
+            box.value = taggedValue
             continue
           }
 
@@ -862,8 +865,11 @@ final class RNFBFirestorePipelineNodeBuilder {
     }
 
     if let valueMap = value as? [String: Any],
-       let geoPoint = RNFBFirestorePipelineParser.serializedGeoPoint(valueMap) {
-      return geoPoint
+       let taggedValue = try RNFBFirestorePipelineParser.serializedTaggedValue(
+         valueMap,
+         fieldName: "\(fieldName).value"
+       ) {
+      return taggedValue
     }
 
     return value

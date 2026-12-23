@@ -338,19 +338,39 @@ function isVectorValueLike(value: unknown): value is FirestoreVectorValue {
   );
 }
 
+function isGeoPointLike(value: unknown): value is GeoPoint {
+  if (value instanceof GeoPoint) {
+    return true;
+  }
+  if (!isObject(value)) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    isNumber(candidate.latitude) &&
+    isNumber(candidate.longitude) &&
+    typeof candidate.isEqual === 'function' &&
+    typeof candidate.toJSON === 'function'
+  );
+}
+
 function serializeValue(value: unknown, visiting: WeakSet<object>): unknown {
   if (isTimestampLike(value)) {
     return serializeTimestamp(value);
   }
 
   // Sent tagged like timestamps; otherwise they fall through to the record branch below and
-  // go out as their private fields ({ _binaryString } / { _values }).
+  // go out as their private fields ({ _binaryString } / { _values } / { _latitude, _longitude }).
   if (isBytesLike(value)) {
     return { __kind: 'bytes', base64: value.toBase64() };
   }
 
   if (isVectorValueLike(value)) {
     return { __kind: 'vector', values: value.toArray() };
+  }
+
+  if (isGeoPointLike(value)) {
+    return { __kind: 'geoPoint', latitude: value.latitude, longitude: value.longitude };
   }
 
   if (value instanceof Date) {
@@ -362,12 +382,6 @@ function serializeValue(value: unknown, visiting: WeakSet<object>): unknown {
 
   if (value instanceof FieldPath) {
     return { segments: value._toArray() };
-  }
-
-  // Tagged so native can rebuild a GeoPoint: its own fields would arrive as a
-  // plain map, which the backend rejects in geoDistance with an INTERNAL error.
-  if (value instanceof GeoPoint) {
-    return { __kind: 'geoPoint', latitude: value.latitude, longitude: value.longitude };
   }
 
   if (isRuntimePipeline(value)) {

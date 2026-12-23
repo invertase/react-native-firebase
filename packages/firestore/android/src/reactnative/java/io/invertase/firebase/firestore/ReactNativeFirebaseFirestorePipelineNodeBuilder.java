@@ -2497,10 +2497,11 @@ final class ReactNativeFirebaseFirestorePipelineNodeBuilder {
         if (currentValue instanceof Map) {
           @SuppressWarnings("unchecked")
           Map<String, Object> map = (Map<String, Object>) currentValue;
-          com.google.firebase.firestore.GeoPoint geoPoint =
-              ReactNativeFirebaseFirestorePipelineParser.serializedGeoPoint(map);
-          if (geoPoint != null) {
-            enterFrame.box.value = geoPoint;
+          Object taggedValue =
+              ReactNativeFirebaseFirestorePipelineParser.serializedTaggedValue(
+                  map, currentFieldName);
+          if (taggedValue != null) {
+            enterFrame.box.value = taggedValue;
             continue;
           }
 
@@ -2698,10 +2699,11 @@ final class ReactNativeFirebaseFirestorePipelineNodeBuilder {
       return coerceIntegerLiteralConstantValue(value);
     }
     if (value instanceof Map) {
-      com.google.firebase.firestore.GeoPoint geoPoint =
-          ReactNativeFirebaseFirestorePipelineParser.serializedGeoPoint((Map<?, ?>) value);
-      if (geoPoint != null) {
-        return geoPoint;
+      Object taggedValue =
+          ReactNativeFirebaseFirestorePipelineParser.serializedTaggedValue(
+              (Map<?, ?>) value, fieldName + ".value");
+      if (taggedValue != null) {
+        return taggedValue;
       }
     }
     return value;

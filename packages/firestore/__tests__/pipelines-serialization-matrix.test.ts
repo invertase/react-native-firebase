@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { Bytes, getFirestore, Timestamp, VectorValue } from '../lib';
+import { Bytes, GeoPoint, getFirestore, Timestamp, VectorValue } from '../lib';
 import { vector } from '../lib/modular/VectorValue';
 import {
   constant,
@@ -480,6 +480,46 @@ describe('pipelines serialization matrix', function () {
         _binaryString: 'x',
       });
       expect(selectExpr(db, typed({ values: [1, 2] }).as('v')).value).toEqual({ values: [1, 2] });
+    });
+  });
+  describe('GeoPoint constants', function () {
+    const db: any = getFirestore();
+    const typed = (value: unknown) => constant(value) as ConstantExpression;
+    const geoPointWire = { __kind: 'geoPoint', latitude: 40.7, longitude: -74 };
+
+    it('serializes constant(GeoPoint) as a tagged geo point', function () {
+      expect(selectExpr(db, typed(new GeoPoint(40.7, -74)).as('location'))).toEqual({
+        __kind: 'expression',
+        exprType: 'Constant',
+        value: geoPointWire,
+      });
+    });
+
+    it('serializes GeoPoints nested in arrays and maps', function () {
+      const value = { list: [new GeoPoint(40.7, -74)], nested: { at: new GeoPoint(40.7, -74) } };
+      expect(selectExpr(db, typed(value).as('m')).value).toEqual({
+        list: [geoPointWire],
+        nested: { at: geoPointWire },
+      });
+    });
+
+    it('serializes a GeoPoint from another copy of the package', function () {
+      const foreignGeoPoint = {
+        _latitude: 40.7,
+        _longitude: -74,
+        latitude: 40.7,
+        longitude: -74,
+        isEqual: () => false,
+        toJSON: () => ({}),
+      };
+      expect(selectExpr(db, typed(foreignGeoPoint).as('g')).value).toEqual(geoPointWire);
+    });
+
+    it('leaves plain maps with the same field names untagged', function () {
+      expect(selectExpr(db, typed({ latitude: 1, longitude: 2 }).as('g')).value).toEqual({
+        latitude: 1,
+        longitude: 2,
+      });
     });
   });
 });

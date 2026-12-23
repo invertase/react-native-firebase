@@ -1187,16 +1187,6 @@ enum RNFBFirestorePipelineParser {
     return parsedValue
   }
 
-  /// The GeoPoint JS serializes as `{ __kind: 'geoPoint', latitude, longitude }`.
-  static func serializedGeoPoint(_ map: [String: Any]) -> GeoPoint? {
-    guard (map["__kind"] as? String) == "geoPoint",
-          let latitude = (map["latitude"] as? NSNumber)?.doubleValue,
-          let longitude = (map["longitude"] as? NSNumber)?.doubleValue else {
-      return nil
-    }
-    return GeoPoint(latitude: latitude, longitude: longitude)
-  }
-
   private static func isExpressionLike(_ map: [String: Any]) -> Bool {
     if isSerializedReferencePathConstantMap(map) {
       return false
@@ -1260,7 +1250,22 @@ enum RNFBFirestorePipelineParser {
     return VectorValue(__array: numbers)
   }
 
-  // Timestamp, Bytes or VectorValue for a tagged map, nil for any other map.
+  // JS sends GeoPoint constants as { __kind: "geoPoint", latitude, longitude }.
+  // Range is checked here because GeoPoint(latitude:longitude:) raises an uncatchable exception.
+  static func serializedGeoPoint(_ map: [String: Any], fieldName: String) throws -> GeoPoint? {
+    guard map["__kind"] as? String == "geoPoint" else {
+      return nil
+    }
+    guard let latitude = finiteNumber(map["latitude"], min: -90, max: 90),
+          let longitude = finiteNumber(map["longitude"], min: -180, max: 180) else {
+      throw PipelineValidationError(
+        "pipelineExecute() expected \(fieldName) to be a geo point with latitude between -90 and 90 " +
+          "and longitude between -180 and 180.")
+    }
+    return GeoPoint(latitude: latitude, longitude: longitude)
+  }
+
+  // Timestamp, Bytes, VectorValue or GeoPoint for a tagged map, nil for any other map.
   static func serializedTaggedValue(_ map: [String: Any], fieldName: String) throws -> Any? {
     if let timestamp = try serializedTimestamp(map, fieldName: fieldName) {
       return timestamp
@@ -1268,7 +1273,21 @@ enum RNFBFirestorePipelineParser {
     if let bytes = try serializedBytes(map, fieldName: fieldName) {
       return bytes
     }
-    return try serializedVector(map, fieldName: fieldName)
+    if let vector = try serializedVector(map, fieldName: fieldName) {
+      return vector
+    }
+    return try serializedGeoPoint(map, fieldName: fieldName)
+  }
+
+  private static func finiteNumber(_ value: Any?, min: Double, max: Double) -> Double? {
+    guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else {
+      return nil
+    }
+    let double = number.doubleValue
+    guard double.isFinite, double >= min, double <= max else {
+      return nil
+    }
+    return double
   }
 
   private static func wholeNumber(_ value: Any?, min: Int64, max: Int64) -> Int64? {
@@ -1544,11 +1563,6 @@ enum RNFBFirestorePipelineParser {
         ])
       case let .valueEnter(value, box, fieldName):
         if let map = value as? [String: Any] {
-          if let geoPoint = serializedGeoPoint(map) {
-            box.value = .primitive(geoPoint)
-            continue
-          }
-
           // A PipelineValue is an opaque nested-pipeline subquery (scalar/array).
           // Preserve the raw map verbatim so the node builder can re-parse the
           // nested pipeline via parsePipelineMap. Descending into it here would

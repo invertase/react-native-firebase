@@ -112,15 +112,7 @@ const config = {
         };
       }
       if (moduleName === '@react-native-firebase/firestore/pipelines') {
-        const filePath = join(
-          rootDir,
-          'packages',
-          'firestore',
-          'dist',
-          'module',
-          'pipelines',
-          'index.js',
-        );
+        const filePath = join(rootDir, 'packages', 'firestore', 'lib', 'pipelines', 'index.ts');
         return { type: 'sourceFile', filePath };
       }
       return context.resolveRequest(context, moduleName, platform);

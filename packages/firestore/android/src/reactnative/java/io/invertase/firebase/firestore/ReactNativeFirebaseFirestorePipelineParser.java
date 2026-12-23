@@ -8,6 +8,7 @@ import com.facebook.react.bridge.ReadableType;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.Blob;
 import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.GeoPoint;
 import com.google.firebase.firestore.VectorValue;
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -884,19 +885,6 @@ final class ReactNativeFirebaseFirestorePipelineParser {
     return true;
   }
 
-  /** The GeoPoint JS serializes as {@code { __kind: 'geoPoint', latitude, longitude }}. */
-  static com.google.firebase.firestore.GeoPoint serializedGeoPoint(Map<?, ?> map) {
-    Object latitude = map.get("latitude");
-    Object longitude = map.get("longitude");
-    if (!"geoPoint".equals(map.get("__kind"))
-        || !(latitude instanceof Number)
-        || !(longitude instanceof Number)) {
-      return null;
-    }
-    return new com.google.firebase.firestore.GeoPoint(
-        ((Number) latitude).doubleValue(), ((Number) longitude).doubleValue());
-  }
-
   private static final long MIN_TIMESTAMP_SECONDS = -62135596800L;
   private static final long MAX_TIMESTAMP_SECONDS = 253402300799L;
   private static final long MAX_TIMESTAMP_NANOSECONDS = 999999999L;
@@ -968,7 +956,25 @@ final class ReactNativeFirebaseFirestorePipelineParser {
         "pipelineExecute() expected " + fieldName + " to be a vector of finite numbers.");
   }
 
-  // Timestamp, Blob or VectorValue for a tagged map, null for any other map.
+  // JS sends GeoPoint constants as { __kind: "geoPoint", latitude, longitude }.
+  static GeoPoint serializedGeoPoint(Map<?, ?> map, String fieldName)
+      throws ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException {
+    if (!"geoPoint".equals(map.get("__kind"))) {
+      return null;
+    }
+    Object latitude = map.get("latitude");
+    Object longitude = map.get("longitude");
+    if (!isFiniteNumberInRange(latitude, -90, 90) || !isFiniteNumberInRange(longitude, -180, 180)) {
+      throw new ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException(
+          "pipelineExecute() expected "
+              + fieldName
+              + " to be a geo point with latitude between -90 and 90 and longitude between -180"
+              + " and 180.");
+    }
+    return new GeoPoint(((Number) latitude).doubleValue(), ((Number) longitude).doubleValue());
+  }
+
+  // Timestamp, Blob, VectorValue or GeoPoint for a tagged map, null for any other map.
   static Object serializedTaggedValue(Map<?, ?> map, String fieldName)
       throws ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException {
     Timestamp timestamp = serializedTimestamp(map, fieldName);
@@ -979,7 +985,19 @@ final class ReactNativeFirebaseFirestorePipelineParser {
     if (bytes != null) {
       return bytes;
     }
-    return serializedVector(map, fieldName);
+    VectorValue vector = serializedVector(map, fieldName);
+    if (vector != null) {
+      return vector;
+    }
+    return serializedGeoPoint(map, fieldName);
+  }
+
+  private static boolean isFiniteNumberInRange(Object value, double min, double max) {
+    if (!(value instanceof Number)) {
+      return false;
+    }
+    double number = ((Number) value).doubleValue();
+    return Double.isFinite(number) && number >= min && number <= max;
   }
 
   private static boolean isWholeNumberInRange(Object value, long min, long max) {
@@ -1353,12 +1371,6 @@ final class ReactNativeFirebaseFirestorePipelineParser {
 
         if (value instanceof Map) {
           Map<?, ?> map = (Map<?, ?>) value;
-          com.google.firebase.firestore.GeoPoint geoPoint = serializedGeoPoint(map);
-          if (geoPoint != null) {
-            enterFrame.box.value = new ParsedPrimitiveValueNode(geoPoint);
-            continue;
-          }
-
           // A PipelineValue is an opaque nested-pipeline subquery (scalar/array).
           // Preserve the raw map verbatim so the node builder can re-parse the
           // nested pipeline via parsePipelineMap. Descending into it here would

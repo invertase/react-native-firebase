@@ -73,12 +73,12 @@ Vector indexes live in **`firestore.pipelines-e2e.indexes.json`** only. Do **not
 
 **Recognise it:** Jest passes (single copy) but e2e fails; the value reaches native as a plain record of private fields (e.g. `{ _seconds, _nanoseconds }`) instead of the typed bridge shape.
 
-## Timestamp / `Date` / `Bytes` / `VectorValue` wire shape
+## Timestamp / `Date` / `Bytes` / `VectorValue` / `GeoPoint` wire shape
 
 * `serializeValue` (`lib/pipelines/pipeline_runtime.ts`, via `serializeTimestamp`) sends pipeline `Timestamp` values (detected per the [`instanceof` gotcha](#gotcha-no-instanceof-on-firestore-value-classes-in-pipeline-js)) and JS `Date` values as `{ __kind: 'timestamp', seconds, nanoseconds }`, with nanoseconds truncated to microseconds to match firebase-js-sdk `constant()`. Non-integer or out-of-range seconds (year 1–9999), out-of-range nanoseconds, and invalid `Date`s throw in JS before execute.
-* `Bytes` is sent as `{ __kind: 'bytes', base64 }` and `VectorValue` as `{ __kind: 'vector', values }` (both detected structurally, like `Timestamp`). The `values` key is also what the native vector paths (`findNearest`, `cosineDistance`, …) read.
-* The iOS/Android parsers (`serializedTaggedValue` over `serializedTimestamp` / `serializedBytes` / `serializedVector`, plus `reviveSerializedTaggedValues` for values that bypass the expression parser such as `rawStage` params) and the web builder (`reviveSerializedTaggedValue` in `lib/web/pipelines/pipeline_node_builder.ts`) rebuild the SDK `Timestamp`, `Data` / `Blob` / `Bytes` and `VectorValue`, re-validating the timestamp bounds, the base64 string and finite vector numbers.
-* **Consequence:** the tags are not escaped. A user constant map that is itself shaped `{ __kind: 'timestamp' | 'bytes' | 'vector', … }` is treated as that type; with invalid fields it is rejected at execute.
+* `Bytes` is sent as `{ __kind: 'bytes', base64 }`, `VectorValue` as `{ __kind: 'vector', values }` and `GeoPoint` as `{ __kind: 'geoPoint', latitude, longitude }` (all detected structurally, like `Timestamp`). The `values` key is also what the native vector paths (`findNearest`, `cosineDistance`, …) read. Untagged, a `GeoPoint` reaches the backend as a map, which `geoDistance` rejects with `INTERNAL`.
+* The iOS/Android parsers (`serializedTaggedValue` over `serializedTimestamp` / `serializedBytes` / `serializedVector` / `serializedGeoPoint`, plus `reviveSerializedTaggedValues` for values that bypass the expression parser such as `rawStage` params) and the web builder (`reviveSerializedTaggedValue` in `lib/web/pipelines/pipeline_node_builder.ts`) rebuild the SDK `Timestamp`, `Data` / `Blob` / `Bytes`, `VectorValue` and `GeoPoint`, re-validating the timestamp bounds, the base64 string, finite vector numbers and the latitude/longitude ranges. The native node builders also decode tagged maps when they resolve a raw constant (`resolveConstantValue` / `unwrapConstantValue`). Out-of-range `Timestamp` and `GeoPoint` initialisers raise uncatchable exceptions on iOS, so native must validate before constructing them.
+* **Consequence:** the tags are not escaped. A user constant map that is itself shaped `{ __kind: 'timestamp' | 'bytes' | 'vector' | 'geoPoint', … }` is treated as that type; with invalid fields it is rejected at execute.
 
 # Native layer
 
