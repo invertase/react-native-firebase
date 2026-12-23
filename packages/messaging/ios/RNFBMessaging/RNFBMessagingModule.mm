@@ -161,9 +161,11 @@ RCT_EXPORT_MODULE(NativeRNFBTurboMessaging)
   return resolve(@([RCTConvert BOOL:@(notifCenter.isHeadless)]));
 }
 
-- (void)completeNotificationProcessing {
+- (void)completeNotificationProcessing:(NSString *)messageId {
+  NSString *completedMessageId = [messageId isKindOfClass:[NSString class]] ? messageId : nil;
   dispatch_async(dispatch_get_main_queue(), ^{
-    [[RNFBMessagingAppDelegate sharedInstance] completeOldestBackgroundDelivery];
+    [[RNFBMessagingAppDelegate sharedInstance]
+        completeBackgroundDeliveryForMessageId:completedMessageId];
   });
 }
 

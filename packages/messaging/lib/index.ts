@@ -138,7 +138,7 @@ class FirebaseMessagingModule extends FirebaseModule<typeof nativeModuleName> im
           }
 
           return handlerPromise.finally(() => {
-            this.native.completeNotificationProcessing();
+            this.native.completeNotificationProcessing(remoteMessage?.messageId);
           });
         },
       );

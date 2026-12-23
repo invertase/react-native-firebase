@@ -43,13 +43,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)signalBackgroundMessageHandlerSet;
 
 /**
- * Called on the main queue when JS finishes a background message. JS does not say which message,
- * so this completes the oldest delivery whose event was emitted, unless the call belongs to a
- * delivery that its timeout already finished. Every delivery is completed exactly once, but with
- * handlers that finish out of order the call may complete a different message than the one JS
- * finished.
+ * Called on the main queue when JS finishes a background message. Completes the pending delivery
+ * whose event was emitted with this `messageId`. If its timeout or background task expiry already
+ * finished it, nothing happens. A nil `messageId` completes the oldest emitted delivery.
  */
-- (void)completeOldestBackgroundDelivery;
+- (void)completeBackgroundDeliveryForMessageId:(nullable NSString *)messageId;
 
 /**
  * Atomically replace any pending register promise. If a prior promise was pending, it is

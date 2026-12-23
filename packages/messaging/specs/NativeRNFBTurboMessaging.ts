@@ -26,7 +26,7 @@ export interface Spec extends TurboModule {
   getDidOpenSettingsForNotification(): Promise<boolean>;
   setAutoInitEnabled(enabled: boolean): Promise<void>;
   signalBackgroundMessageHandlerSet(): void;
-  completeNotificationProcessing(): void;
+  completeNotificationProcessing(messageId?: string): void;
   getToken(appName: string, senderId: string): Promise<string>;
   deleteToken(appName: string, senderId: string): Promise<void>;
   register(): Promise<void>;

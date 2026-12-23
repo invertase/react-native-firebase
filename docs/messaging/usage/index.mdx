@@ -476,13 +476,14 @@ or update the in-app UI to signal a new notification.
 
 iOS can hold back the background delivery of a message that has a `notification` payload and `content-available` set. This happens when iOS displays the notification while your app is in the background or quit, but limits how often the app is woken. iOS then hands the message to your app as the user opens it.
 
-React Native Firebase looks for that message's notification in Notification Center. If iOS displayed it before the app opened, the message goes to your `setBackgroundMessageHandler` handler, as it would have without the delay, and `onMessage` is not called. Register a background handler if you need to process these messages: without one, they are dropped like any other background message.
+React Native Firebase looks for that message's notification in Notification Center. If iOS displayed it before the app opened, the message goes to your `setBackgroundMessageHandler` handler, as it would have without the delay, and `onMessage` is not called. Register a background handler if you need to process these messages: without one, they are dropped like any other background message. If you update in-app state from `onMessage` (an unread count, for example), do the same from your background handler, because `onMessage` no longer sees these messages.
 
 The message still reaches `onMessage` when its notification is no longer in Notification Center:
 
 - the user tapped or cleared it before opening the app
 - the user turned off Notification Center for your app
 - a Notification Service Extension replaced the payload without keeping `gcm.message_id`
+- your app removed delivered notifications as it opened (for example `removeAllDeliveredNotifications`, or resetting the badge to 0)
 
 If you display notifications from `onMessage`, skip messages whose `messageId` you have already shown.
 

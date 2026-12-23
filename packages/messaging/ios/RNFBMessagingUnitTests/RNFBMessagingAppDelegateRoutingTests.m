@@ -33,6 +33,7 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
 
 @interface RNFBMessagingAppDelegateRoutingTests : XCTestCase
 @property(nonatomic, strong) NSDate *foregroundEntryDate;
+@property(nonatomic, assign) NSUInteger deliveryCount;
 @end
 
 @implementation RNFBMessagingAppDelegateRoutingTests
@@ -46,6 +47,7 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
   [delegate signalBackgroundMessageHandlerSet];
   self.foregroundEntryDate = [NSDate date];
   delegate.foregroundEntryDate = self.foregroundEntryDate;
+  self.deliveryCount = 0;
 }
 
 - (void)tearDown {
@@ -57,7 +59,6 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
   for (id delivery in [[delegate valueForKey:@"_pendingBackgroundDeliveries"] copy]) {
     [delegate finishBackgroundDelivery:delivery];
   }
-  [delegate setValue:@0 forKey:@"_orphanedJSCompletions"];
   delegate.backgroundDeliveryTimeout = 25;
   [super tearDown];
 }
@@ -66,8 +67,12 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
 
 // Visible push with content-available, as in the GitHub report.
 - (NSDictionary *)visibleContentAvailablePush {
+  return [self visibleContentAvailablePushWithMessageId:kMessageId];
+}
+
+- (NSDictionary *)visibleContentAvailablePushWithMessageId:(NSString *)messageId {
   return @{
-    @"gcm.message_id" : kMessageId,
+    @"gcm.message_id" : messageId,
     @"aps" : @{
       @"alert" : @{@"title" : @"Hello", @"body" : @"Test"},
       @"content-available" : @1,
@@ -120,10 +125,19 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
 
 - (void)deliverToBackgroundPathInState:(UIApplicationState)state
                      completionHandler:(void (^)(UIBackgroundFetchResult result))completionHandler {
+  [self deliverToBackgroundPathInState:state
+                             messageId:kMessageId
+                     completionHandler:completionHandler];
+}
+
+- (void)deliverToBackgroundPathInState:(UIApplicationState)state
+                             messageId:(NSString *)messageId
+                     completionHandler:(void (^)(UIBackgroundFetchResult result))completionHandler {
   [UIApplication sharedApplication].applicationState = state;
-  [[RNFBMessagingAppDelegate sharedInstance] application:[UIApplication sharedApplication]
-                            didReceiveRemoteNotification:[self visibleContentAvailablePush]
-                                  fetchCompletionHandler:completionHandler];
+  [[RNFBMessagingAppDelegate sharedInstance]
+                       application:[UIApplication sharedApplication]
+      didReceiveRemoteNotification:[self visibleContentAvailablePushWithMessageId:messageId]
+            fetchCompletionHandler:completionHandler];
 }
 
 - (void)assertCompletionHandlerHeldForJS {
@@ -154,7 +168,24 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
 }
 
 - (void)testActive_routesToOnMessage {
+  [self deliverInState:UIApplicationStateActive];
+
+  XCTAssertEqualObjects([self sentEventNamesAfterDelivery], @[ kForegroundEvent ]);
+}
+
+// The held-back delivery can also land after the app became active.
+- (void)testActive_presentedBeforeForegroundEntry_routesToBackgroundHandler {
   [self setDeliveredNotificationWithMessageId:kMessageId secondsFromForegroundEntry:-60];
+
+  [self deliverToBackgroundPathInState:UIApplicationStateActive];
+
+  XCTAssertEqualObjects([self sentEventNamesAfterDelivery], @[ kBackgroundEvent ]);
+  [self assertCompletionHandlerHeldForJS];
+}
+
+// A push presented while the app was already in the foreground is a genuine foreground message.
+- (void)testActive_presentedAfterForegroundEntry_routesToOnMessage {
+  [self setDeliveredNotificationWithMessageId:kMessageId secondsFromForegroundEntry:5];
 
   [self deliverInState:UIApplicationStateActive];
 
@@ -254,12 +285,18 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
 #pragma mark - background deliveries
 
 // Records each delivery's completion results, in the order deliveries were made.
+// Each delivery's message ID is messageIdForDelivery:index, counted across the test.
+- (NSString *)messageIdForDelivery:(NSUInteger)index {
+  return [NSString stringWithFormat:@"0:%lu", (unsigned long)index];
+}
+
 - (NSMutableArray<NSMutableArray<NSNumber *> *> *)deliverToBackgroundPathTimes:(NSUInteger)count {
   NSMutableArray<NSMutableArray<NSNumber *> *> *results = [NSMutableArray array];
   for (NSUInteger i = 0; i < count; i++) {
     NSMutableArray<NSNumber *> *calls = [NSMutableArray array];
     [results addObject:calls];
     [self deliverToBackgroundPathInState:UIApplicationStateBackground
+                               messageId:[self messageIdForDelivery:self.deliveryCount++]
                        completionHandler:^(UIBackgroundFetchResult result) {
                          [calls addObject:@(result)];
                        }];
@@ -280,19 +317,27 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
   XCTAssertEqualObjects(results, (@[ @[], @[] ]));
 }
 
-// JS finishes each emitted message once but does not say which, so the oldest goes first.
-- (void)testJSCompletion_completesOldestDeliveryOnce {
+- (void)completeMessage:(NSUInteger)index {
+  [[RNFBMessagingAppDelegate sharedInstance]
+      completeBackgroundDeliveryForMessageId:[self messageIdForDelivery:index]];
+}
+
+// JS passes back the messageId it handled, so handlers may finish in any order.
+- (void)testJSCompletion_completesThatDeliveryOnce {
   RNFBMessagingAppDelegate *delegate = [RNFBMessagingAppDelegate sharedInstance];
   UIApplication *application = [UIApplication sharedApplication];
   NSArray<NSMutableArray<NSNumber *> *> *results = [self deliverToBackgroundPathTimes:2];
 
-  [delegate completeOldestBackgroundDelivery];
+  [self completeMessage:1];
 
-  XCTAssertEqualObjects(results, (@[ @[ @(UIBackgroundFetchResultNewData) ], @[] ]));
+  XCTAssertEqualObjects(results, (@[ @[], @[ @(UIBackgroundFetchResultNewData) ] ]));
   XCTAssertEqual(application.endedBackgroundTasksForTesting.count, 1u);
   XCTAssertEqual(application.openBackgroundTasksForTesting.count, 1u);
 
-  [delegate completeOldestBackgroundDelivery];
+  [self completeMessage:1];
+  XCTAssertEqualObjects(results, (@[ @[], @[ @(UIBackgroundFetchResultNewData) ] ]));
+
+  [self completeMessage:0];
 
   XCTAssertEqualObjects(
       results,
@@ -301,10 +346,20 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
   XCTAssertEqual(delegate.pendingBackgroundDeliveryCount, 0u);
 }
 
+// Without a messageId the oldest emitted delivery goes first.
+- (void)testJSCompletionWithoutMessageId_completesOldestDelivery {
+  NSArray<NSMutableArray<NSNumber *> *> *results = [self deliverToBackgroundPathTimes:2];
+
+  [[RNFBMessagingAppDelegate sharedInstance] completeBackgroundDeliveryForMessageId:nil];
+
+  XCTAssertEqualObjects(results, (@[ @[ @(UIBackgroundFetchResultNewData) ], @[] ]));
+}
+
 - (void)testJSCompletion_withNothingPending_doesNothing {
   RNFBMessagingAppDelegate *delegate = [RNFBMessagingAppDelegate sharedInstance];
 
-  [delegate completeOldestBackgroundDelivery];
+  [self completeMessage:0];
+  [delegate completeBackgroundDeliveryForMessageId:nil];
 
   XCTAssertEqual(delegate.pendingBackgroundDeliveryCount, 0u);
   XCTAssertEqual([UIApplication sharedApplication].endedBackgroundTasksForTesting.count, 0u);
@@ -330,7 +385,7 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
   delegate.backgroundDeliveryTimeout = 0.05;
   NSArray<NSMutableArray<NSNumber *> *> *results = [self deliverToBackgroundPathTimes:1];
 
-  [delegate completeOldestBackgroundDelivery];
+  [self completeMessage:0];
   [self spinMainRunLoopFor:0.2];
 
   XCTAssertEqualObjects(results, (@[ @[ @(UIBackgroundFetchResultNewData) ] ]));
@@ -349,11 +404,11 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
   XCTAssertEqualObjects(results, (@[ @[], @[ @(UIBackgroundFetchResultNewData) ] ]));
   XCTAssertEqualObjects(application.endedBackgroundTasksForTesting, @[ secondTask ]);
 
-  // JS still finishes both messages; the expired one's completion must not finish the other.
-  [delegate completeOldestBackgroundDelivery];
+  // JS still finishes the expired message; that must not finish the other one.
+  [self completeMessage:1];
   XCTAssertEqualObjects(results, (@[ @[], @[ @(UIBackgroundFetchResultNewData) ] ]));
 
-  [delegate completeOldestBackgroundDelivery];
+  [self completeMessage:0];
   XCTAssertEqualObjects(
       results,
       (@[ @[ @(UIBackgroundFetchResultNewData) ], @[ @(UIBackgroundFetchResultNewData) ] ]));
@@ -370,18 +425,38 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
   delegate.backgroundDeliveryTimeout = 25;
   NSArray<NSMutableArray<NSNumber *> *> *second = [self deliverToBackgroundPathTimes:1];
 
-  [delegate completeOldestBackgroundDelivery];
+  [self completeMessage:0];
 
   XCTAssertEqualObjects(second, (@[ @[] ]));
   XCTAssertEqual(delegate.pendingBackgroundDeliveryCount, 1u);
 
-  [delegate completeOldestBackgroundDelivery];
+  [self completeMessage:1];
 
   XCTAssertEqualObjects(second, (@[ @[ @(UIBackgroundFetchResultNewData) ] ]));
 }
 
-// The JS handler was registered only after the delivery timed out, so its event went out late.
-- (void)testEventEmittedAfterTimeout_itsCompletionDoesNotFinishNewerDelivery {
+// A timed-out delivery whose JS completion never comes (JS reloaded, or a handler that never
+// settles) must not hold back later deliveries.
+- (void)testLostJSCompletionAfterTimeout_laterDeliveriesCompleteWhenJSFinishes {
+  RNFBMessagingAppDelegate *delegate = [RNFBMessagingAppDelegate sharedInstance];
+  delegate.backgroundDeliveryTimeout = 0.05;
+  [self deliverToBackgroundPathTimes:1];
+  [self spinMainRunLoopFor:0.2];
+  delegate.backgroundDeliveryTimeout = 25;
+
+  for (NSUInteger index = 1; index <= 2; index++) {
+    NSArray<NSMutableArray<NSNumber *> *> *results = [self deliverToBackgroundPathTimes:1];
+
+    [self completeMessage:index];
+
+    XCTAssertEqualObjects(results, (@[ @[ @(UIBackgroundFetchResultNewData) ] ]));
+    XCTAssertEqual(delegate.pendingBackgroundDeliveryCount, 0u);
+  }
+}
+
+// The JS handler was registered only after the delivery timed out: the message is dropped, and
+// later deliveries are unaffected.
+- (void)testHandlerSetAfterTimeout_dropsThatMessageOnly {
   RNFBMessagingAppDelegate *delegate = [RNFBMessagingAppDelegate sharedInstance];
   delegate.backgroundMessageHandlerSet = NO;
   delegate.backgroundDeliveryTimeout = 0.05;
@@ -390,17 +465,35 @@ static NSString *const kMessageId = @"0:1733580000000000%abc";
   XCTAssertEqualObjects(first, (@[ @[ @(UIBackgroundFetchResultNewData) ] ]));
 
   [delegate signalBackgroundMessageHandlerSet];
-  XCTAssertEqualObjects([self sentEventNamesAfterDelivery], @[ kBackgroundEvent ]);
+  [self spinMainRunLoopFor:0.05];
+  XCTAssertEqual([RNFBRCTEventEmitter shared].sentEventsForTesting.count, 0u);
   delegate.backgroundDeliveryTimeout = 25;
   NSArray<NSMutableArray<NSNumber *> *> *second = [self deliverToBackgroundPathTimes:1];
 
-  [delegate completeOldestBackgroundDelivery];
+  [self completeMessage:0];
 
   XCTAssertEqualObjects(second, (@[ @[] ]));
 
-  [delegate completeOldestBackgroundDelivery];
+  [self completeMessage:1];
 
   XCTAssertEqualObjects(second, (@[ @[ @(UIBackgroundFetchResultNewData) ] ]));
+}
+
+// A held-back message that arrives before JS registers the background handler waits for it.
+- (void)testInactive_presentedBeforeForegroundEntry_waitsForBackgroundHandler {
+  RNFBMessagingAppDelegate *delegate = [RNFBMessagingAppDelegate sharedInstance];
+  delegate.backgroundMessageHandlerSet = NO;
+  [self setDeliveredNotificationWithMessageId:kMessageId secondsFromForegroundEntry:-60];
+
+  [self deliverToBackgroundPathInState:UIApplicationStateInactive];
+  [self spinMainRunLoopFor:0.1];
+
+  XCTAssertEqual([RNFBRCTEventEmitter shared].sentEventsForTesting.count, 0u);
+  [self assertCompletionHandlerHeldForJS];
+
+  [delegate signalBackgroundMessageHandlerSet];
+
+  XCTAssertEqualObjects([self sentEventNamesAfterDelivery], @[ kBackgroundEvent ]);
 }
 
 #pragma mark - foreground entry
