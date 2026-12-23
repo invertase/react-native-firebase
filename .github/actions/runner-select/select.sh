@@ -252,6 +252,14 @@ if [[ "$hosted_mode_raw" =~ ^[A-Za-z0-9._-]+$ ]]; then
   HOSTED_MODE_LOG="$hosted_mode_raw"
 fi
 
+# RNFB-local, temporary (actions/runner-images#15553). Skips the pool test, so jobs queue
+# for a self-hosted runner when headroom is 0. Placement must have answered first: runs
+# without the token (fork and Dependabot PRs) already exited above with the hosted label.
+if [[ "${INPUT_FORCE_OVERFLOW:-}" == true ]]; then
+  emit "$OVERFLOW_JSON" overflow forced-overflow "$HTTP_CODE" 1
+  exit 0
+fi
+
 HOSTED=0
 if [[ "$CLASS" == macos ]]; then
   if (( TOTAL_FREE > 0 && MACOS_FREE > 0 )); then
