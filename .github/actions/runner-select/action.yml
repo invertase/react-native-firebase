@@ -43,6 +43,12 @@ inputs:
       otherwise macos-self-hosted or linux-self-hosted by class.
     required: false
     default: ''
+  force-overflow:
+    description: >-
+      Temporary, RNFB-local. "true" emits the overflow label whenever placement
+      answers, whatever the hosted and overflow capacity.
+    required: false
+    default: 'false'
 outputs:
   runs-on:
     description: JSON string or array for fromJSON() in the workflow
@@ -52,7 +58,7 @@ outputs:
     value: ${{ steps.select.outputs.pool }}
   reason:
     description: >-
-      off, hosted, overflow, default, error, missing-token, bad-ca, curl-failed,
+      off, hosted, overflow, forced-overflow, default, error, missing-token, bad-ca, curl-failed,
       non-200, or bad-json
     value: ${{ steps.select.outputs.reason }}
   summary:
@@ -71,6 +77,7 @@ runs:
         INPUT_PLACEMENT_TOKEN: ${{ inputs.placement-token }}
         INPUT_PLACEMENT_CA: ${{ inputs.placement-ca }}
         INPUT_OVERFLOW_RUNS_ON: ${{ inputs.overflow-runs-on }}
+        INPUT_FORCE_OVERFLOW: ${{ inputs.force-overflow }}
       run: |
         set -euo pipefail
         mapfile -t _lines < <(bash "${{ github.action_path }}/select.sh")
