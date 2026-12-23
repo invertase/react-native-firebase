@@ -40,6 +40,24 @@ describe('Storage', function () {
       expect(ref).toBeDefined();
     });
 
+    it.each([
+      [undefined, 'a', 'a'],
+      [undefined, 'abc', 'abc'],
+      [undefined, '/a/b/', 'a/b'],
+      ['parent', 'a/b', 'parent/a/b'],
+    ])('`ref` from parent %j to child %j has path %j', function (parent, child, fullPath) {
+      const storage = getStorage(undefined, 'gs://my-bucket');
+      const reference = ref(ref(storage, parent), child);
+      expect(reference.fullPath).toBe(fullPath);
+      expect(reference.toString()).toBe(`gs://my-bucket/${fullPath}`);
+    });
+
+    it('`ref` from root with an empty child path stays at root', function () {
+      const reference = ref(ref(getStorage(undefined, 'gs://my-bucket')), '');
+      expect(reference.fullPath).toBe('/');
+      expect(reference.toString()).toBe('gs://my-bucket');
+    });
+
     it('`deleteObject` function is properly exposed to end user', function () {
       expect(deleteObject).toBeDefined();
     });
@@ -115,6 +133,16 @@ describe('Storage', function () {
     it('storage reference `toString` is available', function () {
       const storage = getStorage();
       expect(ref(storage, 'path').toString()).toBeDefined();
+    });
+
+    it.each(['a', '/a', 'a/'])('`toString` keeps the one-character path %j', function (path) {
+      const storage = getStorage(undefined, 'gs://my-bucket');
+      expect(ref(storage, path).toString()).toBe('gs://my-bucket/a');
+    });
+
+    it.each([undefined, '/', ''])('`toString` is the bucket URL for root path %j', function (path) {
+      const storage = getStorage(undefined, 'gs://my-bucket');
+      expect(ref(storage, path).toString()).toBe('gs://my-bucket');
     });
 
     it('`setMaxDownloadRetryTime` function is properly exposed to end user', function () {
