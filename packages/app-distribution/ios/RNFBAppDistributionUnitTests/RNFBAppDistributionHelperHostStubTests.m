@@ -36,6 +36,27 @@
   [super tearDown];
 }
 
+/** signInTester and checkForUpdate hop to the main queue; run what they queued. */
+- (void)drainMainQueue {
+  XCTestExpectation *drained = [self expectationWithDescription:@"main queue drained"];
+  dispatch_async(dispatch_get_main_queue(), ^{
+    [drained fulfill];
+  });
+  [self waitForExpectations:@[ drained ] timeout:5];
+}
+
+/** Runs `call` on a background queue, like a TurboModule method, then drains the main queue. */
+- (void)callOffMainThread:(dispatch_block_t)call {
+  XCTestExpectation *called = [self expectationWithDescription:@"called off the main thread"];
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
+    XCTAssertFalse([NSThread isMainThread]);
+    call();
+    [called fulfill];
+  });
+  [self waitForExpectations:@[ called ] timeout:5];
+  [self drainMainQueue];
+}
+
 - (void)testIsTesterSignedIn_reflectsStubFlag {
   [FIRAppDistribution appDistribution].isTesterSignedIn = YES;
 
@@ -70,6 +91,7 @@
         (void)error;
         rejected = YES;
       }];
+  [self drainMainQueue];
 
   XCTAssertFalse(rejected);
   XCTAssertEqualObjects(resolved, [NSNull null]);
@@ -95,6 +117,7 @@
         rejectCode = code;
         rejectMessage = message;
       }];
+  [self drainMainQueue];
 
   XCTAssertEqualObjects(rejectCode, @"tester-sign-in-error");
   XCTAssertEqualObjects(rejectMessage, @"sign-in failed");
@@ -133,6 +156,7 @@
         (void)error;
         rejected = YES;
       }];
+  [self drainMainQueue];
 
   XCTAssertFalse(rejected);
   XCTAssertTrue([resolved isKindOfClass:[NSDictionary class]]);
@@ -167,6 +191,7 @@
         (void)error;
         XCTFail(@"unexpected reject");
       }];
+  [self drainMainQueue];
 
   NSDictionary *payload = (NSDictionary *)resolved;
   XCTAssertEqualObjects(payload[@"releaseNotes"], [NSNull null]);
@@ -193,6 +218,7 @@
         rejectCode = code;
         rejectMessage = message;
       }];
+  [self drainMainQueue];
 
   XCTAssertEqualObjects(rejectCode, @"check-update-error");
   XCTAssertEqualObjects(rejectMessage, @"check failed");
@@ -216,9 +242,61 @@
         rejectCode = code;
         rejectMessage = message;
       }];
+  [self drainMainQueue];
 
   XCTAssertEqualObjects(rejectCode, @"checkupdate-null");
   XCTAssertEqualObjects(rejectMessage, @"no update checked");
+}
+
+- (void)testSignInTester_offMainThread_callsSdkOnMainThread {
+  __block BOOL sdkCalled = NO;
+  __block BOOL sdkOnMainThread = NO;
+  FIRAppDistribution.signInTesterHandler = ^(FIRAppDistributionSignInTesterCompletion completion) {
+    sdkCalled = YES;
+    sdkOnMainThread = [NSThread isMainThread];
+    completion(nil);
+  };
+
+  __block id resolved = @"unset";
+  [self callOffMainThread:^{
+    [RNFBAppDistributionHelper
+        signInTester:^(id result) {
+          resolved = result;
+        }
+        reject:^(NSString *code, NSString *message, NSError *error) {
+          XCTFail(@"unexpected reject");
+        }];
+  }];
+
+  XCTAssertTrue(sdkCalled);
+  XCTAssertTrue(sdkOnMainThread);
+  XCTAssertEqualObjects(resolved, [NSNull null]);
+}
+
+- (void)testCheckForUpdate_offMainThread_callsSdkOnMainThread {
+  __block BOOL sdkCalled = NO;
+  __block BOOL sdkOnMainThread = NO;
+  FIRAppDistribution.checkForUpdateHandler =
+      ^(FIRAppDistributionCheckForUpdateCompletion completion) {
+        sdkCalled = YES;
+        sdkOnMainThread = [NSThread isMainThread];
+        completion(nil, nil);
+      };
+
+  __block NSString *rejectCode = nil;
+  [self callOffMainThread:^{
+    [RNFBAppDistributionHelper
+        checkForUpdate:^(id result) {
+          XCTFail(@"expected reject");
+        }
+        reject:^(NSString *code, NSString *message, NSError *error) {
+          rejectCode = code;
+        }];
+  }];
+
+  XCTAssertTrue(sdkCalled);
+  XCTAssertTrue(sdkOnMainThread);
+  XCTAssertEqualObjects(rejectCode, @"checkupdate-null");
 }
 
 - (void)testForceUnavailable_isTesterSignedIn_rejectsUnsupported {

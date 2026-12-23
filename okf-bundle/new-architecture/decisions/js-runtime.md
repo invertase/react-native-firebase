@@ -3,7 +3,7 @@ type: Reference
 title: 'NewArch ADRs: native module resolver and JS wrapper'
 description: 'NewArch-AD-6, 8 to 11, 14, 15, 18, 19: unified resolver, enumeration, main queue setup, centralized native state, merged method names, memoizing Proxy, constant scope, raw vs wrapped resolver, methodQueue.'
 tags: [new-architecture, turbomodule, resolver, adr]
-timestamp: 2026-12-04T00:00:00Z
+timestamp: 2026-12-23T00:00:00Z
 ---
 
 # NewArch ADRs: native module resolver and JS wrapper
@@ -137,8 +137,19 @@ Two resolution surfaces exist and must be used deliberately:
 
 ## NewArch-AD-19 — TurboModule `methodQueue` policy — **Accepted**
 
-Default: **do not override `methodQueue`.** Remove legacy `- (dispatch_queue_t)methodQueue { return dispatch_get_main_queue(); }` overrides (present on `RNFBAppModule` and `RNFBUtilsModule`) unless a specific method genuinely needs the main thread — in which case dispatch *that method's* main-thread work explicitly (the `RCTUnsafeExecuteOnMainQueueSync` pattern already used in `initializeApp`), rather than forcing the whole module onto main.
+Default: **do not override `methodQueue` to return the main queue.** When a method needs the main thread, dispatch *that method's* work explicitly:
 
-**Why:** A module-wide `methodQueue = main_queue` couples every async method to the main thread (jank/contention) and is inconsistent with [NewArch-AD-9](#newarch-ad-9--requiresmainqueuesetup-returns-no--accepted) (`requiresMainQueueSetup = NO`). **Caveat (unverified):** how TurboModule JSI honors `methodQueue` for sync vs async methods is not documented; treat removal as a native change to validate on-device during Phase 0 re-implementation, not a blind delete. Keep explicit main dispatch only where UI (e.g. Play Services resolution dialogs) requires it.
+| Work | Pattern |
+|------|---------|
+| Promise and void methods | `dispatch_async(dispatch_get_main_queue(), …)` around the SDK / UIKit call; settle the promise from inside. Prefer this over `RCTUnsafeExecuteOnMainQueueSync` (used by `initializeApp`), which blocks the calling queue until main is free. |
+| Work that must return a value synchronously (`getConstants`, synchronous methods) | `RCTUnsafeExecuteOnMainQueueSync` around a short read only (example: `RNFBMessagingHelper.m`). |
+
+**Exception: a module-owned serial queue.** A module may return its own serial queue when its calls must run in order on one queue. The five database modules share `RNFBDatabaseQueue` for this.
+
+**What React Native does with it** (read in RN 0.88.0-rc.3, `RCTTurboModuleManager.mm` and `RCTTurboModule.mm`): promise and void methods are sent to the module's `methodQueue` with `dispatch_async`, or to a background queue shared by all modules when there is no override. Synchronous methods run on the calling thread and ignore `methodQueue`, so an override never puts them on main.
+
+**Before removing an override (or migrating a module that had one), check the Firebase SDK as well as RNFB code.** An SDK call can use UIKit synchronously with nothing in our wrapper to show it. App Distribution's `signInTester` and `checkForUpdate` create a `UIWindow` when the tester is signed out, and `signInTester` crashed once the migration dropped that module's override. Validate the removal on device, and for each method that needs main, add a host unit test that calls the helper from a background queue and asserts the SDK call arrives on the main thread ([IosTest-AD-1](../../testing/ios-architecture-decisions.md#iostest-ad-1); example: `RNFBAppDistributionHelperHostStubTests.m`).
+
+**Why:** A module-wide `methodQueue = main_queue` couples every async method to the main thread (jank/contention) and is inconsistent with [NewArch-AD-9](#newarch-ad-9--requiresmainqueuesetup-returns-no--accepted) (`requiresMainQueueSetup = NO`).
 
 ---
