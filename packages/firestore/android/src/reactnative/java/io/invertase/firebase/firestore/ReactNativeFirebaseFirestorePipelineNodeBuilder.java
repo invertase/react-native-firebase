@@ -2497,6 +2497,14 @@ final class ReactNativeFirebaseFirestorePipelineNodeBuilder {
         if (currentValue instanceof Map) {
           @SuppressWarnings("unchecked")
           Map<String, Object> map = (Map<String, Object>) currentValue;
+          Object taggedValue =
+              ReactNativeFirebaseFirestorePipelineParser.serializedTaggedValue(
+                  map, currentFieldName);
+          if (taggedValue != null) {
+            enterFrame.box.value = taggedValue;
+            continue;
+          }
+
           if (isSerializedExpressionLike(map)) {
             enterFrame.box.value = coerceExpression(map, currentFieldName);
             continue;
@@ -2689,6 +2697,14 @@ final class ReactNativeFirebaseFirestorePipelineNodeBuilder {
     Object value = map.get("value");
     if (Boolean.TRUE.equals(map.get("integerLiteral"))) {
       return coerceIntegerLiteralConstantValue(value);
+    }
+    if (value instanceof Map) {
+      Object taggedValue =
+          ReactNativeFirebaseFirestorePipelineParser.serializedTaggedValue(
+              (Map<?, ?>) value, fieldName + ".value");
+      if (taggedValue != null) {
+        return taggedValue;
+      }
     }
     return value;
   }

@@ -8,6 +8,7 @@ import com.facebook.react.bridge.ReadableType;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.Blob;
 import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.GeoPoint;
 import com.google.firebase.firestore.VectorValue;
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -955,7 +956,25 @@ final class ReactNativeFirebaseFirestorePipelineParser {
         "pipelineExecute() expected " + fieldName + " to be a vector of finite numbers.");
   }
 
-  // Timestamp, Blob or VectorValue for a tagged map, null for any other map.
+  // JS sends GeoPoint constants as { __kind: "geoPoint", latitude, longitude }.
+  static GeoPoint serializedGeoPoint(Map<?, ?> map, String fieldName)
+      throws ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException {
+    if (!"geoPoint".equals(map.get("__kind"))) {
+      return null;
+    }
+    Object latitude = map.get("latitude");
+    Object longitude = map.get("longitude");
+    if (!isFiniteNumberInRange(latitude, -90, 90) || !isFiniteNumberInRange(longitude, -180, 180)) {
+      throw new ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException(
+          "pipelineExecute() expected "
+              + fieldName
+              + " to be a geo point with latitude between -90 and 90 and longitude between -180"
+              + " and 180.");
+    }
+    return new GeoPoint(((Number) latitude).doubleValue(), ((Number) longitude).doubleValue());
+  }
+
+  // Timestamp, Blob, VectorValue or GeoPoint for a tagged map, null for any other map.
   static Object serializedTaggedValue(Map<?, ?> map, String fieldName)
       throws ReactNativeFirebaseFirestorePipelineExecutor.PipelineValidationException {
     Timestamp timestamp = serializedTimestamp(map, fieldName);
@@ -966,7 +985,19 @@ final class ReactNativeFirebaseFirestorePipelineParser {
     if (bytes != null) {
       return bytes;
     }
-    return serializedVector(map, fieldName);
+    VectorValue vector = serializedVector(map, fieldName);
+    if (vector != null) {
+      return vector;
+    }
+    return serializedGeoPoint(map, fieldName);
+  }
+
+  private static boolean isFiniteNumberInRange(Object value, double min, double max) {
+    if (!(value instanceof Number)) {
+      return false;
+    }
+    double number = ((Number) value).doubleValue();
+    return Double.isFinite(number) && number >= min && number <= max;
   }
 
   private static boolean isWholeNumberInRange(Object value, long min, long max) {

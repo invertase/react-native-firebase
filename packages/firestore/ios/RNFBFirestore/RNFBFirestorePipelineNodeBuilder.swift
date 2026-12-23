@@ -606,6 +606,14 @@ final class RNFBFirestorePipelineNodeBuilder {
         }
 
         if let map = currentValue as? [String: Any] {
+          if let taggedValue = try RNFBFirestorePipelineParser.serializedTaggedValue(
+            map,
+            fieldName: currentFieldName
+          ) {
+            box.value = taggedValue
+            continue
+          }
+
           if isSerializedExpressionLike(map) {
             box.value = try coerceExpression(map, fieldName: currentFieldName)
             continue
@@ -854,6 +862,14 @@ final class RNFBFirestorePipelineNodeBuilder {
 
     guard let value = map["value"] else {
       throw PipelineValidationError("pipelineExecute() expected \(fieldName).value to be provided.")
+    }
+
+    if let valueMap = value as? [String: Any],
+       let taggedValue = try RNFBFirestorePipelineParser.serializedTaggedValue(
+         valueMap,
+         fieldName: "\(fieldName).value"
+       ) {
+      return taggedValue
     }
 
     return value

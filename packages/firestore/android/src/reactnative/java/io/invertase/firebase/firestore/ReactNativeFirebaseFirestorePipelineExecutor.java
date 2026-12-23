@@ -896,10 +896,11 @@ class ReactNativeFirebaseFirestorePipelineExecutor {
           && ReactNativeFirebaseFirestorePipelineParser.serializedTaggedValue(
                   (Map<?, ?>) rawValue, "stage.options.options." + key)
               != null) {
-        // The Android SDK has no Timestamp, Blob or VectorValue Stage.withOption overload.
+        // The Android SDK has no Timestamp, Blob, VectorValue or GeoPoint Stage.withOption
+        // overload.
         throw new PipelineValidationException(
-            "pipelineExecute() does not support timestamp, bytes or vector raw stage option values"
-                + " on Android: "
+            "pipelineExecute() does not support timestamp, bytes, vector or geo point raw stage"
+                + " option values on Android: "
                 + key
                 + ".");
       }

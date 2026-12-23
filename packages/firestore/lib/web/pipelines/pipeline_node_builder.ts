@@ -18,6 +18,7 @@
 import * as firebaseFirestorePipelines from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestorePipelines';
 import {
   Bytes,
+  GeoPoint,
   Timestamp,
   vector,
 } from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestore';
@@ -94,6 +95,8 @@ function reviveSerializedTaggedValue(value: Record<string, unknown>): unknown {
       return Bytes.fromBase64String(value.base64 as string);
     case 'vector':
       return vector(value.values as number[]);
+    case 'geoPoint':
+      return new GeoPoint(value.latitude as number, value.longitude as number);
     default:
       return null;
   }
@@ -111,6 +114,10 @@ const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/
 
 function isPaddedBase64(value: unknown): value is string {
   return typeof value === 'string' && BASE64_PATTERN.test(value);
+}
+
+function isFiniteNumberInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 }
 
 function assertSerializedTaggedValues(value: unknown, fieldName: string): void {
@@ -144,6 +151,17 @@ function assertSerializedTaggedValues(value: unknown, fieldName: string): void {
     if (current.__kind === 'vector') {
       if (!isFiniteNumberArray(current.values)) {
         throw new Error(`pipelineExecute() expected ${path} to be a vector of finite numbers.`);
+      }
+      continue;
+    }
+    if (current.__kind === 'geoPoint') {
+      if (
+        !isFiniteNumberInRange(current.latitude, -90, 90) ||
+        !isFiniteNumberInRange(current.longitude, -180, 180)
+      ) {
+        throw new Error(
+          `pipelineExecute() expected ${path} to be a geo point with latitude between -90 and 90 and longitude between -180 and 180.`,
+        );
       }
       continue;
     }

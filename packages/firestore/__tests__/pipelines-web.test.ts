@@ -3,6 +3,7 @@ import { execute } from '@react-native-firebase/app/dist/module/internal/web/fir
 import * as firebaseFirestorePipelines from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestorePipelines';
 import {
   Bytes as WebBytes,
+  GeoPoint,
   Timestamp as WebTimestamp,
   VectorValue as WebVectorValue,
 } from '@react-native-firebase/app/dist/module/internal/web/firebaseFirestore';
@@ -25,8 +26,12 @@ jest.mock('@react-native-firebase/app/dist/module/internal/web/firebaseFirestore
     mapGet: jest.fn(actual.mapGet as (...args: unknown[]) => unknown),
     variable: jest.fn(actual.variable as (...args: unknown[]) => unknown),
     euclideanDistance: jest.fn(actual.euclideanDistance as (...args: unknown[]) => unknown),
+    geoDistance: jest.fn(actual.geoDistance as (...args: unknown[]) => unknown),
   };
 });
+
+const GEO_POINT_MESSAGE =
+  'to be a geo point with latitude between -90 and 90 and longitude between -180 and 180.';
 
 describe('Firestore web pipeline bridge', function () {
   beforeEach(function () {
@@ -512,6 +517,78 @@ describe('Firestore web pipeline bridge', function () {
     expect(euclideanDistanceMock.mock.calls.at(-1)?.[1]).toEqual([1, 0]);
   });
 
+  it('rebuilds serialized GeoPoint constants as web SDK GeoPoints', async function () {
+    const pipelineInstance: any = {};
+    pipelineInstance.select = jest.fn(() => pipelineInstance);
+    pipelineInstance.rawStage = jest.fn(() => pipelineInstance);
+    const firestore = {
+      pipeline: jest.fn(() => ({
+        collection: jest.fn(() => pipelineInstance),
+      })),
+    } as any;
+
+    const geoDistanceMock = firebaseFirestorePipelines.geoDistance as jest.Mock;
+    geoDistanceMock.mockClear();
+
+    (execute as jest.Mock).mockImplementation(async () => ({
+      executionTime: { seconds: 9, nanoseconds: 0 },
+      results: [],
+    }));
+
+    await executeWebSdkPipeline(
+      firestore,
+      {
+        source: { source: 'collection', path: 'places' },
+        stages: [
+          {
+            stage: 'select',
+            options: {
+              selections: [
+                {
+                  alias: 'distance',
+                  as: 'distance',
+                  expr: {
+                    __kind: 'expression',
+                    exprType: 'Function',
+                    name: 'geoDistance',
+                    args: [
+                      { __kind: 'expression', exprType: 'Field', path: 'location' },
+                      {
+                        __kind: 'expression',
+                        exprType: 'Constant',
+                        value: { __kind: 'geoPoint', latitude: 40.7, longitude: -74 },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            stage: 'rawStage',
+            options: {
+              name: 'custom',
+              params: [{ nested: [{ __kind: 'geoPoint', latitude: 1, longitude: 2 }] }],
+              options: {},
+            },
+          },
+        ],
+      },
+      undefined,
+    );
+
+    const location = geoDistanceMock.mock.calls.at(-1)?.[1];
+    expect(location).toBeInstanceOf(GeoPoint);
+    expect((location as GeoPoint).latitude).toBe(40.7);
+    expect((location as GeoPoint).longitude).toBe(-74);
+
+    const [, params] = (pipelineInstance.rawStage as jest.Mock).mock.calls[0] as any[];
+    const param = params[0].nested[0];
+    expect(param).toBeInstanceOf(GeoPoint);
+    expect((param as GeoPoint).latitude).toBe(1);
+    expect((param as GeoPoint).longitude).toBe(2);
+  });
+
   it('revives serialized timestamps as web SDK Timestamps in every value position', async function () {
     const pipelineInstance: any = {};
     pipelineInstance.where = jest.fn(() => pipelineInstance);
@@ -781,7 +858,7 @@ describe('Firestore web pipeline bridge', function () {
     expectVector(params[1].nested[0]);
   });
 
-  it('rejects malformed serialized bytes and vectors', async function () {
+  it('rejects malformed serialized bytes, vectors and geo points', async function () {
     const pipelineInstance: any = {};
     pipelineInstance.select = jest.fn(() => pipelineInstance);
     const firestore = {
@@ -797,6 +874,11 @@ describe('Firestore web pipeline bridge', function () {
       [{ __kind: 'vector', values: [1, '2'] }, 'to be a vector of finite numbers.'],
       [{ __kind: 'vector', values: [1, Number.NaN] }, 'to be a vector of finite numbers.'],
       [{ __kind: 'vector' }, 'to be a vector of finite numbers.'],
+      [{ __kind: 'geoPoint', latitude: 91, longitude: 0 }, GEO_POINT_MESSAGE],
+      [{ __kind: 'geoPoint', latitude: 0, longitude: -180.5 }, GEO_POINT_MESSAGE],
+      [{ __kind: 'geoPoint', latitude: Number.NaN, longitude: 0 }, GEO_POINT_MESSAGE],
+      [{ __kind: 'geoPoint', latitude: '1', longitude: 2 }, GEO_POINT_MESSAGE],
+      [{ __kind: 'geoPoint' }, GEO_POINT_MESSAGE],
     ] as Array<[any, string]>) {
       await expect(
         executeWebSdkPipeline(
