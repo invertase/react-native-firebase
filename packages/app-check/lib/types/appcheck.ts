@@ -153,7 +153,8 @@ export interface ReactNativeFirebaseAppCheckProviderAppleOptions extends ReactNa
   /**
    * The apple provider to use, either `deviceCheck` or `appAttest`, or `appAttestWithDeviceCheckFallback`,
    * defaults to `DeviceCheck`. `appAttest` requires iOS 14+ or will fail, `appAttestWithDeviceCheckFallback`
-   * will use `appAttest` for iOS14+ and fallback to `deviceCheck` on devices with ios13 and lower
+   * will use `appAttest` where the device supports it and `deviceCheck` otherwise, such as iPhone or
+   * iPad apps running on a Mac
    */
   provider?: 'debug' | 'deviceCheck' | 'appAttest' | 'appAttestWithDeviceCheckFallback';
 }

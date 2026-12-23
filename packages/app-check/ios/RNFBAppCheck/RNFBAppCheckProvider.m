@@ -15,6 +15,7 @@
  *
  */
 #import "RNFBAppCheckProvider.h"
+#import <DeviceCheck/DeviceCheck.h>
 #import "RNFBApp/RNFBSharedUtils.h"
 
 NSString *const kRNFBAppCheckProviderNotReadyMessage =
@@ -71,9 +72,13 @@ NSString *const kRNFBAppCheckProviderNotReadyMessage =
   }
 
   if ([providerName isEqualToString:@"appAttestWithDeviceCheckFallback"]) {
+    // isSupported is NO on a Mac, including iPhone and iPad apps on Apple silicon.
     if (@available(iOS 14.0, macOS 11.0, macCatalyst 14.0, tvOS 15.0, watchOS 9.0, *)) {
-      self.delegateProvider = [[FIRAppAttestProvider alloc] initWithApp:app];
-    } else {
+      if ([DCAppAttestService sharedService].isSupported) {
+        self.delegateProvider = [[FIRAppAttestProvider alloc] initWithApp:app];
+      }
+    }
+    if (self.delegateProvider == nil) {
       self.delegateProvider = [[FIRDeviceCheckProvider alloc] initWithApp:app];
     }
   }
