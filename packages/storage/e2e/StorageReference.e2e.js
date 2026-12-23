@@ -347,6 +347,22 @@ describe('storage() -> StorageReference', function () {
         }
       });
 
+      it('throws error if no read permission on the root of the bucket', async function () {
+        const { getStorage, ref, list } = storageModular;
+        // The root reference reaches native as the bucket url alone, with no path
+        const storageReference = ref(getStorage());
+
+        try {
+          await list(storageReference);
+          return Promise.reject(new Error('Did not throw'));
+        } catch (error) {
+          // The security rules deny reads on the root of the bucket, so the request
+          // has to reach the storage service to be rejected as unauthorized
+          error.code.should.equal('storage/unauthorized');
+          return Promise.resolve();
+        }
+      });
+
       describe('maxResults', function () {
         it('should limit with maxResults are passed', async function () {
           const { getStorage, ref, list } = storageModular;
@@ -467,6 +483,22 @@ describe('storage() -> StorageReference', function () {
               '[storage/unauthorized] User is not authorized to perform the desired action.',
             );
           }
+          return Promise.resolve();
+        }
+      });
+
+      it('throws error if no read permission on the root of the bucket', async function () {
+        const { getStorage, ref, listAll } = storageModular;
+        // The root reference reaches native as the bucket url alone, with no path
+        const storageReference = ref(getStorage());
+
+        try {
+          await listAll(storageReference);
+          return Promise.reject(new Error('Did not throw'));
+        } catch (error) {
+          // The security rules deny reads on the root of the bucket, so the request
+          // has to reach the storage service to be rejected as unauthorized
+          error.code.should.equal('storage/unauthorized');
           return Promise.resolve();
         }
       });
