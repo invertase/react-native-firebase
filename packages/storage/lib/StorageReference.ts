@@ -104,7 +104,8 @@ export default class Reference extends ReferenceBase implements StorageReference
    * @url https://firebase.google.com/docs/reference/js/firebase.storage.Reference#child
    */
   child(path: string): StorageReference {
-    const childPath = pathChild(this.path, path);
+    const parentPath = this.path === '/' ? '' : this.path;
+    const childPath = pathChild(parentPath, path);
     return new Reference(this._storage, childPath);
   }
 
