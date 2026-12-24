@@ -3436,13 +3436,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@expo/plist@npm:^0.10.2":
-  version: 0.10.2
-  resolution: "@expo/plist@npm:0.10.2"
+"@expo/plist@npm:^0.11.0":
+  version: 0.11.0
+  resolution: "@expo/plist@npm:0.11.0"
   dependencies:
-    "@xmldom/xmldom": "npm:^0.8.8"
+    "@xmldom/xmldom": "npm:^0.8.15"
     xmlbuilder: "npm:^15.1.1"
-  checksum: 10/ebf48f68557d6df27641bb6830dbb9e62db15f62db9bd2fd838ccad6799b1fa6277c0850b0481d772bc77c05735cb6b1a002a21cb91f1a2309e7c8b76168a4c6
+  checksum: 10/a394e289fc11a984036a4fcd29e0e4c240a1bfff3cb1883b231e9af80feb78a2ff556cf51a39574d7398bfee0eaaffdbc6d019c7bc2a1ad75755312609c95c5e
   languageName: node
   linkType: hard
 
@@ -7475,7 +7475,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@react-native-firebase/auth@workspace:packages/auth"
   dependencies:
-    "@expo/plist": "npm:^0.10.2"
+    "@expo/plist": "npm:^0.11.0"
     "@react-native-firebase/app": "npm:27.2.0"
     expo: "npm:^55.0.18"
     react-native-builder-bob: "npm:^0.40.13"
@@ -9366,6 +9366,13 @@ __metadata:
     detox: ">=20.33.0"
     expect: 29.x.x || 28.x.x || ^27.2.5
   checksum: 10/5d9599e0236c55e308fe8f625790ecdfde20d8a84a92ccd252ea9d2972a818c2a2c368cb08d443d9d6b7dfd699f6a9549a165871bc548bb52afbb0538ed7ffc5
+  languageName: node
+  linkType: hard
+
+"@xmldom/xmldom@npm:^0.8.15":
+  version: 0.8.15
+  resolution: "@xmldom/xmldom@npm:0.8.15"
+  checksum: 10/521d8e5a9798a47dddb28237d112e47637d638e4f3d60ce1eefa1f397d2439af5a00f781c956b5affc251ef8a1bbc1f8325161d32f7b27c89aacf5ff84f14cf7
   languageName: node
   linkType: hard
 
