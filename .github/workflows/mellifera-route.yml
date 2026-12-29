@@ -20,6 +20,10 @@ on:
         required: false
         type: boolean
         default: false
+    secrets:
+      MELLIFERA_PLACEMENT_TOKEN:
+        description: Bearer token for the placement read. Without it the hosted label is used
+        required: false
     outputs:
       runs-on:
         description: JSON for fromJSON()
@@ -27,6 +31,9 @@ on:
       summary:
         description: One-line route decision
         value: ${{ jobs.route.outputs.summary }}
+# The route job only reads this repository, it never writes with the job token.
+permissions:
+  contents: read
 jobs:
   route:
     runs-on: ubuntu-latest
