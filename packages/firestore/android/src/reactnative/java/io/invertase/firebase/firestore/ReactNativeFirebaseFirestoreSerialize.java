@@ -51,6 +51,7 @@ import javax.annotation.Nullable;
 // public access for native re-use in brownfield apps
 public class ReactNativeFirebaseFirestoreSerialize {
   private static final String TAG = "FirestoreSerialize";
+  private static final double MAX_SAFE_INTEGER = 9007199254740991d;
 
   // Bridge Map
   private static final int INT_NAN = 0;
@@ -544,7 +545,15 @@ public class ReactNativeFirebaseFirestoreSerialize {
         }
 
         if (Objects.requireNonNull(fieldValueType).equals("increment")) {
-          return FieldValue.increment(fieldValueArray.getDouble(1));
+          double operand = fieldValueArray.getDouble(1);
+          // Match the JS SDK: safe integers (except -0) are sent as integer increments, so that an
+          // integer field stays an integer.
+          if (operand == Math.rint(operand)
+              && Math.abs(operand) <= MAX_SAFE_INTEGER
+              && Double.doubleToRawLongBits(operand) != Double.doubleToRawLongBits(-0.0)) {
+            return FieldValue.increment((long) operand);
+          }
+          return FieldValue.increment(operand);
         }
 
         if (Objects.requireNonNull(fieldValueType).equals("delete")) {

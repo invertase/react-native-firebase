@@ -10,6 +10,10 @@ service cloud.firestore {
   match /firestore/{document=**} {
       allow read, write: if true;
     }
+  match /firestore-integer-only/{document} {
+      allow read, delete: if true;
+      allow create, update: if request.resource.data.foo is int;
+    }
   match /{path=**}/collectionGroup/{documentId} {
       allow read, write: if true;
     }

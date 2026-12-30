@@ -102,6 +102,20 @@ describe('firestore.FieldValue', function () {
         await deleteDoc(ref);
       });
 
+      it('keeps an integer field an integer', async function () {
+        const { getFirestore, doc, setDoc, updateDoc, getDoc, increment, deleteDoc } =
+          firestoreModular;
+        const db = getFirestore();
+
+        // security rules only accept writes to this collection when `foo` is an integer
+        const ref = doc(db, 'firestore-integer-only/increment');
+        await setDoc(ref, { foo: 7000 });
+        await updateDoc(ref, { foo: increment(-315) });
+        const snapshot = await getDoc(ref);
+        snapshot.data().foo.should.equal(6685);
+        await deleteDoc(ref);
+      });
+
       it('sets the value if it doesnt exist or being set', async function () {
         const { getFirestore, doc, setDoc, getDoc, increment, deleteDoc } = firestoreModular;
         const db = getFirestore();
