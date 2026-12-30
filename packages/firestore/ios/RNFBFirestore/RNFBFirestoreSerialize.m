@@ -496,7 +496,14 @@ enum TYPE_MAP {
       }
 
       if ([fieldValueType isEqualToString:@"increment"]) {
-        return [FIRFieldValue fieldValueForDoubleIncrement:[fieldValueArray[1] doubleValue]];
+        double operand = [fieldValueArray[1] doubleValue];
+        // Match the JS SDK: safe integers (except -0) are sent as integer increments, so that an
+        // integer field stays an integer.
+        if (operand == rint(operand) && fabs(operand) <= 9007199254740991.0 &&
+            !(operand == 0 && signbit(operand))) {
+          return [FIRFieldValue fieldValueForIntegerIncrement:(int64_t)operand];
+        }
+        return [FIRFieldValue fieldValueForDoubleIncrement:operand];
       }
 
       if ([fieldValueType isEqualToString:@"delete"]) {
